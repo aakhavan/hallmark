@@ -1,7 +1,6 @@
-import type { CSSProperties } from "react";
 import type { Kind } from "../api/types";
 import { copy, groupText, nodeAria } from "../copy";
-import { KIND_COLOR } from "./kinds";
+import { formatDuration, formatElapsed } from "../run/format";
 
 export type ViewState = "pending" | "running" | "done" | "failed" | "paused" | "skipped" | "planned";
 
@@ -17,6 +16,7 @@ export interface GovernorData extends Record<string, unknown> {
   errorCode: string | null;
   pauseStatus: string | null;
   mode: "run" | "topology";
+  liveElapsedMs?: number;
 }
 
 export function nodeStatusText(data: GovernorData): string {
@@ -62,6 +62,23 @@ export function stateLabel(state: ViewState): string {
   }
 }
 
+export function statusLine(data: GovernorData): string {
+  if (data.mode === "topology" && data.state !== "planned") return groupText(data.group);
+  if (data.state === "running") {
+    const elapsed = data.liveElapsedMs ?? 0;
+    return elapsed > 0 ? `${copy.nodeRunning} ${formatElapsed(elapsed)}` : copy.nodeRunning;
+  }
+  if (data.state === "done") {
+    const summary = data.summary ?? "";
+    if (data.durationMs > 0) {
+      const duration = formatDuration(data.durationMs);
+      return summary ? `${summary} · ${duration}` : duration;
+    }
+    return summary;
+  }
+  return nodeStatusText(data);
+}
+
 export function nodeClass(data: GovernorData, selected: boolean): string {
   const names = ["node", `node-${data.state}`, `node-kind-${data.kind}`];
   if (data.mode === "topology") names.push("node-topology");
@@ -69,10 +86,6 @@ export function nodeClass(data: GovernorData, selected: boolean): string {
   return names.join(" ");
 }
 
-export function nodeStyle(data: GovernorData): CSSProperties {
-  return { "--kind": KIND_COLOR[data.kind] } as CSSProperties;
-}
-
 export function nodeLabel(data: GovernorData): string {
-  return nodeAria(data.label, nodeStatusText(data));
+  return nodeAria(data.label, statusLine(data));
 }

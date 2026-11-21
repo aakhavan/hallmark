@@ -4,7 +4,6 @@ import { getArtifacts, getTopology, listRuns } from "../api/client";
 import type { Artifacts, RunSummary, Topology, TopologyNode } from "../api/types";
 import { useRunEvents } from "../api/useRunEvents";
 import { copy, eventText, graphText, runLabel, statusText } from "../copy";
-import type { Direction } from "../graph/layout";
 import { stateLabel } from "../graph/nodeState";
 import { RunCanvas } from "../graph/RunCanvas";
 import { fold } from "../run/fold";
@@ -41,7 +40,6 @@ export function RunPage() {
   const [phase, setPhase] = useState<"loading" | "ready" | "missing" | "error">("loading");
   const [replay, setReplay] = useState<boolean | null>(null);
   const [speed, setSpeed] = useState<Speed>(4);
-  const [direction, setDirection] = useState<Direction>("LR");
   const [follow, setFollow] = useState(true);
   const [listMode, setListMode] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -193,8 +191,6 @@ export function RunPage() {
                 view={shown ?? view}
                 events={stream.events}
                 mode="run"
-                direction={direction}
-                onDirection={setDirection}
                 follow={follow}
                 onFollow={setFollow}
                 showFollow
@@ -202,6 +198,8 @@ export function RunPage() {
                 onListMode={setListMode}
                 selectedId={selectedId}
                 onSelect={select}
+                replay={replay === true}
+                speed={speed}
               />
             ) : (
               <p className="empty canvas-loading">{copy.loading}</p>

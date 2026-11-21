@@ -1759,3 +1759,30 @@ Review: V4 delivers the console stack in apps/console/: fold.ts matches all eigh
 
 For Amir: Fold parity and the four required console tests give solid confidence; a quick manual pass with the API in GOVERNOR_CONSOLE_OPEN=1 mode would still validate HeaderEventSource against a real stream.
 
+## Relocks
+- 21 Nov 2026 17:44: acceptance prints UTF-8 (cp1252 crash on W1); W1 restarted with cursor-grok implementing (changed: nothing)
+
+## V5 result
+*Result views (summary, lineage, build funnel, KPI evidence, guard path), 20 Nov 2026 21:00.*
+
+Implementer `cursor-grok`; reviewers `cursor-composer`: pass; 0 fix loop(s); branch `factory/V5`.
+
+| check | ok | detail |
+|---|---|---|
+| view SummaryView | yes | missing |
+| view LineageView | yes | missing |
+| view FunnelView | yes | missing |
+| view KpiEvidenceView | yes | missing |
+| view GuardPathView | yes | missing |
+| required console tests present | yes | 7 found |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m | [2m   Start at [22m 20:59:35 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+
+Review: V5 adds five result views under the run canvas with copy-driven captions, empty states, demo fixtures, and offline Vitest coverage. Build views read artifacts (and summary falls back to folded node summaries); ask guard path reads events plus view. Lineage, funnel, and KPI charts match §38; styles use theme tokens where it matters. Acceptance checks and npm lint/typecheck/test/build all passed.
+
+For Amir: Worth a quick manual flip light/dark on lineage and funnel during the V6 showcase gate; automated tests do not assert theme contrast.
+

@@ -1,28 +1,38 @@
-import { Component, useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Background,
-  BackgroundVariant,
   Controls,
   MarkerType,
-  Position,
   ReactFlow,
+  ReactFlowProvider,
   useReactFlow,
-  type Edge,
+  useStore,
+  type Node,
   type NodeMouseHandler,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { Topology, TopologyNode } from "../api/types";
-import { copy } from "../copy";
+import { copy, groupText } from "../copy";
 import type { RunEvent, RunView } from "../run/types";
 import { useTheme } from "../theme";
-import { classifyEdges, pairKey, type EdgeVisual, type PillData } from "./edges";
+import { compareEdgePaint, edgePaintRank, pairKey, edgeVisuals, type EdgeVisual, type LaneEdgeData } from "./edges";
+import { FIT_PADDING, followViewport, type Rect } from "./followViewport";
 import { GovernorCard, GovernorNode, type GovernorFlowNode } from "./GovernorNode";
-import { NODE_HEIGHT, NODE_WIDTH, placeNodes, type Direction } from "./layout";
+import { LaneEdge } from "./LaneEdge";
+import { CARD_H, CARD_W, laneLayout, shownOnCanvas } from "./laneLayout";
 import { nodeLabel, type GovernorData } from "./nodeState";
-import { PillEdge } from "./PillEdge";
 
-const nodeTypes = { governor: GovernorNode };
-const edgeTypes = { pill: PillEdge };
+const nodeTypes = { governor: GovernorNode, band: LaneBandNode };
+const edgeTypes = { lane: LaneEdge };
+
+type BandNode = Node<{ label: string }, "band">;
+
+function LaneBandNode({ data }: { data: { label: string } }) {
+  return (
+    <div className="lane-band" aria-hidden="true">
+      <div className="lane-label">{data.label}</div>
+    </div>
+  );
+}
 
 interface BoundaryState {
   failed: boolean;
@@ -41,20 +51,109 @@ class CanvasBoundary extends Component<{ children: ReactNode }, BoundaryState> {
   }
 }
 
-function edgePaint(state: EdgeVisual, theme: "dark" | "light"): CSSProperties {
-  if (state === "active") return { stroke: "#7c9cff", strokeWidth: 2.4 };
-  if (state === "traversed") return { stroke: theme === "dark" ? "#d5ddee" : "#243044", strokeWidth: 2 };
-  if (state === "map") return { stroke: theme === "dark" ? "#8b97ad" : "#5c6b82", strokeWidth: 1.6 };
-  return { stroke: theme === "dark" ? "#3a4254" : "#c5cedd", strokeWidth: 1.25 };
+function strokeFor(state: EdgeVisual): string {
+  if (state === "active" || state === "loop") return "var(--edge-hot)";
+  if (state === "dim") return "var(--edge-dim)";
+  return "var(--edge)";
 }
 
-function FollowLive({ enabled, x, y }: { enabled: boolean; x: number | null; y: number | null }) {
-  const { setCenter } = useReactFlow();
+function startMark(events: readonly RunEvent[], nodeId: string): { stamp: number | null; mark: string } {
+  let stamp: number | null = null;
+  let mark = "";
+  for (const event of events) {
+    if (event.node !== nodeId) continue;
+    if (event.type === "node_started") {
+      const parsed = event.ts ? Date.parse(event.ts) : Number.NaN;
+      stamp = Number.isFinite(parsed) ? parsed : null;
+      mark = `${nodeId}:${event.seq ?? mark}:${event.ts ?? "received"}`;
+    } else if (event.type === "node_finished" || event.type === "node_failed") {
+      stamp = null;
+      mark = "";
+    }
+  }
+  return { stamp, mark };
+}
+
+/** Wall clock while the current node is running. Replays scale by speed; live runs use the event timestamp. */
+function useLiveElapsed(
+  events: readonly RunEvent[],
+  nodeId: string | null,
+  running: boolean,
+  replay: boolean,
+  speed: number,
+): number {
+  const [now, setNow] = useState(() => Date.now());
+  const received = useRef<{ mark: string; at: number } | null>(null);
+  const active = running && nodeId != null;
+
   useEffect(() => {
-    if (!enabled || x == null || y == null) return;
-    void setCenter(x + NODE_WIDTH / 2, y + NODE_HEIGHT / 2, { duration: 480 });
-  }, [enabled, x, y, setCenter]);
+    if (!active) return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [active, nodeId]);
+
+  if (!active || !nodeId) return 0;
+  const started = startMark(events, nodeId);
+  if (replay || started.stamp == null) {
+    if (!received.current || received.current.mark !== started.mark) {
+      received.current = { mark: started.mark, at: Date.now() };
+    }
+    return Math.max(0, (now - received.current.at) * (replay ? speed : 1));
+  }
+  return Math.max(0, now - started.stamp);
+}
+
+function CanvasEffects({
+  layoutKey,
+  follow,
+  nodeId,
+  bounds,
+}: {
+  layoutKey: string;
+  follow: boolean;
+  nodeId: string | null;
+  bounds: Rect;
+}) {
+  const { fitView, getViewport, setViewport, getNode } = useReactFlow();
+  const width = useStore((state) => state.width);
+  const height = useStore((state) => state.height);
+
+  useEffect(() => {
+    if (width === 0 || height === 0) return;
+    void fitView({ padding: FIT_PADDING, duration: 0 });
+  }, [layoutKey, width, height, fitView]);
+
+  useEffect(() => {
+    if (!follow || !nodeId || width === 0 || height === 0) return;
+    const node = getNode(nodeId);
+    if (!node) return;
+    const rect = {
+      x: node.position.x,
+      y: node.position.y,
+      width: node.width ?? CARD_W,
+      height: node.height ?? CARD_H,
+    };
+    const current = getViewport();
+    const next = followViewport(current, rect, bounds, { width, height });
+    if (next.zoom > current.zoom + 1e-6) return;
+    const same =
+      Math.abs(next.x - current.x) < 0.5 &&
+      Math.abs(next.y - current.y) < 0.5 &&
+      Math.abs(next.zoom - current.zoom) < 1e-4;
+    if (same) return;
+    void setViewport(next, { duration: 0 });
+  }, [follow, nodeId, layoutKey, width, height, bounds, getNode, getViewport, setViewport]);
+
   return null;
+}
+
+function LegendItem({ swatch, label }: { swatch: string; label: string }) {
+  return (
+    <span className="legend-item">
+      <span className={`legend-swatch ${swatch}`} aria-hidden="true" />
+      {label}
+    </span>
+  );
 }
 
 export interface RunCanvasProps {
@@ -62,8 +161,6 @@ export interface RunCanvasProps {
   view: RunView;
   events: RunEvent[];
   mode: "run" | "topology";
-  direction: Direction;
-  onDirection: (direction: Direction) => void;
   follow: boolean;
   onFollow: (follow: boolean) => void;
   showFollow: boolean;
@@ -71,6 +168,8 @@ export interface RunCanvasProps {
   onListMode: (listMode: boolean) => void;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  replay?: boolean;
+  speed?: number;
 }
 
 export function RunCanvas(props: RunCanvasProps) {
@@ -79,150 +178,230 @@ export function RunCanvas(props: RunCanvasProps) {
     () => [...props.topology.nodes].sort((left, right) => left.order - right.order || left.id.localeCompare(right.id)),
     [props.topology.nodes],
   );
-  const positions = useMemo(
-    () => placeNodes(ordered.map((node) => node.id), props.topology.edges, props.direction),
-    [ordered, props.topology.edges, props.direction],
+  const layout = useMemo(() => laneLayout(props.topology), [props.topology]);
+  const layoutKey = useMemo(
+    () => layout.nodes.map((node) => `${node.id}:${node.x}:${node.y}`).join("|"),
+    [layout.nodes],
   );
+  const placed = useMemo(() => new Map(layout.nodes.map((node) => [node.id, node])), [layout.nodes]);
+  const currentId = props.view.run.current_node;
+  const currentRunning = props.mode === "run" && currentId != null && props.view.nodes[currentId]?.state === "running";
+  const elapsed = useLiveElapsed(props.events, currentId, currentRunning, props.replay ?? false, props.speed ?? 1);
 
   const dataFor = (spec: TopologyNode): GovernorData => {
     const node = props.view.nodes[spec.id];
+    const state = spec.planned ? "planned" : (node?.state ?? "pending");
     return {
       label: spec.label,
       kind: spec.kind,
       description: spec.description,
       group: spec.group,
-      state: spec.planned ? "planned" : (node?.state ?? "pending"),
+      state,
       attempts: node?.attempts ?? 0,
       durationMs: node?.duration_ms ?? 0,
       summary: node?.summary ?? null,
       errorCode: node?.error_code ?? null,
       pauseStatus: props.view.run.status,
       mode: props.mode,
+      liveElapsedMs: spec.id === currentId ? elapsed : 0,
     };
   };
 
-  const flowNodes = useMemo<GovernorFlowNode[]>(() => {
-    return ordered.map((spec) => ({
-      id: spec.id,
-      type: "governor",
-      position: positions.get(spec.id) ?? { x: 0, y: 0 },
-      sourcePosition: props.direction === "TB" ? Position.Bottom : Position.Right,
-      targetPosition: props.direction === "TB" ? Position.Top : Position.Left,
+  const flowNodes = useMemo<(GovernorFlowNode | BandNode)[]>(() => {
+    const bands: BandNode[] = layout.lanes.map((lane) => ({
+      id: `lane:${lane.group}`,
+      type: "band",
+      position: { x: lane.x, y: lane.y },
+      width: lane.width,
+      height: lane.height,
+      style: { width: lane.width, height: lane.height },
+      data: { label: groupText(lane.group) },
       draggable: false,
+      selectable: false,
       connectable: false,
-      selected: spec.id === props.selectedId,
-      data: {
-        label: spec.label,
-        kind: spec.kind,
-        description: spec.description,
-        group: spec.group,
-        state: spec.planned ? "planned" : (props.view.nodes[spec.id]?.state ?? "pending"),
-        attempts: props.view.nodes[spec.id]?.attempts ?? 0,
-        durationMs: props.view.nodes[spec.id]?.duration_ms ?? 0,
-        summary: props.view.nodes[spec.id]?.summary ?? null,
-        errorCode: props.view.nodes[spec.id]?.error_code ?? null,
-        pauseStatus: props.view.run.status,
-        mode: props.mode,
-      },
+      focusable: false,
+      zIndex: 0,
     }));
-  }, [ordered, positions, props.direction, props.mode, props.selectedId, props.view]);
-
-  const visuals = useMemo(
-    () => classifyEdges(props.events, props.view.run.current_node),
-    [props.events, props.view.run.current_node],
-  );
-
-  const flowEdges = useMemo<Edge<PillData>[]>(() => {
-    return props.topology.edges.map((edge, index) => {
-      const key = pairKey(edge.source, edge.target);
-      const state: EdgeVisual =
-        props.mode === "topology"
-          ? "map"
-          : visuals.active === key
-            ? "active"
-            : visuals.traversed.has(key)
-              ? "traversed"
-              : "dim";
-      const paint = edgePaint(state, theme);
-      const stroke = typeof paint.stroke === "string" ? paint.stroke : "#8b97ad";
+    const cards: GovernorFlowNode[] = ordered.filter((spec) => shownOnCanvas(spec.id)).map((spec) => {
+      const at = placed.get(spec.id);
+      const node = props.view.nodes[spec.id];
+      const state = spec.planned ? "planned" : (node?.state ?? "pending");
       return {
-        id: `${edge.source}-${edge.target}-${index}`,
-        source: edge.source,
-        target: edge.target,
-        type: "pill",
-        label: edge.conditional && edge.label ? edge.label : undefined,
-        animated: state === "active",
-        style: paint,
-        markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: stroke },
-        data: { state },
+        id: spec.id,
+        type: "governor",
+        position: { x: at?.x ?? 0, y: at?.y ?? 0 },
+        width: CARD_W,
+        height: CARD_H,
+        style: { width: CARD_W, height: CARD_H },
+        draggable: false,
+        connectable: false,
+        zIndex: 1,
+        selected: spec.id === props.selectedId,
+        data: {
+          label: spec.label,
+          kind: spec.kind,
+          description: spec.description,
+          group: spec.group,
+          state,
+          attempts: node?.attempts ?? 0,
+          durationMs: node?.duration_ms ?? 0,
+          summary: node?.summary ?? null,
+          errorCode: node?.error_code ?? null,
+          pauseStatus: props.view.run.status,
+          mode: props.mode,
+          liveElapsedMs: spec.id === currentId ? elapsed : 0,
+        },
       };
     });
-  }, [props.mode, props.topology.edges, theme, visuals]);
+    return [...bands, ...cards];
+  }, [currentId, elapsed, layout.lanes, ordered, placed, props.mode, props.selectedId, props.view]);
 
-  const onNodeClick: NodeMouseHandler<GovernorFlowNode> = (_event, node) => props.onSelect(node.id);
-  const current = props.view.run.current_node ? positions.get(props.view.run.current_node) : undefined;
+  const visuals = useMemo(
+    () => edgeVisuals(props.events, props.view.run.current_node, layout.edges),
+    [props.events, props.view.run.current_node, layout.edges],
+  );
+
+  const flowEdges = useMemo(() => {
+    const drawn = layout.edges.flatMap((edge, index) => {
+      if (edge.kind === "self" || edge.points.length < 2) return [];
+      const state: EdgeVisual = props.mode === "topology" ? "map" : (visuals.get(pairKey(edge.source, edge.target)) ?? "dim");
+      const attempts = props.view.nodes[edge.target]?.attempts ?? 0;
+      const showCaption = edge.caption != null && (props.mode === "topology" || state !== "dim");
+      const caption = showCaption && edge.caption
+        ? {
+            x: edge.caption.x,
+            y: edge.caption.y,
+            text: edge.kind === "pair" && attempts > 0 ? `${edge.caption.text} → repair ${attempts}` : edge.caption.text,
+          }
+        : null;
+      const stroke = strokeFor(state);
+      const data: LaneEdgeData = { state, points: edge.points, caption };
+      return [
+        {
+          id: `${edge.source}-${edge.target}-${index}`,
+          source: edge.source,
+          target: edge.target,
+          type: "lane" as const,
+          animated: state === "active",
+          style: {
+            stroke,
+            strokeWidth: 2,
+            strokeDasharray: state === "dim" ? "6 6" : undefined,
+          },
+          markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: stroke },
+          zIndex: edgePaintRank(state),
+          data,
+        },
+      ];
+    });
+    drawn.sort((left, right) => compareEdgePaint(left.data.state, right.data.state));
+    return drawn;
+  }, [layout.edges, props.mode, props.view.nodes, visuals]);
+
+  const onNodeClick: NodeMouseHandler = (_event, node) => {
+    if (node.type === "governor") props.onSelect(node.id);
+  };
 
   return (
     <div className="canvas-frame">
-      <div className="canvas-toolbar">
-        <div className="seg" role="group" aria-label={copy.leftToRight}>
-          <button type="button" aria-pressed={props.direction === "LR"} onClick={() => props.onDirection("LR")}>
-            {copy.leftToRight}
-          </button>
-          <button type="button" aria-pressed={props.direction === "TB"} onClick={() => props.onDirection("TB")}>
-            {copy.topToBottom}
-          </button>
-        </div>
-        {props.showFollow ? (
-          <button type="button" aria-pressed={props.follow} onClick={() => props.onFollow(!props.follow)}>
-            {copy.followLive}
-          </button>
-        ) : null}
-        <button type="button" aria-pressed={props.listMode} onClick={() => props.onListMode(!props.listMode)}>
-          {props.listMode ? copy.showCanvas : copy.showList}
+      <ReactFlowProvider>
+        <CanvasToolbar
+          follow={props.follow}
+          onFollow={props.onFollow}
+          showFollow={props.showFollow}
+          listMode={props.listMode}
+          onListMode={props.onListMode}
+        />
+        {props.listMode ? (
+          <ol className="node-list">
+            {ordered.map((spec) => {
+              const data = dataFor(spec);
+              return (
+                <li key={spec.id}>
+                  <button type="button" className="node-list-btn" aria-label={nodeLabel(data)} onClick={() => props.onSelect(spec.id)}>
+                    <GovernorCard data={data} selected={spec.id === props.selectedId} labelled={false} />
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <div className="canvas-stage">
+            <CanvasBoundary>
+              <ReactFlow
+                nodes={flowNodes}
+                edges={flowEdges}
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                onNodeClick={onNodeClick}
+                fitView
+                fitViewOptions={{ padding: FIT_PADDING }}
+                minZoom={0.05}
+                maxZoom={1.6}
+                nodesDraggable={false}
+                nodesConnectable={false}
+                elementsSelectable
+                proOptions={{ hideAttribution: true }}
+                colorMode={theme}
+                panOnScroll
+              >
+                <CanvasEffects
+                  layoutKey={layoutKey}
+                  follow={props.follow}
+                  nodeId={props.view.run.current_node}
+                  bounds={layout.bounds}
+                />
+                <Controls showInteractive={false} position="bottom-left" />
+              </ReactFlow>
+            </CanvasBoundary>
+          </div>
+        )}
+      </ReactFlowProvider>
+    </div>
+  );
+}
+
+function CanvasToolbar({
+  follow,
+  onFollow,
+  showFollow,
+  listMode,
+  onListMode,
+}: {
+  follow: boolean;
+  onFollow: (follow: boolean) => void;
+  showFollow: boolean;
+  listMode: boolean;
+  onListMode: (listMode: boolean) => void;
+}) {
+  const { fitView } = useReactFlow();
+  return (
+    <div className="canvas-toolbar">
+      <button
+        type="button"
+        className="is-primary"
+        onClick={() => {
+          if (listMode) onListMode(false);
+          else void fitView({ padding: FIT_PADDING, duration: 200 });
+        }}
+      >
+        {copy.fitGraph}
+      </button>
+      {showFollow ? (
+        <button type="button" aria-pressed={follow} onClick={() => onFollow(!follow)}>
+          {follow ? `${copy.followLive} ✓` : copy.followLive}
         </button>
+      ) : null}
+      <button type="button" aria-pressed={listMode} onClick={() => onListMode(!listMode)}>
+        {copy.stepsAsList}
+      </button>
+      <div className="canvas-legend">
+        <LegendItem swatch="swatch-done" label={copy.legendDone} />
+        <LegendItem swatch="swatch-running" label={copy.legendRunning} />
+        <LegendItem swatch="swatch-waiting" label={copy.legendWaiting} />
+        <LegendItem swatch="swatch-pending" label={copy.legendNotStarted} />
+        <LegendItem swatch="swatch-skipped" label={copy.legendSkipped} />
       </div>
-      {props.listMode ? (
-        <ol className="node-list">
-          {ordered.map((spec) => {
-            const data = dataFor(spec);
-            return (
-              <li key={spec.id}>
-                <button type="button" className="node-list-btn" aria-label={nodeLabel(data)} onClick={() => props.onSelect(spec.id)}>
-                  <GovernorCard data={data} selected={spec.id === props.selectedId} labelled={false} />
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <div className="canvas-stage">
-          <CanvasBoundary>
-            <ReactFlow
-              key={props.direction}
-              nodes={flowNodes}
-              edges={flowEdges}
-              nodeTypes={nodeTypes}
-              edgeTypes={edgeTypes}
-              onNodeClick={onNodeClick}
-              fitView
-              fitViewOptions={{ padding: 0.18 }}
-              minZoom={0.15}
-              maxZoom={1.6}
-              nodesDraggable={false}
-              nodesConnectable={false}
-              elementsSelectable
-              proOptions={{ hideAttribution: true }}
-              colorMode={theme}
-              panOnScroll
-            >
-              <FollowLive enabled={props.follow} x={current?.x ?? null} y={current?.y ?? null} />
-              <Background variant={BackgroundVariant.Dots} gap={18} size={1.2} color={theme === "dark" ? "#2a3348" : "#c5d0e0"} />
-              <Controls showInteractive={false} position="bottom-left" />
-            </ReactFlow>
-          </CanvasBoundary>
-        </div>
-      )}
     </div>
   );
 }

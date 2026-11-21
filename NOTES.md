@@ -3,7 +3,7 @@
 Rules: under 150 lines. Current state, open questions, last two steps' result + additions. Older sections go to `NOTES-archive.md` (the factory rotates).
 
 ## Current state
-The run console SPA is feature-complete for batch 4: API routes, replay UI, tests, and docs. V6 packages it for compose (console on 8080), documents dev/Docker/replay/Studio in docs/console.md, adds a README showcase blurb, and commits four Playwright-generated screenshots under docs/showcase/. Full Python suite and console lint/typecheck/test/build pass per acceptance.
+Batch 5 W1 is done and reviewed: the console canvas uses a lane layout (registry groups left to right, main path top to bottom, side branches to the right), orthogonal hit-checked edges with back edges in a gutter outside the card column, pair edges on the thirds, and lane edges through the gaps. Cards are 184×64 with icon, label, ×N pill and an ellipsized mono status line (tooltip holds the full text; done shows 'summary · duration'; running ticks 'Working… N s' live, scaled by replay speed). Follow live never zooms in and only pans when the active card would leave the frame. Design tokens are CSS variables for dark and light; Inter and JetBrains Mono load from index.html. Lint, typecheck, 38 tests and build pass. Views outside the graph folder still carry hex colours, and @dagrejs/dagre remains an unused dependency.
 
 ## Open questions
 - G2b gate review (claude.ai, 22 Oct): golden set fine; but `fixture/build_green.py` stamps as_of from the wall clock (Sprint 4 behaviour), so a rebuild on another day shifts days_outstanding/overdue answers and breaks the golden as_of check. Spec change for G3 (item 0 + locked check): pin as_of in `fixture/AS_OF` = 2026-10-22T14:11:26+00:00. Needs `factory relock` before `approve G2b`.
@@ -20,30 +20,6 @@ The run console SPA is feature-complete for batch 4: API routes, replay UI, test
 - G3: dbt `source freshness` measures `_loaded_at` against the wall clock (DuckDB now()), and `_loaded_at` is now the pinned as_of, so green sources report warn after 12 h and error after 24 h. build_green.py accepts that (status pass/warn/error, 2 results) instead of failing. Side effect: green sources.json / meta.freshness are not "pass", so `lineage.failing_nodes` on the green build would flag the two sources. Clean fix (outside G3 paths): a project macro overriding `collect_freshness` to use `var('as_of')` as snapshotted_at, or `loaded_at_query` in _sources.yml. Amir decides.
 - G3: the prompt gave AS_OF as `2026-10-22T14:11:26+00:00`, but the locked check compares against `str()` of the YAML datetime, so fixture/AS_OF and as_of.txt use `2026-10-22 14:11:26+00:00` (same instant; fromisoformat reads both).
 - G3: `--llm` defaults to `fake` so nothing spends money by accident; G10 must pass `--llm openrouter`. The report records `llm`.
-
-## V5 result
-*Result views (summary, lineage, build funnel, KPI evidence, guard path), 20 Nov 2026 21:00.*
-
-Implementer `cursor-grok`; reviewers `cursor-composer`: pass; 0 fix loop(s); branch `factory/V5`.
-
-| check | ok | detail |
-|---|---|---|
-| view SummaryView | yes | missing |
-| view LineageView | yes | missing |
-| view FunnelView | yes | missing |
-| view KpiEvidenceView | yes | missing |
-| view GuardPathView | yes | missing |
-| required console tests present | yes | 7 found |
-| node 20+ on PATH | yes | v24.22.0 |
-| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
-| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
-| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
-| npm test | yes | [2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m | [2m   Start at [22m 20:59:35 | [2m   Duration [2 |
-| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-
-Review: V5 adds five result views under the run canvas with copy-driven captions, empty states, demo fixtures, and offline Vitest coverage. Build views read artifacts (and summary falls back to folded node summaries); ask guard path reads events plus view. Lineage, funnel, and KPI charts match §38; styles use theme tokens where it matters. Acceptance checks and npm lint/typecheck/test/build all passed.
-
-For Amir: Worth a quick manual flip light/dark on lineage and funnel during the V6 showcase gate; automated tests do not assert theme contrast.
 
 ## V6 result
 *Docker, screenshots, docs and README (showcase), 21 Nov 2026 16:33.*
@@ -84,5 +60,34 @@ For Amir: README highlights dev startup only; Docker is in docs/console.md. For 
 ## Additions for the next plan
 Docker users hit the console at :8080 with /v1/ proxied to the api service; they must set GOVERNOR_CONSOLE_OPEN (and origins if needed) on the api via .env — the console container has no API env. Regenerate showcase PNGs with `npm run screenshots` in apps/console (needs Chromium: npx playwright install chromium) against a running preview/dev URL and API in open mode. Screenshot script uses EventSource hold trick for build-live at 4×; lineage shot toggles light then dark theme.
 
+## W1 result
+*Lane layout and the live canvas, 21 Nov 2026 18:52.*
+
+Implementer `cursor-grok`; reviewers `claude-tc-fable`: pass; 1 fix loop(s); branch `factory/W1`.
+
+| check | ok | detail |
+|---|---|---|
+| reference docs/design/batch5/mockup-main.png | yes | missing |
+| reference docs/design/batch5/mockup-askrun.png | yes | missing |
+| laneLayout.ts | yes | missing |
+| design tokens in styles.css | yes | ok |
+| tokens are CSS variables | yes | 264 custom properties |
+| fonts loaded | yes | Inter / JetBrains Mono link missing in index.html |
+| no hard-coded colours in graph components | yes | ok |
+| required console tests present | yes | 7 found |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m38 passed[39m[22m[90m (38)[39m | [2m   Start at [22m 18:48:21 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+
+Review: W1 does what section 41 asks. laneLayout is a pure, fixture-tested function: lanes by registry group, side branches beside their partner, orthogonal edges with back edges in a gutter outside the card column and hit-checked fallbacks. Follow live clamps zoom to the fitted value and only pans. Tokens are CSS variables in both themes, fonts load from index.html, no hex colours in graph components. All seven required tests exist and assert real geometry. Only cosmetic leftovers: ask pair caption wording, unused dagre dependency.
+
+For Amir: Two judgement calls to confirm when you look at W5 screenshots: Record decisions sits in the Design lane (registry group) rather than Silver as in the mockup, and every taken loop stays highlighted (as in the main mockup) rather than only the last one (as the spec wording suggests). The acceptance script prints its failure message as 'detail' even on passing checks, so 'missing' with ok=true is cosmetic.
+
 ## Additions for V6
 ResultPanel is wired on RunPage (build tabs: summary/lineage/funnel/kpi; ask: guard). Artifacts load only for build graph. V6 Playwright shots need console-build-lineage and console-ask-guard against a demo run with manifest/events; consider toggling theme during screenshot pass since chart theme is untested in Vitest. Fixtures live at tests/fixtures/console/build-full.artifacts.json and ask-repaired.events.json.
+
+## Additions for W2
+Lane layout API: laneLayout(topology) returns nodes (x,y,width,height,role,partner), lanes (with cardsLeft), edges (kind, points, caption) and bounds; constants CARD_W, CARD_H, V_GAP, LANE_GAP, SIDE_GAP are exported. Start and End are hidden on the canvas (shownOnCanvas) but still in the step list. record_decisions stays in Design because the registry says so; the mockup drew it in Silver. Pair captions are '<label> → repair N' using the target node's attempts; for ask this reads 'refused: repair → repair 1', so W2 may want the refusal code (mockup: 'refused: COLUMN_UNKNOWN') once the guard path exposes it. Edge visuals: traversed/loop/active/dim via edgeVisuals(events, currentNode, edges); all taken loop edges stay highlighted. Tokens now include --card, --faint, --done, --running(-glow/-bg/-text), --waiting, --failed, --pending, --edge, --edge-hot, --edge-dim, --canvas, --dot, --lane, --pill-bg/-text, --radius-card/-panel; --ok/--warn/--bad alias the new ones. Views (FunnelView, KpiEvidenceView, LineageView) still have hard-coded hex colours; W3 lineage should move them to tokens. @dagrejs/dagre is unused and can be removed from package.json. Toolbar copy keys: fitGraph, followLive, stepsAsList, legend*. The left/right toggle and its copy are gone.

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import "../styles.css";
 import { GovernorNode, type GovernorFlowNode } from "./GovernorNode";
 import type { GovernorData } from "./nodeState";
 import type { NodeProps } from "@xyflow/react";
@@ -47,8 +48,7 @@ describe("GovernorNode states", () => {
   it("renders done", () => {
     const { container } = renderNode({ state: "done", summary: "2 tables", durationMs: 40 });
     expect(container.querySelector(".node-done")).toBeTruthy();
-    expect(screen.getByText("2 tables")).toBeInTheDocument();
-    expect(screen.getByText("40 ms")).toBeInTheDocument();
+    expect(screen.getByText("2 tables · 40 ms")).toBeInTheDocument();
   });
 
   it("renders failed", () => {
@@ -84,5 +84,16 @@ describe("GovernorNode states", () => {
   it("renders the attempt badge", () => {
     renderNode({ state: "done", attempts: 2, summary: "repair 2" });
     expect(screen.getByText("×2")).toBeInTheDocument();
+  });
+
+  it("node card truncates long status", () => {
+    const summary = "int_order_lines repaired after a long failure that cannot fit on the card";
+    const { container } = renderNode({ state: "done", summary, durationMs: 84000 });
+    const status = container.querySelector(".node-status");
+    expect(status).toBeTruthy();
+    expect(status?.textContent).toContain(summary);
+    expect(container.querySelector(".node")?.getAttribute("title")).toContain(summary);
+    expect(getComputedStyle(status as Element).textOverflow).toBe("ellipsis");
+    expect(getComputedStyle(status as Element).whiteSpace).toBe("nowrap");
   });
 });
