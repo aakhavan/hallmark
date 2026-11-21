@@ -42,6 +42,7 @@
   --silver: #7ec8d4;
   --gold: #e0b36a;
   --kpi: #9eb4ff;
+  --selected-line: #36407a;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
   --sans: Inter, system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
@@ -90,6 +91,7 @@
   --silver: #0e6e78;
   --gold: #8a5a10;
   --kpi: #2f4fbf;
+  --selected-line: #b7c2ea;
   --shadow: 0 8px 24px rgba(22, 32, 51, 0.08);
   --sans: Inter, system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
@@ -872,43 +874,153 @@ button[aria-pressed="true"] {
 .layer-gold { --layer: var(--gold); }
 .layer-kpi { --layer: var(--kpi); }
 
+.lineage-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.lineage-head .view-caption {
+  flex: 999 1 480px;
+  margin: 0;
+}
+
+.lineage-selected {
+  flex: 1 1 280px;
+  background: var(--running-bg);
+  border: 1px solid var(--selected-line);
+  border-radius: var(--radius-card);
+  padding: 12px 14px;
+}
+
+.lineage-selected-k {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pill-text);
+}
+
+.lineage-selected-name {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.lineage-selected p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .lineage-canvas {
   position: relative;
-  height: 440px;
+  overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
-  overflow: hidden;
+  border-radius: var(--radius-card);
+  background-color: var(--canvas);
+  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.lineage-board { position: relative; }
+
+.lineage-band {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--lane-line);
+  border-radius: var(--radius-panel);
+  background: var(--lane);
+  pointer-events: none;
+}
+
+.lineage-edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lineage-edge {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lineage-edge.is-hot { stroke: var(--edge-hot); stroke-width: 2; }
+
+.lineage-edge.is-dim { stroke: var(--edge-dim); opacity: 0.4; }
+
+.lineage-arrow-edge { fill: var(--edge); }
+
+.lineage-arrow-hot { fill: var(--edge-hot); }
+
+.lineage-arrow-dim { fill: var(--edge-dim); }
+
+.lineage-gap-note {
+  position: absolute;
+  margin: 0;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 button.lineage-node {
-  width: 100%;
-  height: 100%;
-  border-radius: 10px;
-  border: 1px solid var(--layer, var(--line));
-  background: var(--panel);
-  color: var(--text);
-  padding: 0 10px;
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: var(--radius-card);
+  border: 1.5px solid var(--done);
+  background: var(--card);
+  color: var(--done);
+  padding: 8px 12px;
   text-align: left;
   display: flex;
   align-items: center;
+  gap: 10px;
+  overflow: hidden;
 }
 
-button.lineage-node.is-gap { border-style: dashed; }
+button.lineage-node svg {
+  flex: 0 0 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
-button.lineage-node.is-dim { opacity: 0.35; }
+button.lineage-node.is-gap {
+  border-style: dashed;
+  border-color: var(--pending);
+  background: var(--bg);
+  color: var(--pending);
+}
 
-button.lineage-node.is-hot { box-shadow: inset 0 0 0 1px var(--accent); }
+button.lineage-node.is-dim { opacity: 0.4; }
 
-button.lineage-node.is-selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.lineage-node.is-hot,
+button.lineage-node.is-selected {
+  border-color: var(--edge-hot);
+  color: var(--edge-hot);
+}
 
 .lineage-id {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+button.lineage-node.is-gap .lineage-id { color: var(--pending-text); }
 
 .chart-row {
   width: 100%;

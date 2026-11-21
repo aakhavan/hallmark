@@ -53,7 +53,12 @@ export interface Artifacts {
     built: number | null;
   };
   lineage: {
-    nodes: { id: string; layer: "raw" | "silver" | "gold" | "kpi" }[];
+    nodes: {
+      id: string;
+      layer: "raw" | "staging" | "silver" | "kpi";
+      status?: "built" | "gap";
+      model?: string;
+    }[];
     edges: { source: string; target: string }[];
   };
 }

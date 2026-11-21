@@ -81,6 +81,22 @@ def test_demo_runs_cover_required_cases():
     assert "SELECT" not in json.dumps(artifacts)
 
 
+def test_demo_artifacts_have_staging_and_gaps():
+    artifacts = json.loads((DEMO / "build" / "build-full.artifacts.json").read_text(encoding="utf-8"))
+    nodes = artifacts["lineage"]["nodes"]
+    edges = artifacts["lineage"]["edges"]
+    assert "staging" in {item["layer"] for item in nodes}
+    assert any(item["id"] == "stg_orders" and item["layer"] == "staging" for item in nodes)
+    gaps = [item for item in nodes if item.get("status") == "gap"]
+    assert {item["id"] for item in gaps} >= {"conversion_rate", "gross_margin"}
+    assert all(item["layer"] == "kpi" for item in gaps)
+    gap_ids = {item["id"] for item in gaps}
+    assert not any(item["source"] in gap_ids or item["target"] in gap_ids for item in edges)
+    built = next(item for item in nodes if item["id"] == "avg_review_score")
+    assert built["status"] == "built" and built["model"] == "kpi_avg_review_score"
+    assert all(item.get("status") in ("built", "gap") for item in nodes)
+
+
 def test_studio_graphs_compile_offline(monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     from governor.integrations import studio

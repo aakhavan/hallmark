@@ -7,6 +7,7 @@ from pathlib import Path
 
 from governor.core.runtrace import fold, topology
 from governor.core.runtrace.log import RunLog
+from governor.integrations.console.artifacts import from_target
 from governor.integrations.console.stream import timing
 
 ANALYST = {"Authorization": "Bearer test-analyst-token"}
@@ -296,13 +297,79 @@ def test_console_artifacts_names_and_counts_only(client, _state_dir, monkeypatch
         {"name": "kpi_gmv", "layer": "gold"},
     ]
     assert {item["id"]: item["layer"] for item in payload["lineage"]["nodes"]} == {
-        "orders": "raw", "stg_orders": "silver", "int_orders": "silver", "kpi_gmv": "kpi",
+        "orders": "raw", "stg_orders": "staging", "int_orders": "silver", "gmv": "kpi", "churn": "kpi",
     }
+    assert {item["id"]: item["status"] for item in payload["lineage"]["nodes"]} == {
+        "orders": "built", "stg_orders": "built", "int_orders": "built", "gmv": "built", "churn": "gap",
+    }
+    assert next(item for item in payload["lineage"]["nodes"] if item["id"] == "gmv")["model"] == "kpi_gmv"
+    assert all(item["source"] != "churn" and item["target"] != "churn" for item in payload["lineage"]["edges"])
     assert payload["funnel"]["computable"] == 1
     assert payload["funnel"]["proposed"] == 3
     assert payload["funnel"]["validated"] == 3
     assert payload["funnel"]["built"] == 1
     assert isinstance(payload["funnel"]["requested"], int)
+
+
+def _target(tmp_path: Path, design: dict, build: dict, manifest: dict) -> Path:
+    folder = tmp_path / "shop"
+    (folder / "governor").mkdir(parents=True)
+    (folder / "target").mkdir()
+    (folder / "governor" / "design.json").write_text(json.dumps(design), encoding="utf-8")
+    (folder / "governor" / "build.json").write_text(json.dumps(build), encoding="utf-8")
+    (folder / "target" / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return folder
+
+
+def test_artifacts_lineage_has_staging_layer(tmp_path):
+    manifest = {"nodes": {
+        "source.shop.raw.orders": {"resource_type": "source", "name": "orders"},
+        "model.shop.stg_orders": {
+            "resource_type": "model", "name": "stg_orders", "fqn": ["shop", "stg_orders"],
+            "depends_on": {"nodes": ["source.shop.raw.orders"]},
+        },
+        "model.shop.orders_clean": {
+            "resource_type": "model", "name": "orders_clean", "fqn": ["shop", "staging", "orders_clean"],
+        },
+        "model.shop.int_orders": {
+            "resource_type": "model", "name": "int_orders", "fqn": ["shop", "intermediate", "int_orders"],
+            "depends_on": {"nodes": ["model.shop.stg_orders"]},
+        },
+    }}
+    payload = from_target(_target(tmp_path, {}, {}, manifest))
+    layers = {item["id"]: item["layer"] for item in payload["lineage"]["nodes"]}
+    assert layers["stg_orders"] == "staging"
+    assert layers["orders_clean"] == "staging"
+    assert layers["int_orders"] == "silver"
+    assert layers["orders"] == "raw"
+    assert {item["status"] for item in payload["lineage"]["nodes"]} == {"built"}
+
+
+def test_artifacts_lineage_includes_gap_kpis(tmp_path):
+    design = {"kpis": [
+        {"id": "gmv", "decision": "build", "mapping": {"orders": "int_orders"}},
+        {"id": "churn", "decision": "decline", "gap": {"missing": ["tenure"], "next_step": "load tenure"}},
+        {"id": "voided", "decision": "decline", "reason": "out of scope"},
+    ]}
+    build = {"kpis_built": [{"id": "gmv", "model": "kpi_gmv"}], "gaps": [{"id": "churn"}]}
+    manifest = {"nodes": {
+        "model.shop.int_orders": {
+            "resource_type": "model", "name": "int_orders", "fqn": ["shop", "intermediate", "int_orders"],
+        },
+        "model.shop.kpi_gmv": {
+            "resource_type": "model", "name": "kpi_gmv", "fqn": ["shop", "marts", "kpi_gmv"],
+            "depends_on": {"nodes": ["model.shop.int_orders"]},
+        },
+    }}
+    lineage = from_target(_target(tmp_path, design, build, manifest))["lineage"]
+    churn = next(item for item in lineage["nodes"] if item["id"] == "churn")
+    gmv = next(item for item in lineage["nodes"] if item["id"] == "gmv")
+    assert churn == {"id": "churn", "layer": "kpi", "status": "gap"}
+    assert gmv["status"] == "built" and gmv["model"] == "kpi_gmv"
+    assert "voided" not in {item["id"] for item in lineage["nodes"]}
+    assert all(item["source"] != "churn" and item["target"] != "churn" for item in lineage["edges"])
+    assert {"source": "int_orders", "target": "gmv"} in lineage["edges"]
+    assert "load tenure" not in json.dumps(lineage)
 
 
 def test_console_artifacts_missing_inputs(client, _state_dir, monkeypatch, tmp_path):

@@ -1,62 +1,40 @@
-import { useCallback, useMemo, useState } from "react";
-import {
-  Background,
-  BackgroundVariant,
-  Controls,
-  MarkerType,
-  Position,
-  ReactFlow,
-  type Edge,
-  type Node,
-  type NodeProps,
-} from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
+import { useMemo, useState, type ReactNode } from "react";
 import type { Artifacts } from "../api/types";
 import { copy } from "../copy";
-import { useTheme } from "../theme";
 import { ViewFrame } from "./ViewFrame";
+import {
+  LAYERS,
+  edgePath,
+  lineageLayout,
+  type LineageLayer,
+  type LineageLayoutNode,
+  type PlacedEdge,
+  type PlacedNode,
+} from "./lineageLayout";
 
-const LAYERS = ["raw", "silver", "gold", "kpi"] as const;
-type Layer = (typeof LAYERS)[number];
-const NODE_W = 188;
-const NODE_H = 48;
-
-interface LineageData extends Record<string, unknown> {
-  label: string;
-  layer: Layer;
-  gap: boolean;
-  hot: boolean;
-  dim: boolean;
-  selected: boolean;
-  onSelect: (id: string) => void;
-}
-
-type LineageNode = Node<LineageData, "lineage">;
-
-function layerLabel(layer: Layer): string {
-  if (layer === "raw") return copy.views.layerRaw;
-  if (layer === "silver") return copy.views.layerSilver;
-  if (layer === "gold") return copy.views.layerGold;
-  return copy.views.layerKpi;
+function isLayer(value: string): value is LineageLayer {
+  return (LAYERS as readonly string[]).includes(value);
 }
 
 function matchesKpi(nodeId: string, kpiId: string): boolean {
   return nodeId === kpiId || nodeId === `kpi_${kpiId}`;
 }
 
-function lineageModel(artifacts: Artifacts): { id: string; layer: Layer; gap: boolean }[] {
-  const drawn = artifacts.lineage.nodes.filter((node): node is { id: string; layer: Layer } =>
-    (LAYERS as readonly string[]).includes(node.layer),
-  );
-  const nodes = drawn.map((node) => ({
-    id: node.id,
-    layer: node.layer,
-    gap: artifacts.kpis.some((kpi) => kpi.status === "gap" && matchesKpi(node.id, kpi.id)),
-  }));
+function lineageNodes(artifacts: Artifacts): LineageLayoutNode[] {
+  const nodes: LineageLayoutNode[] = [];
+  const seen = new Set<string>();
+  for (const node of artifacts.lineage.nodes) {
+    if (!isLayer(node.layer) || seen.has(node.id)) continue;
+    seen.add(node.id);
+    const gap =
+      node.status === "gap" ||
+      artifacts.kpis.some((kpi) => kpi.status === "gap" && matchesKpi(node.id, kpi.id));
+    nodes.push({ id: node.id, layer: node.layer, status: gap ? "gap" : "built", model: node.model });
+  }
   for (const kpi of artifacts.kpis) {
     if (kpi.status !== "gap") continue;
-    if (nodes.some((node) => matchesKpi(node.id, kpi.id))) continue;
-    nodes.push({ id: kpi.id, layer: "kpi", gap: true });
+    if ([...seen].some((id) => matchesKpi(id, kpi.id))) continue;
+    nodes.push({ id: kpi.id, layer: "kpi", status: "gap" });
   }
   return nodes;
 }
@@ -86,122 +64,259 @@ function connected(id: string, edges: { source: string; target: string }[]): Set
   return seen;
 }
 
-function LineageCard({ data }: NodeProps<LineageNode>) {
-  const className = [
-    "lineage-node",
-    `layer-${data.layer}`,
-    data.gap ? "is-gap" : "",
-    data.hot ? "is-hot" : "",
-    data.dim ? "is-dim" : "",
-    data.selected ? "is-selected" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+function layerLabel(layer: LineageLayer): string {
+  if (layer === "raw") return copy.views.layerRaw;
+  if (layer === "staging") return copy.views.layerStaging;
+  if (layer === "silver") return copy.views.layerSilver;
+  return copy.views.layerKpi;
+}
+
+function LayerIcon({ layer }: { layer: LineageLayer }) {
+  if (layer === "raw") {
+    return (
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+        <ellipse cx="12" cy="6" rx="7" ry="3" />
+        <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
+        <path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />
+      </svg>
+    );
+  }
+  if (layer === "kpi") {
+    return (
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+        <path d="M5 6h14M5 12h14M5 18h9" />
+      </svg>
+    );
+  }
   return (
-    <button
-      type="button"
-      className={className}
-      aria-pressed={data.selected}
-      onClick={(event) => {
-        event.stopPropagation();
-        data.onSelect(data.label);
-      }}
-    >
-      <span className="lineage-id">{data.label}</span>
-    </button>
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+      <path d="M7 3h7l4 4v14H7z" />
+      <path d="M14 3v4h4" />
+      <path d="M10 12h5M10 16h5" />
+    </svg>
   );
 }
 
-const nodeTypes = { lineage: LineageCard };
+function NameList({ names }: { names: string[] }) {
+  return names.map((name, index) => (
+    <span key={name}>
+      {index > 0 ? (index === names.length - 1 ? " and " : ", ") : null}
+      <span className="mono">{name}</span>
+    </span>
+  ));
+}
+
+function byY(nodes: Map<string, PlacedNode>, names: string[]): string[] {
+  return [...names].sort((left, right) => (nodes.get(left)?.y ?? 0) - (nodes.get(right)?.y ?? 0) || left.localeCompare(right));
+}
+
+function SelectedCard({
+  node,
+  nodes,
+  edges,
+}: {
+  node: PlacedNode;
+  nodes: PlacedNode[];
+  edges: PlacedEdge[];
+}) {
+  const byId = new Map(nodes.map((item) => [item.id, item]));
+  const incoming = (id: string) => edges.filter((edge) => edge.target === id).map((edge) => edge.source);
+  const outgoing = (id: string) => edges.filter((edge) => edge.source === id).map((edge) => edge.target);
+  const parents = byY(byId, incoming(node.id));
+  const children = byY(byId, outgoing(node.id));
+  const kpi = node.layer === "kpi";
+  let sentence: ReactNode;
+  if (kpi && (node.status === "gap" || parents.length === 0)) {
+    sentence = (
+      <>
+        <span className="mono">{node.id}</span> has no source column yet.
+      </>
+    );
+  } else if (kpi) {
+    const model = node.model ?? node.id;
+    if (parents.length === 1) {
+      const joins = byY(byId, incoming(parents[0]));
+      sentence =
+        joins.length >= 2 ? (
+          <>
+            Built as <span className="mono">{model}</span> from <span className="mono">{parents[0]}</span>, which joins{" "}
+            <NameList names={joins} />.
+          </>
+        ) : joins.length === 1 ? (
+          <>
+            Built as <span className="mono">{model}</span> from <span className="mono">{parents[0]}</span>, which is fed
+            by <span className="mono">{joins[0]}</span>.
+          </>
+        ) : (
+          <>
+            Built as <span className="mono">{model}</span> from <span className="mono">{parents[0]}</span>.
+          </>
+        );
+    } else {
+      sentence = (
+        <>
+          Built as <span className="mono">{model}</span> from <NameList names={parents} />.
+        </>
+      );
+    }
+  } else if (parents.length > 0 && children.length > 0) {
+    sentence = (
+      <>
+        <span className="mono">{node.id}</span> is fed by <NameList names={parents} /> and feeds <NameList names={children} />.
+      </>
+    );
+  } else if (parents.length > 0) {
+    sentence = (
+      <>
+        <span className="mono">{node.id}</span> is fed by <NameList names={parents} />.
+      </>
+    );
+  } else if (children.length > 0) {
+    sentence = (
+      <>
+        <span className="mono">{node.id}</span> feeds <NameList names={children} />.
+      </>
+    );
+  } else {
+    sentence = (
+      <>
+        <span className="mono">{node.id}</span> has no connections.
+      </>
+    );
+  }
+  return (
+    <aside className="lineage-selected" aria-label={kpi ? copy.views.selectedKpi : copy.views.selectedNode}>
+      <div className="lineage-selected-k">{kpi ? copy.views.selectedKpi : copy.views.selectedNode}</div>
+      <div className="lineage-selected-name">{node.id}</div>
+      <p>{sentence}</p>
+    </aside>
+  );
+}
+
+function markerId(tone: "edge" | "hot" | "dim"): string {
+  return `lineage-arrow-${tone}`;
+}
 
 export function LineageView({ artifacts }: { artifacts: Artifacts | null }) {
-  const { theme } = useTheme();
   const [selected, setSelected] = useState<string | null>(null);
-  const toggle = useCallback((id: string) => {
-    setSelected((current) => (current === id ? null : id));
-  }, []);
-
-  const model = useMemo(() => (artifacts ? lineageModel(artifacts) : []), [artifacts]);
+  const model = useMemo(() => (artifacts ? lineageNodes(artifacts) : []), [artifacts]);
   const edges = useMemo(() => artifacts?.lineage.edges ?? [], [artifacts]);
-  const hot = useMemo(() => (selected ? connected(selected, edges) : null), [edges, selected]);
+  const kpiOrder = useMemo(() => artifacts?.kpis.map((kpi) => kpi.id) ?? [], [artifacts]);
+  const layout = useMemo(() => lineageLayout(model, edges, kpiOrder), [edges, kpiOrder, model]);
+  const hot = useMemo(() => (selected ? connected(selected, layout.edges) : null), [layout.edges, selected]);
+  const selectedNode = layout.nodes.find((node) => node.id === selected) ?? null;
+  const showNote = layout.nodes.some((node) => node.status === "gap");
 
-  const flowNodes = useMemo<LineageNode[]>(() => {
-    return LAYERS.flatMap((layer, column) => {
-      const group = model.filter((node) => node.layer === layer).sort((left, right) => left.id.localeCompare(right.id));
-      return group.map((node, row) => ({
-        id: node.id,
-        type: "lineage" as const,
-        position: { x: column * (NODE_W + 72), y: row * (NODE_H + 16) },
-        width: NODE_W,
-        height: NODE_H,
-        style: { width: NODE_W, height: NODE_H },
-        sourcePosition: Position.Right,
-        targetPosition: Position.Left,
-        draggable: false,
-        connectable: false,
-        data: {
-          label: node.id,
-          layer: node.layer,
-          gap: node.gap,
-          hot: hot?.has(node.id) ?? false,
-          dim: hot != null && !hot.has(node.id),
-          selected: node.id === selected,
-          onSelect: toggle,
-        },
-      }));
-    });
-  }, [hot, model, selected, toggle]);
+  if (model.length === 0) {
+    return <ViewFrame caption={copy.views.lineageCaption} empty={copy.views.lineageEmpty} />;
+  }
 
-  const known = useMemo(() => new Set(model.map((node) => node.id)), [model]);
-  const flowEdges = useMemo<Edge[]>(() => {
-    return edges
-      .filter((edge) => known.has(edge.source) && known.has(edge.target))
-      .map((edge, index) => {
-        const on = hot != null && hot.has(edge.source) && hot.has(edge.target);
-        const dim = hot != null && !on;
-        const stroke = on ? "#7c9cff" : theme === "dark" ? "#8b97ad" : "#5c6b82";
-        return {
-          id: `${edge.source}-${edge.target}-${index}`,
-          source: edge.source,
-          target: edge.target,
-          type: "smoothstep",
-          style: { stroke, strokeWidth: on ? 2.2 : 1.4, opacity: dim ? 0.2 : 1 },
-          markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: stroke },
-        };
-      });
-  }, [edges, hot, known, theme]);
+  const paint = [...layout.edges].sort((left, right) => {
+    const leftOn = hot != null && hot.has(left.source) && hot.has(left.target);
+    const rightOn = hot != null && hot.has(right.source) && hot.has(right.target);
+    return Number(leftOn) - Number(rightOn);
+  });
 
   return (
-    <ViewFrame caption={copy.views.lineageCaption} empty={model.length === 0 ? copy.views.lineageEmpty : null}>
-      <ol className="layer-legend">
-        {LAYERS.map((layer) => (
-          <li key={layer} className={`layer-key layer-${layer}`}>
-            {layerLabel(layer)}
-          </li>
-        ))}
-      </ol>
+    <div className="view">
+      <div className="lineage-head">
+        <p className="view-caption">{copy.views.lineageCaption}</p>
+        {selectedNode ? <SelectedCard node={selectedNode} nodes={layout.nodes} edges={layout.edges} /> : null}
+      </div>
       <div className="lineage-canvas">
-        <div className="canvas-stage">
-          <ReactFlow
-            nodes={flowNodes}
-            edges={flowEdges}
-            nodeTypes={nodeTypes}
-            fitView
-            fitViewOptions={{ padding: 0.16 }}
-            minZoom={0.2}
-            maxZoom={1.5}
-            nodesDraggable={false}
-            nodesConnectable={false}
-            elementsSelectable={false}
-            proOptions={{ hideAttribution: true }}
-            colorMode={theme}
-            panOnScroll
-          >
-            <Background variant={BackgroundVariant.Dots} gap={18} size={1.2} color={theme === "dark" ? "#2a3348" : "#c5d0e0"} />
-            <Controls showInteractive={false} position="bottom-left" />
-          </ReactFlow>
+        <div
+          className="lineage-board"
+          data-testid="lineage-board"
+          style={{ width: layout.width, height: layout.height }}
+          onClick={() => setSelected(null)}
+        >
+          {layout.bands.map((band) => (
+            <div
+              key={band.layer}
+              className="lineage-band"
+              style={{ left: band.x, top: band.y, width: band.width, height: band.height }}
+            >
+              <div className="lane-label">{layerLabel(band.layer)}</div>
+            </div>
+          ))}
+          <svg className="lineage-defs" width="0" height="0" aria-hidden="true">
+            <defs>
+              {(["edge", "hot", "dim"] as const).map((tone) => (
+                <marker
+                  key={tone}
+                  id={markerId(tone)}
+                  viewBox="0 0 8 8"
+                  markerWidth="8"
+                  markerHeight="8"
+                  refX="7"
+                  refY="4"
+                  orient="auto"
+                >
+                  <path d="M0 0 L8 4 L0 8 Z" className={`lineage-arrow lineage-arrow-${tone}`} />
+                </marker>
+              ))}
+            </defs>
+          </svg>
+          {paint.map((edge) => {
+            const on = hot != null && hot.has(edge.source) && hot.has(edge.target);
+            const dim = hot != null && !on;
+            const tone = on ? "hot" : dim ? "dim" : "edge";
+            return (
+              <svg
+                key={`${edge.source}-${edge.target}`}
+                role="img"
+                aria-label={`From ${edge.source} to ${edge.target}`}
+                data-trunk={edge.trunk}
+                className="lineage-edges"
+                width={layout.width}
+                height={layout.height}
+              >
+                <path
+                  d={edgePath(edge.points)}
+                  className={["lineage-edge", on ? "is-hot" : "", dim ? "is-dim" : ""].filter(Boolean).join(" ")}
+                  markerEnd={`url(#${markerId(tone)})`}
+                />
+              </svg>
+            );
+          })}
+          {layout.nodes.map((node) => {
+            const on = hot?.has(node.id) ?? false;
+            const className = [
+              "lineage-node",
+              `layer-${node.layer}`,
+              node.status === "gap" ? "is-gap" : "",
+              on ? "is-hot" : "",
+              hot != null && !on ? "is-dim" : "",
+              node.id === selected ? "is-selected" : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
+            return (
+              <button
+                key={node.id}
+                type="button"
+                className={className}
+                data-y={node.y}
+                data-layer={node.layer}
+                aria-pressed={node.id === selected}
+                style={{ left: node.x, top: node.y, width: node.width, height: node.height }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setSelected(node.id);
+                }}
+              >
+                <LayerIcon layer={node.layer} />
+                <span className="lineage-id">{node.id}</span>
+              </button>
+            );
+          })}
+          {showNote && layout.noteY != null ? (
+            <p className="lineage-gap-note" style={{ left: (layout.bands[3]?.x ?? 0) + 16, top: layout.noteY }}>
+              {copy.views.gapNote}
+            </p>
+          ) : null}
         </div>
       </div>
-    </ViewFrame>
+    </div>
   );
 }

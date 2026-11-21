@@ -1825,3 +1825,32 @@ For Amir: README highlights dev startup only; Docker is in docs/console.md. For 
 ## Additions for the next plan
 Docker users hit the console at :8080 with /v1/ proxied to the api service; they must set GOVERNOR_CONSOLE_OPEN (and origins if needed) on the api via .env — the console container has no API env. Regenerate showcase PNGs with `npm run screenshots` in apps/console (needs Chromium: npx playwright install chromium) against a running preview/dev URL and API in open mode. Screenshot script uses EventSource hold trick for build-live at 4×; lineage shot toggles light then dark theme.
 
+## W1 result
+*Lane layout and the live canvas, 21 Nov 2026 18:52.*
+
+Implementer `cursor-grok`; reviewers `claude-tc-fable`: pass; 1 fix loop(s); branch `factory/W1`.
+
+| check | ok | detail |
+|---|---|---|
+| reference docs/design/batch5/mockup-main.png | yes | missing |
+| reference docs/design/batch5/mockup-askrun.png | yes | missing |
+| laneLayout.ts | yes | missing |
+| design tokens in styles.css | yes | ok |
+| tokens are CSS variables | yes | 264 custom properties |
+| fonts loaded | yes | Inter / JetBrains Mono link missing in index.html |
+| no hard-coded colours in graph components | yes | ok |
+| required console tests present | yes | 7 found |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m38 passed[39m[22m[90m (38)[39m | [2m   Start at [22m 18:48:21 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+
+Review: W1 does what section 41 asks. laneLayout is a pure, fixture-tested function: lanes by registry group, side branches beside their partner, orthogonal edges with back edges in a gutter outside the card column and hit-checked fallbacks. Follow live clamps zoom to the fitted value and only pans. Tokens are CSS variables in both themes, fonts load from index.html, no hex colours in graph components. All seven required tests exist and assert real geometry. Only cosmetic leftovers: ask pair caption wording, unused dagre dependency.
+
+For Amir: Two judgement calls to confirm when you look at W5 screenshots: Record decisions sits in the Design lane (registry group) rather than Silver as in the mockup, and every taken loop stays highlighted (as in the main mockup) rather than only the last one (as the spec wording suggests). The acceptance script prints its failure message as 'detail' even on passing checks, so 'missing' with ok=true is cosmetic.
+
+## Additions for V6
+ResultPanel is wired on RunPage (build tabs: summary/lineage/funnel/kpi; ask: guard). Artifacts load only for build graph. V6 Playwright shots need console-build-lineage and console-ask-guard against a demo run with manifest/events; consider toggling theme during screenshot pass since chart theme is untested in Vitest. Fixtures live at tests/fixtures/console/build-full.artifacts.json and ask-repaired.events.json.
+
