@@ -1786,3 +1786,42 @@ Review: V5 adds five result views under the run canvas with copy-driven captions
 
 For Amir: Worth a quick manual flip light/dark on lineage and funnel during the V6 showcase gate; automated tests do not assert theme contrast.
 
+## V6 result
+*Docker, screenshots, docs and README (showcase), 21 Nov 2026 16:33.*
+
+Implementer `cursor-grok`; reviewers `cursor-composer`: pass; 0 fix loop(s); branch `factory/V6`.
+
+| check | ok | detail |
+|---|---|---|
+| compose console service | yes | missing console service on 8080 |
+| compose keeps console closed by default | yes | open mode set by default |
+| console Dockerfile | yes | missing |
+| nginx config | yes | missing |
+| docs/console.md | yes | missing or incomplete |
+| README run console section | yes | missing |
+| screenshot script | yes | missing |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m | [2m   Start at [22m 21:28:40 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+| API up in open mode | yes | port 60136 |
+| build against the test API | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+| vite preview up | yes | http://127.0.0.1:60137 |
+| playwright chromium | yes |  |
+| screenshots | yes | > governor-console@0.0.0 screenshots | > node scripts/screenshots.mjs --url http://127.0.0.1:60137 --out C:\Users\amir0\ |
+| screenshot console-runs.png | yes | 46963 bytes |
+| screenshot console-build-live.png | yes | 105246 bytes |
+| screenshot console-build-lineage.png | yes | 85929 bytes |
+| screenshot console-ask-guard.png | yes | 99567 bytes |
+| pytest tests | yes | 787 passed, 33 skipped in 228.59s (0:03:48) |
+| pytest tests/build | yes | 207 passed, 12 skipped in 94.19s (0:01:34) |
+
+Review: V6 delivers the console in Docker (Node 20 build, nginx SPA + /v1/ SSE proxy), compose on 8080 without default open mode, a Playwright screenshot harness with health checks, four believable 1440×900 showcase images, and updated console docs/README. Matches batch4 §39 and review_focus; acceptance results are trustworthy.
+
+For Amir: README highlights dev startup only; Docker is in docs/console.md. For a live stack demo, set GOVERNOR_CONSOLE_OPEN in .env when using compose.
+
+## Additions for the next plan
+Docker users hit the console at :8080 with /v1/ proxied to the api service; they must set GOVERNOR_CONSOLE_OPEN (and origins if needed) on the api via .env — the console container has no API env. Regenerate showcase PNGs with `npm run screenshots` in apps/console (needs Chromium: npx playwright install chromium) against a running preview/dev URL and API in open mode. Screenshot script uses EventSource hold trick for build-live at 4×; lineage shot toggles light then dark theme.
+

@@ -52,21 +52,27 @@ describe("SummaryView renders", () => {
     render(<SummaryView view={runView()} artifacts={artifacts} />);
     const built = artifacts.kpis.filter((kpi) => kpi.status === "built").length;
     const gaps = artifacts.kpis.filter((kpi) => kpi.status === "gap").length;
-    expect(tile(copy.views.tables)).toHaveTextContent("9");
-    expect(tile(copy.views.models)).toHaveTextContent(String(artifacts.models.length));
-    expect(tile(copy.views.tests)).toHaveTextContent(String(artifacts.tests_passed));
-    expect(tile(copy.views.kpisBuilt)).toHaveTextContent(String(built));
-    expect(tile(copy.views.gaps)).toHaveTextContent(String(gaps));
-    expect(tile(copy.elapsed)).toHaveTextContent("1m 30s");
+    expect(tile("Tables profiled")).toHaveTextContent("9");
+    expect(tile("Tables profiled")).toHaveTextContent("12 PII columns");
+    expect(tile("Models")).toHaveTextContent(`${artifacts.models.length} of ${artifacts.models.length}`);
+    expect(tile("KPIs")).toHaveTextContent(`${built} of ${built + gaps}`);
+    expect(tile("KPIs")).toHaveTextContent(`${gaps} gaps`);
+    expect(tile("Repairs")).toHaveTextContent(String(artifacts.repairs));
+    expect(tile("Repairs")).toHaveTextContent("design");
+    expect(tile("Repairs")).toHaveTextContent("SQL");
+    expect(tile("Tests")).toHaveTextContent(String(artifacts.tests_passed));
+    expect(tile("Cost")).toHaveTextContent("$0.0200");
+    expect(tile("Cost")).toHaveTextContent("3 model calls");
   });
 
   it("keeps the summary when the build has no artifacts", () => {
     render(<SummaryView view={runView()} artifacts={null} />);
     expect(screen.queryByText(copy.views.summaryEmpty)).not.toBeInTheDocument();
-    expect(tile(copy.views.tables)).toHaveTextContent("9");
-    expect(tile(copy.elapsed)).toHaveTextContent("1m 30s");
-    expect(tile(copy.llmCalls)).toHaveTextContent("3");
-    expect(tile(copy.views.tests)).toHaveTextContent(copy.emdash);
+    expect(tile("Tables profiled")).toHaveTextContent("9");
+    expect(tile("Tables profiled")).toHaveTextContent("12 PII columns");
+    expect(tile("Models")).toHaveTextContent(copy.emdash);
+    expect(tile("Tests")).toHaveTextContent(copy.emdash);
+    expect(tile("Cost")).toHaveTextContent("3 model calls");
   });
 });
 
@@ -133,6 +139,25 @@ describe("GuardPathView renders", () => {
     expect(screen.getByText(copy.views.checkAnswer)).toBeInTheDocument();
     expect(screen.getAllByText(statusText("pass")).length).toBeGreaterThan(1);
     expect(screen.getByText(statusText("refused"))).toBeInTheDocument();
+  });
+
+  it("guard path explains each refusal code", () => {
+    const codes = ["COLUMN_UNKNOWN", "TABLE_NOT_ALLOWED", "PII_COLUMN", "UNSAFE_CAST", "SOMETHING_ELSE"] as const;
+    const events: RunEvent[] = codes.map((code, index) => ({
+      seq: index + 1,
+      type: "node_finished",
+      node: "validate",
+      summary: `refused: ${code}`,
+      attempt: 1,
+      graph: "ask",
+    }));
+    render(<GuardPathView view={null} events={events} />);
+    expect(screen.getByText("COLUMN_UNKNOWN: the draft used a column that does not exist.")).toBeInTheDocument();
+    expect(screen.getByText("TABLE_NOT_ALLOWED: the draft used a table this question may not read.")).toBeInTheDocument();
+    expect(screen.getByText("PII_COLUMN: the draft selected a column tagged as personal data.")).toBeInTheDocument();
+    expect(screen.getByText("UNSAFE_CAST: the draft cast a value in a way the guard does not allow.")).toBeInTheDocument();
+    expect(screen.getByText("The check refused the query.")).toBeInTheDocument();
+    expect(screen.getByText(/before it touches the warehouse/)).toBeInTheDocument();
   });
 });
 

@@ -3,7 +3,7 @@
 Rules: under 150 lines. Current state, open questions, last two steps' result + additions. Older sections go to `NOTES-archive.md` (the factory rotates).
 
 ## Current state
-Batch 5 W1 is done and reviewed: the console canvas uses a lane layout (registry groups left to right, main path top to bottom, side branches to the right), orthogonal hit-checked edges with back edges in a gutter outside the card column, pair edges on the thirds, and lane edges through the gaps. Cards are 184×64 with icon, label, ×N pill and an ellipsized mono status line (tooltip holds the full text; done shows 'summary · duration'; running ticks 'Working… N s' live, scaled by replay speed). Follow live never zooms in and only pans when the active card would leave the frame. Design tokens are CSS variables for dark and light; Inter and JetBrains Mono load from index.html. Lint, typecheck, 38 tests and build pass. Views outside the graph folder still carry hex colours, and @dagrejs/dagre remains an unused dependency.
+Batch 5 W2 is done and reviewed: the run page header shows breadcrumb, 'Build · target' or 'Ask · —', a status chip with a tone dot, and Elapsed, LLM calls, Tokens and Cost chips that read '—' until an event reports the metric. The right panel has Steps | Node for build and Guard path | Steps | Node for ask with Guard path default; the Steps tab holds the Now card (running node, attempt, copy.ts sentence; 'Finished: status' plus total time when done) and a newest-last timeline with auto-scroll. Guard path cards carry Pass / Refused / Repair pills and plain-English lines per node and per refusal code, under the section 42 caption. Summary tiles follow the six-tile mockup. All copy in copy.ts, tokens only in styles.css, 44 tests, lint, typecheck and build pass. Known polish: refusal code shown twice on refused cards, paused rows lack a summary, ask runs have no target name, three views still use hex colours.
 
 ## Open questions
 - G2b gate review (claude.ai, 22 Oct): golden set fine; but `fixture/build_green.py` stamps as_of from the wall clock (Sprint 4 behaviour), so a rebuild on another day shifts days_outstanding/overdue answers and breaks the golden as_of check. Spec change for G3 (item 0 + locked check): pin as_of in `fixture/AS_OF` = 2026-10-22T14:11:26+00:00. Needs `factory relock` before `approve G2b`.
@@ -20,45 +20,6 @@ Batch 5 W1 is done and reviewed: the console canvas uses a lane layout (registry
 - G3: dbt `source freshness` measures `_loaded_at` against the wall clock (DuckDB now()), and `_loaded_at` is now the pinned as_of, so green sources report warn after 12 h and error after 24 h. build_green.py accepts that (status pass/warn/error, 2 results) instead of failing. Side effect: green sources.json / meta.freshness are not "pass", so `lineage.failing_nodes` on the green build would flag the two sources. Clean fix (outside G3 paths): a project macro overriding `collect_freshness` to use `var('as_of')` as snapshotted_at, or `loaded_at_query` in _sources.yml. Amir decides.
 - G3: the prompt gave AS_OF as `2026-10-22T14:11:26+00:00`, but the locked check compares against `str()` of the YAML datetime, so fixture/AS_OF and as_of.txt use `2026-10-22 14:11:26+00:00` (same instant; fromisoformat reads both).
 - G3: `--llm` defaults to `fake` so nothing spends money by accident; G10 must pass `--llm openrouter`. The report records `llm`.
-
-## V6 result
-*Docker, screenshots, docs and README (showcase), 21 Nov 2026 16:33.*
-
-Implementer `cursor-grok`; reviewers `cursor-composer`: pass; 0 fix loop(s); branch `factory/V6`.
-
-| check | ok | detail |
-|---|---|---|
-| compose console service | yes | missing console service on 8080 |
-| compose keeps console closed by default | yes | open mode set by default |
-| console Dockerfile | yes | missing |
-| nginx config | yes | missing |
-| docs/console.md | yes | missing or incomplete |
-| README run console section | yes | missing |
-| screenshot script | yes | missing |
-| node 20+ on PATH | yes | v24.22.0 |
-| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
-| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
-| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
-| npm test | yes | [2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m | [2m   Start at [22m 21:28:40 | [2m   Duration [2 |
-| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-| API up in open mode | yes | port 60136 |
-| build against the test API | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-| vite preview up | yes | http://127.0.0.1:60137 |
-| playwright chromium | yes |  |
-| screenshots | yes | > governor-console@0.0.0 screenshots | > node scripts/screenshots.mjs --url http://127.0.0.1:60137 --out C:\Users\amir0\ |
-| screenshot console-runs.png | yes | 46963 bytes |
-| screenshot console-build-live.png | yes | 105246 bytes |
-| screenshot console-build-lineage.png | yes | 85929 bytes |
-| screenshot console-ask-guard.png | yes | 99567 bytes |
-| pytest tests | yes | 787 passed, 33 skipped in 228.59s (0:03:48) |
-| pytest tests/build | yes | 207 passed, 12 skipped in 94.19s (0:01:34) |
-
-Review: V6 delivers the console in Docker (Node 20 build, nginx SPA + /v1/ SSE proxy), compose on 8080 without default open mode, a Playwright screenshot harness with health checks, four believable 1440×900 showcase images, and updated console docs/README. Matches batch4 §39 and review_focus; acceptance results are trustworthy.
-
-For Amir: README highlights dev startup only; Docker is in docs/console.md. For a live stack demo, set GOVERNOR_CONSOLE_OPEN in .env when using compose.
-
-## Additions for the next plan
-Docker users hit the console at :8080 with /v1/ proxied to the api service; they must set GOVERNOR_CONSOLE_OPEN (and origins if needed) on the api via .env — the console container has no API env. Regenerate showcase PNGs with `npm run screenshots` in apps/console (needs Chromium: npx playwright install chromium) against a running preview/dev URL and API in open mode. Screenshot script uses EventSource hold trick for build-live at 4×; lineage shot toggles light then dark theme.
 
 ## W1 result
 *Lane layout and the live canvas, 21 Nov 2026 18:52.*
@@ -89,5 +50,26 @@ For Amir: Two judgement calls to confirm when you look at W5 screenshots: Record
 ## Additions for V6
 ResultPanel is wired on RunPage (build tabs: summary/lineage/funnel/kpi; ask: guard). Artifacts load only for build graph. V6 Playwright shots need console-build-lineage and console-ask-guard against a demo run with manifest/events; consider toggling theme during screenshot pass since chart theme is untested in Vitest. Fixtures live at tests/fixtures/console/build-full.artifacts.json and ask-repaired.events.json.
 
-## Additions for W2
-Lane layout API: laneLayout(topology) returns nodes (x,y,width,height,role,partner), lanes (with cardsLeft), edges (kind, points, caption) and bounds; constants CARD_W, CARD_H, V_GAP, LANE_GAP, SIDE_GAP are exported. Start and End are hidden on the canvas (shownOnCanvas) but still in the step list. record_decisions stays in Design because the registry says so; the mockup drew it in Silver. Pair captions are '<label> → repair N' using the target node's attempts; for ask this reads 'refused: repair → repair 1', so W2 may want the refusal code (mockup: 'refused: COLUMN_UNKNOWN') once the guard path exposes it. Edge visuals: traversed/loop/active/dim via edgeVisuals(events, currentNode, edges); all taken loop edges stay highlighted. Tokens now include --card, --faint, --done, --running(-glow/-bg/-text), --waiting, --failed, --pending, --edge, --edge-hot, --edge-dim, --canvas, --dot, --lane, --pill-bg/-text, --radius-card/-panel; --ok/--warn/--bad alias the new ones. Views (FunnelView, KpiEvidenceView, LineageView) still have hard-coded hex colours; W3 lineage should move them to tokens. @dagrejs/dagre is unused and can be removed from package.json. Toolbar copy keys: fitGraph, followLive, stepsAsList, legend*. The left/right toggle and its copy are gone.
+## W2 result
+*Run page chrome, Now card, steps timeline and guard path, 21 Nov 2026 19:18.*
+
+Implementer `cursor-grok`; reviewers `claude-tc-fable`: pass; 0 fix loop(s); branch `factory/W2`.
+
+| check | ok | detail |
+|---|---|---|
+| refusal codes explained in copy.ts | yes | ok |
+| guard path caption in copy.ts | yes | caption missing |
+| required console tests present | yes | 6 found |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m44 passed[39m[22m[90m (44)[39m | [2m   Start at [22m 19:15:15 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+
+Review: W2 does what section 42 asks: breadcrumb + H1, status chip with dot, Elapsed/LLM calls/Tokens/Cost chips that show a dash until an event reports the metric, Now card with attempt and a copy.ts sentence, newest-last steps timeline with auto-scroll, and a guard path (ask default tab) with Pass/Refused/Repair pills and per-code explanations plus the spec caption. Copy is in copy.ts, no hex in components, no data values. Six required tests exist and exercise the behaviour with pinned fixtures. 44 tests, lint, typecheck, build pass.
+
+For Amir: Two cosmetic items will be visible at the W5 screenshot gate: refused guard cards print the code twice (mono chip plus the explanation line), and ask runs show 'Ask · —' because the ask backend never emits target_name. Both are small; the second needs a one-line backend change or a W4 demo-trace tweak.
+
+## Additions for W3
+Guard path lives in the ask right panel (GuardPathView via guardRows(events, view) in views/guardPath.ts); ResultPanel renders only for build. Header metrics gate on metricFlags(events) in run/timeline.ts: a chip shows a dash until some event carries that key. targetName(events) reads run_started.target_name; ask traces never set it so ask H1 is 'Ask · —' until the ask checkpoint (src/governor/ask/checkpoints.py line ~174) or W4 demo traces add target_name. Polish left for W5 screenshots: refused guard cards show the code in a mono span and again in the explanation line (mockup shows only the line); paused timeline rows have empty summary (mockup shows 'waiting for approval'; event.status is available); pair-edge captions still say 'repair N' not the refusal code. Lineage/Funnel/KPI views still hold hex colours for W3 to move to tokens. @dagrejs/dagre still unused.

@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunSummary, Topology } from "../api/types";
+import { copy } from "../copy";
 import type { RunEvent } from "../run/types";
 import { RunPage } from "./RunPage";
 
@@ -31,6 +32,10 @@ const demo = JSON.parse(readFileSync(resolve(root, "tests/fixtures/console/demo_
   events: RunEvent[];
 };
 const topology = JSON.parse(readFileSync(resolve(root, "tests/fixtures/console/topology_build.json"), "utf8")) as Topology;
+const askTopology = JSON.parse(readFileSync(resolve(root, "tests/fixtures/console/topology_ask.json"), "utf8")) as Topology;
+const askEvents = JSON.parse(readFileSync(resolve(root, "tests/fixtures/console/ask-repaired.events.json"), "utf8")) as RunEvent[];
+
+let scripted: RunEvent[] = [];
 
 class MockEventSource {
   static instances: MockEventSource[] = [];
@@ -43,7 +48,7 @@ class MockEventSource {
     this.url = url;
     MockEventSource.instances.push(this);
     queueMicrotask(() => {
-      for (const event of demo.events) {
+      for (const event of scripted) {
         const type = event.type ?? "message";
         const message = new MessageEvent(type, { data: JSON.stringify(event), lastEventId: String(event.seq ?? "") });
         for (const listener of this.listeners.get(type) ?? []) listener(message);
@@ -62,36 +67,159 @@ class MockEventSource {
   close() {}
 }
 
+function summaryOf(patch: Partial<RunSummary> & Pick<RunSummary, "run_id" | "graph">): RunSummary {
+  return {
+    started: "2026-01-01T00:00:00+00:00",
+    last_event: "2026-01-01T00:00:02+00:00",
+    status: "running",
+    elapsed_ms: 0,
+    cost_usd: null,
+    llm_calls: 0,
+    source: "demo",
+    ...patch,
+  };
+}
+
+function renderRun(runId: string) {
+  return render(
+    <MemoryRouter initialEntries={[`/runs/${runId}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Routes>
+        <Route path="/runs/:runId" element={<RunPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+function chip(label: string): HTMLElement {
+  const node = within(screen.getByRole("banner")).getByText(label).closest(".chip");
+  if (!(node instanceof HTMLElement)) throw new Error(label);
+  return node;
+}
+
 describe("RunPage renders demo run", () => {
   beforeEach(() => {
     MockEventSource.instances = [];
+    scripted = demo.events;
     vi.stubGlobal("EventSource", MockEventSource);
-    const summary: RunSummary = {
-      run_id: demo.run_id,
-      graph: demo.graph,
-      started: demo.started,
-      last_event: demo.last_event,
-      status: demo.status,
-      elapsed_ms: demo.elapsed_ms,
-      cost_usd: demo.cost_usd,
-      llm_calls: demo.llm_calls,
-      source: demo.source,
-    };
-    vi.mocked(listRuns).mockResolvedValue([summary]);
+    vi.mocked(listRuns).mockResolvedValue([
+      summaryOf({
+        run_id: demo.run_id,
+        graph: demo.graph,
+        started: demo.started,
+        last_event: demo.last_event,
+        status: demo.status,
+        elapsed_ms: demo.elapsed_ms,
+        cost_usd: demo.cost_usd,
+        llm_calls: demo.llm_calls,
+        source: demo.source,
+      }),
+    ]);
     vi.mocked(getTopology).mockResolvedValue(topology);
   });
 
   it("shows the demo run from the fixtures", async () => {
-    render(
-      <MemoryRouter initialEntries={[`/runs/${demo.run_id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <Routes>
-          <Route path="/runs/:runId" element={<RunPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    expect(await screen.findByRole("heading", { name: demo.run_id })).toBeInTheDocument();
+    renderRun(demo.run_id);
+    expect(await screen.findByRole("heading", { name: "Build · —" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: copy.navRuns })).toBeInTheDocument();
     expect(await screen.findByText("Up to date")).toBeInTheDocument();
-    expect(await screen.findByText("Profile")).toBeInTheDocument();
-    expect(await screen.findByRole("tab", { name: "Steps" })).toBeInTheDocument();
+    expect(screen.getAllByText("Profile").length).toBeGreaterThan(0);
+    expect(screen.getByRole("tab", { name: "Steps" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("header chips show dash for unknown metrics", async () => {
+    vi.mocked(listRuns).mockResolvedValue([
+      summaryOf({
+        run_id: demo.run_id,
+        graph: "build",
+        status: demo.status,
+        elapsed_ms: demo.elapsed_ms,
+        cost_usd: null,
+        llm_calls: 0,
+        source: "demo",
+      }),
+    ]);
+    renderRun(demo.run_id);
+    expect(await screen.findByText(/Finished:/)).toBeInTheDocument();
+    expect(chip("LLM calls")).toHaveTextContent(copy.emdash);
+    expect(chip("LLM calls")).not.toHaveTextContent("0");
+    expect(chip("Tokens")).toHaveTextContent(copy.emdash);
+    expect(chip("Tokens")).not.toHaveTextContent("0");
+    expect(chip("Cost")).toHaveTextContent(copy.emdash);
+    expect(chip("Cost")).not.toHaveTextContent("$0.00");
+  });
+
+  it("now card shows the running node", async () => {
+    scripted = [
+      { seq: 1, type: "run_started", graph: "build", ts: "2026-01-01T17:02:04+00:00", target_name: "olist" },
+      {
+        seq: 2,
+        type: "node_finished",
+        node: "repair_silver",
+        attempt: 1,
+        graph: "build",
+        ts: "2026-01-01T17:15:04+00:00",
+        summary: "repair 1 for int_order_lines",
+      },
+      {
+        seq: 3,
+        type: "node_started",
+        node: "dbt_build_silver",
+        attempt: 2,
+        graph: "build",
+        ts: "2026-01-01T17:15:05+00:00",
+      },
+    ];
+    vi.mocked(listRuns).mockResolvedValue([
+      summaryOf({ run_id: "build-live", graph: "build", status: "running", source: "live", elapsed_ms: 0, cost_usd: null, llm_calls: 0 }),
+    ]);
+    renderRun("build-live");
+    const card = await screen.findByRole("region", { name: "Now" });
+    expect(card).toHaveTextContent("Build silver · attempt 2");
+    expect(card).toHaveTextContent("Re-running the silver models after the repair of");
+    expect(card).toHaveTextContent("int_order_lines");
+    expect(screen.getByRole("heading", { name: "Build · olist" })).toBeInTheDocument();
+  });
+
+  it("now card shows the finished status", async () => {
+    renderRun(demo.run_id);
+    const card = await screen.findByRole("region", { name: "Now" });
+    expect(card).toHaveTextContent("Finished: Up to date");
+    expect(card).toHaveTextContent("2 s");
+  });
+
+  it("steps timeline is newest last", async () => {
+    renderRun(demo.run_id);
+    const list = await screen.findByRole("list", { name: "Steps" });
+    const items = within(list).getAllByRole("listitem");
+    const profile = items.findIndex((item) => within(item).queryByText("Profile"));
+    const compare = items.findIndex((item) => within(item).queryByText("Compare"));
+    expect(profile).toBeGreaterThanOrEqual(0);
+    expect(compare).toBeGreaterThan(profile);
+    expect(within(list).queryByText("Run started")).not.toBeInTheDocument();
+    expect(within(items[profile] ?? list).getByText("2 tables · 3 columns · 1 PII")).toHaveClass("mono");
+  });
+
+  it("ask run defaults to the guard path tab", async () => {
+    scripted = askEvents;
+    vi.mocked(listRuns).mockResolvedValue([
+      summaryOf({
+        run_id: "ask-repaired",
+        graph: "ask",
+        status: "answered",
+        source: "demo",
+        elapsed_ms: 21000,
+        cost_usd: 0.004,
+        llm_calls: 4,
+      }),
+    ]);
+    vi.mocked(getTopology).mockResolvedValue(askTopology);
+    renderRun("ask-repaired");
+    const panel = await screen.findByRole("complementary", { name: "Run details" });
+    const guard = await within(panel).findByRole("tab", { name: "Guard path" });
+    expect(guard).toHaveAttribute("aria-selected", "true");
+    expect(within(panel).getByRole("tab", { name: "Steps" })).toHaveAttribute("aria-selected", "false");
+    expect(within(panel).getByRole("tab", { name: "Node" })).toBeInTheDocument();
+    expect(await within(panel).findByText(/before it touches the warehouse/)).toBeInTheDocument();
+    expect(within(panel).getByText(/A refusal sends the SQL back for one repair/)).toBeInTheDocument();
   });
 });

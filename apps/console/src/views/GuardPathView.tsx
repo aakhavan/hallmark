@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { copy, statusText } from "../copy";
+import { attemptBadge, copy, guardPassLine, refusalLine, statusText } from "../copy";
 import type { RunEvent, RunView } from "../run/types";
 import { guardRows, type CheckId } from "./guardPath";
 import { ViewFrame } from "./ViewFrame";
@@ -22,7 +22,9 @@ export function GuardPathView({ view, events }: { view: RunView | null; events: 
             return (
               <li key={`repair-${index}`} className="waterfall-step outcome-repair">
                 <span className="step-name">{copy.views.repairStep}</span>
-                <span className="mono">{row.text || copy.emdash}</span>
+                <span className="chip chip-live">{copy.views.repairStep}</span>
+                {row.text ? <span className="mono">{row.text}</span> : null}
+                <p className="step-explain">{copy.guardExplain.repair}</p>
               </li>
             );
           }
@@ -34,13 +36,14 @@ export function GuardPathView({ view, events }: { view: RunView | null; events: 
               </li>
             );
           }
+          const refused = row.outcome === "refused";
           return (
             <li key={`${row.id}-${index}`} className={`waterfall-step outcome-${row.outcome}`}>
               <span className="step-name">{checkLabel(row.id)}</span>
-              <span className={`chip chip-${row.outcome === "pass" ? "ok" : "bad"}`}>
-                {statusText(row.outcome === "pass" ? "pass" : "refused")}
-              </span>
+              {row.attempt > 1 ? <span className="count-pill">{attemptBadge(row.attempt)}</span> : null}
+              <span className={`chip chip-${refused ? "bad" : "ok"}`}>{statusText(refused ? "refused" : "pass")}</span>
               {row.code ? <span className="mono step-code">{row.code}</span> : null}
+              <p className="step-explain">{refused ? refusalLine(row.code) : guardPassLine(row.id)}</p>
             </li>
           );
         })}

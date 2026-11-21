@@ -1,12 +1,13 @@
 import type { Artifacts } from "../api/types";
 import { copy } from "../copy";
-import { formatCost, formatCount, formatElapsed } from "../run/format";
+import { formatCost, formatCount } from "../run/format";
 import type { RunView } from "../run/types";
 
 export interface SummaryTile {
   key: string;
   label: string;
   value: string;
+  detail: string;
 }
 
 function countMatch(summary: string | null | undefined, pattern: RegExp): number | null {
@@ -30,42 +31,90 @@ function hasRunSignal(view: RunView | null): boolean {
   );
 }
 
+function ofCount(done: number | null, total: number | null): string {
+  if (done != null && total != null) return `${formatCount(done)} of ${formatCount(total)}`;
+  return shown(done ?? total);
+}
+
 export function summaryTiles(view: RunView | null, artifacts: Artifacts | null): SummaryTile[] | null {
   if (!artifacts && !hasRunSignal(view)) return null;
 
-  const tables = countMatch(view?.nodes.profile?.summary, /^(\d+) tables\b/);
-  let models: number | null = null;
-  let tests: number | null = null;
+  const profileSummary = view?.nodes.profile?.summary;
+  const tables = countMatch(profileSummary, /^(\d+) tables\b/);
+  const pii = countMatch(profileSummary, /(\d+) PII\b/);
+
+  let written: number | null = null;
+  let totalModels: number | null = null;
+  let modelDetail: string = copy.emdash;
+  if (artifacts && artifacts.models.length > 0) {
+    written = artifacts.models.length;
+    totalModels = artifacts.models.length;
+    modelDetail = artifacts.models.some((model) => model.layer === "gold") ? copy.views.modelsAll : copy.views.modelsSoFar;
+  } else if (view) {
+    written = countMatch(view.nodes.write_silver?.summary, /^(\d+) models written\b/);
+    totalModels = countMatch(view.nodes.propose?.summary, /(\d+) models\b/);
+    if (written != null || totalModels != null) modelDetail = copy.views.modelsSoFar;
+  }
+
   let built: number | null = null;
   let gaps: number | null = null;
-
+  let declined = 0;
   if (artifacts) {
-    models = artifacts.models.length;
-    tests = artifacts.tests_passed;
     built = artifacts.kpis.filter((kpi) => kpi.status === "built").length;
     gaps = artifacts.kpis.filter((kpi) => kpi.status === "gap").length;
+    declined = artifacts.kpis.filter((kpi) => kpi.status === "declined").length;
   } else if (view) {
-    models =
-      countMatch(view.nodes.write_silver?.summary, /^(\d+) models written\b/) ??
-      countMatch(view.nodes.propose?.summary, /(\d+) models\b/);
-    tests =
-      countMatch(view.nodes.dbt_build_gold?.summary, /^(\d+) tests passed\b/) ??
-      countMatch(view.nodes.dbt_build_silver?.summary, /^(\d+) tests passed\b/);
     const gold = /^(\d+) KPIs built · (\d+) gaps\b/.exec(view.nodes.write_gold?.summary ?? "");
     if (gold?.[1] && gold[2]) {
       built = Number(gold[1]);
       gaps = Number(gold[2]);
     }
   }
+  const kpiTotal = built == null || gaps == null ? null : built + gaps + declined;
+
+  const design = (view?.nodes.propose?.attempts ?? 0) > 1 ? (view?.nodes.propose?.attempts ?? 0) - 1 : 0;
+  let sql = (view?.nodes.repair_silver?.attempts ?? 0) + (view?.nodes.repair?.attempts ?? 0);
+  let repairs: number | null = design + sql;
+  if (repairs === 0 && artifacts?.repairs != null) {
+    repairs = artifacts.repairs;
+    sql = artifacts.repairs - design;
+  }
+
+  let tests: number | null = artifacts?.tests_passed ?? null;
+  if (tests == null && view) {
+    tests =
+      countMatch(view.nodes.dbt_build_gold?.summary, /^(\d+) tests passed\b/) ??
+      countMatch(view.nodes.dbt_build_silver?.summary, /^(\d+) tests passed\b/);
+  }
+  const testNode = (view?.nodes.dbt_build_gold?.attempts ?? 0) > 0 ? view?.nodes.dbt_build_gold : view?.nodes.dbt_build_silver;
+  const testDetail = testNode && testNode.attempts > 0 ? `${copy.views.attemptWord} ${testNode.attempts}` : copy.emdash;
 
   return [
-    { key: "elapsed", label: copy.elapsed, value: view ? formatElapsed(view.run.elapsed_ms) : copy.emdash },
-    { key: "tables", label: copy.views.tables, value: shown(tables) },
-    { key: "models", label: copy.views.models, value: shown(models) },
-    { key: "tests", label: copy.views.tests, value: shown(tests) },
-    { key: "kpis", label: copy.views.kpisBuilt, value: shown(built) },
-    { key: "gaps", label: copy.views.gaps, value: shown(gaps) },
-    { key: "calls", label: copy.llmCalls, value: view ? formatCount(view.run.llm_calls) : copy.emdash },
-    { key: "cost", label: copy.cost, value: view ? formatCost(view.run.cost_usd) : copy.emdash },
+    {
+      key: "tables",
+      label: copy.views.tables,
+      value: shown(tables),
+      detail: pii == null ? copy.emdash : `${formatCount(pii)} ${copy.views.piiColumns}`,
+    },
+    { key: "models", label: copy.views.models, value: ofCount(written, totalModels), detail: modelDetail },
+    {
+      key: "kpis",
+      label: copy.views.kpis,
+      value: ofCount(built, kpiTotal),
+      detail: gaps == null ? copy.emdash : `${formatCount(gaps)} ${copy.views.gapsDetail}`,
+    },
+    {
+      key: "repairs",
+      label: copy.views.repairs,
+      value: shown(repairs),
+      detail: `${formatCount(design)} ${copy.views.designRepair} · ${formatCount(sql)} ${copy.views.sqlRepair}`,
+    },
+    { key: "tests", label: copy.views.tests, value: shown(tests), detail: testDetail },
+    {
+      key: "cost",
+      label: copy.cost,
+      value: view ? formatCost(view.run.cost_usd) : copy.emdash,
+      detail: view ? `${formatCount(view.run.llm_calls)} ${copy.views.modelCalls}` : copy.emdash,
+    },
   ];
 }

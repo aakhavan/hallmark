@@ -12,7 +12,8 @@ export function SummaryView({ view, artifacts }: { view: RunView | null; artifac
         {tiles?.map((tile) => (
           <li className="tile" key={tile.key}>
             <span className="tile-k">{tile.label}</span>
-            <span className="tile-v mono">{tile.value}</span>
+            <span className="tile-v">{tile.value}</span>
+            <span className="tile-d">{tile.detail}</span>
           </li>
         ))}
       </ul>

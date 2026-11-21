@@ -4,9 +4,13 @@ export const GUARD_CHECKS = ["guard", "validate", "dry_run", "execute", "answer"
 export type CheckId = (typeof GUARD_CHECKS)[number];
 
 export type GuardRow =
-  | { kind: "check"; id: CheckId; outcome: "pass" | "refused"; code: string | null }
+  | { kind: "check"; id: CheckId; outcome: "pass" | "refused"; code: string | null; attempt: number }
   | { kind: "repair"; text: string }
   | { kind: "pending"; id: CheckId };
+
+function attemptOf(event: RunEvent): number {
+  return typeof event.attempt === "number" && event.attempt > 0 ? event.attempt : 1;
+}
 
 function isCheck(node: string | null | undefined): node is CheckId {
   return node != null && (GUARD_CHECKS as readonly string[]).includes(node);
@@ -73,7 +77,7 @@ function rowsFromEvents(events: readonly RunEvent[]): GuardRow[] | null {
       event.type === "node_failed"
         ? { outcome: "refused" as const, code: event.error_code ?? null }
         : judge(event.node, event.summary ?? null, event.error_code ?? null, later);
-    rows.push({ kind: "check", id: event.node, ...outcome });
+    rows.push({ kind: "check", id: event.node, attempt: attemptOf(event), ...outcome });
     reached.add(event.node);
   });
   if (rows.length === 0) return null;
@@ -97,15 +101,16 @@ function rowsFromView(view: RunView): GuardRow[] | null {
       rows.push({ kind: "pending", id });
       continue;
     }
+    const attempt = node.attempts > 0 ? node.attempts : 1;
     if (node.state === "failed") {
-      rows.push({ kind: "check", id, outcome: "refused", code: node.error_code });
+      rows.push({ kind: "check", id, outcome: "refused", code: node.error_code, attempt });
       continue;
     }
     if (node.state !== "done") {
       rows.push({ kind: "pending", id });
       continue;
     }
-    rows.push({ kind: "check", id, ...judge(id, node.summary, node.error_code, []) });
+    rows.push({ kind: "check", id, attempt, ...judge(id, node.summary, node.error_code, []) });
   }
   if (repair?.state === "done") {
     const validateAt = rows.findIndex((row) => row.kind === "check" && row.id === "validate");
