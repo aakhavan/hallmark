@@ -37,6 +37,7 @@ export interface RunSummary {
   cost_usd: number | null;
   llm_calls: number;
   source: "live" | "demo";
+  source_kind?: "recorded" | "generated";
 }
 
 export interface Artifacts {

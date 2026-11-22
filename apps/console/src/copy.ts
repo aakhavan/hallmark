@@ -22,6 +22,7 @@ export const copy = {
   colElapsed: "Elapsed",
   colCost: "Cost",
   demo: "demo",
+  recorded: "recorded",
   graphBuild: "Build",
   graphAsk: "Ask",
   unknownGraph: "Unknown graph.",

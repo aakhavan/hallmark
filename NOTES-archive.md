@@ -1854,3 +1854,30 @@ For Amir: Two judgement calls to confirm when you look at W5 screenshots: Record
 ## Additions for V6
 ResultPanel is wired on RunPage (build tabs: summary/lineage/funnel/kpi; ask: guard). Artifacts load only for build graph. V6 Playwright shots need console-build-lineage and console-ask-guard against a demo run with manifest/events; consider toggling theme during screenshot pass since chart theme is untested in Vitest. Fixtures live at tests/fixtures/console/build-full.artifacts.json and ask-repaired.events.json.
 
+## Relocks
+- 21 Nov 2026 20:59: W4 scope stop was a spec gap: Fable's fix (generate() writes demo/index.json) needs scripts/make_console_demo.py; added to W4 allowed_paths (via supervise, by claude (delegated)) (changed: plan-batch5.yaml)
+
+## W2 result
+*Run page chrome, Now card, steps timeline and guard path, 21 Nov 2026 19:18.*
+
+Implementer `cursor-grok`; reviewers `claude-tc-fable`: pass; 0 fix loop(s); branch `factory/W2`.
+
+| check | ok | detail |
+|---|---|---|
+| refusal codes explained in copy.ts | yes | ok |
+| guard path caption in copy.ts | yes | caption missing |
+| required console tests present | yes | 6 found |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m44 passed[39m[22m[90m (44)[39m | [2m   Start at [22m 19:15:15 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+
+Review: W2 does what section 42 asks: breadcrumb + H1, status chip with dot, Elapsed/LLM calls/Tokens/Cost chips that show a dash until an event reports the metric, Now card with attempt and a copy.ts sentence, newest-last steps timeline with auto-scroll, and a guard path (ask default tab) with Pass/Refused/Repair pills and per-code explanations plus the spec caption. Copy is in copy.ts, no hex in components, no data values. Six required tests exist and exercise the behaviour with pinned fixtures. 44 tests, lint, typecheck, build pass.
+
+For Amir: Two cosmetic items will be visible at the W5 screenshot gate: refused guard cards print the code twice (mono chip plus the explanation line), and ask runs show 'Ask · —' because the ask backend never emits target_name. Both are small; the second needs a one-line backend change or a W4 demo-trace tweak.
+
+## Additions for W3
+Guard path lives in the ask right panel (GuardPathView via guardRows(events, view) in views/guardPath.ts); ResultPanel renders only for build. Header metrics gate on metricFlags(events) in run/timeline.ts: a chip shows a dash until some event carries that key. targetName(events) reads run_started.target_name; ask traces never set it so ask H1 is 'Ask · —' until the ask checkpoint (src/governor/ask/checkpoints.py line ~174) or W4 demo traces add target_name. Polish left for W5 screenshots: refused guard cards show the code in a mono span and again in the explanation line (mockup shows only the line); paused timeline rows have empty summary (mockup shows 'waiting for approval'; event.status is available); pair-edge captions still say 'repair N' not the refusal code. @dagrejs/dagre still unused.
+

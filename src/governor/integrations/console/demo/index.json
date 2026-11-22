@@ -1,0 +1,18 @@
+{
+  "ask-blocked": {
+    "graph": "ask",
+    "source_kind": "generated"
+  },
+  "ask-repaired": {
+    "graph": "ask",
+    "source_kind": "generated"
+  },
+  "build-current": {
+    "graph": "build",
+    "source_kind": "generated"
+  },
+  "build-full": {
+    "graph": "build",
+    "source_kind": "generated"
+  }
+}

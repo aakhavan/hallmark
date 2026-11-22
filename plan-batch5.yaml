@@ -43,7 +43,7 @@ steps:
     tier: design
     prompt: plan/prompts/W4.md
     accept: plan/accept/accept_w4.py
-    allowed_paths: [scripts/record_console_demo.py, src/governor/integrations/console/, apps/console/, tests/integrations/, tests/api/, docs/console.md]
+    allowed_paths: [scripts/record_console_demo.py, scripts/make_console_demo.py, src/governor/integrations/console/, apps/console/, tests/integrations/, tests/api/, docs/console.md]
     human_gate: false
     review_focus: "the record script refuses unknown fields and any deny-list value and writes nothing then; recorded demos listed first and badged; artifacts built by the same code as the API; docs steps correct"
   - id: W5

@@ -3,7 +3,7 @@
 Rules: under 150 lines. Current state, open questions, last two steps' result + additions. Older sections go to `NOTES-archive.md` (the factory rotates).
 
 ## Current state
-Batch 5 W3 is done and reviewed: lineage layers are raw, staging, silver and kpi; every node carries status and built KPIs carry their gold model name; gap KPIs are edge-less dashed nodes. The lineage view draws four banded columns with orthogonal edges, shared trunks for one-to-many, KPIs grouped by silver model with silver rows centred and staging/raw rows aligned, and a selection that highlights the full path, fades the rest to 40 % and shows a names-only Selected card. Demo artifacts were regenerated deterministically (test_demo_runs_deterministic compares bytes). Lineage, funnel and KPI colours use CSS tokens. 48 console tests, lint, typecheck and build pass; acceptance 16/16.
+Batch 5 W4 is done and reviewed. scripts/record_console_demo.py copies a live run log into the demo folder under a new name, re-checks every event against rules matching the RunLog writer, builds build-run artifacts through the same from_target chain the API router uses, and refuses before writing anything if a field is unknown or a deny-list value appears in the original log or any output file. generate() now writes demo/index.json with source_kind for the four shipped demos and preserves recorded entries. GET /runs lists recorded demos, then generated demos, then live runs, newest first within each group; the runs page shows a recorded badge beside demo. Docs carry the five-step recording procedure. No recorded demo is committed yet. Acceptance 13/13; 801 Python tests and 49 console tests pass.
 
 ## Open questions
 - G2b gate review (claude.ai, 22 Oct): golden set fine; but `fixture/build_green.py` stamps as_of from the wall clock (Sprint 4 behaviour), so a rebuild on another day shifts days_outstanding/overdue answers and breaks the golden as_of check. Spec change for G3 (item 0 + locked check): pin as_of in `fixture/AS_OF` = 2026-10-22T14:11:26+00:00. Needs `factory relock` before `approve G2b`.
@@ -20,30 +20,6 @@ Batch 5 W3 is done and reviewed: lineage layers are raw, staging, silver and kpi
 - G3: dbt `source freshness` measures `_loaded_at` against the wall clock (DuckDB now()), and `_loaded_at` is now the pinned as_of, so green sources report warn after 12 h and error after 24 h. build_green.py accepts that (status pass/warn/error, 2 results) instead of failing. Side effect: green sources.json / meta.freshness are not "pass", so `lineage.failing_nodes` on the green build would flag the two sources. Clean fix (outside G3 paths): a project macro overriding `collect_freshness` to use `var('as_of')` as snapshotted_at, or `loaded_at_query` in _sources.yml. Amir decides.
 - G3: the prompt gave AS_OF as `2026-10-22T14:11:26+00:00`, but the locked check compares against `str()` of the YAML datetime, so fixture/AS_OF and as_of.txt use `2026-10-22 14:11:26+00:00` (same instant; fromisoformat reads both).
 - G3: `--llm` defaults to `fake` so nothing spends money by accident; G10 must pass `--llm openrouter`. The report records `llm`.
-
-## W2 result
-*Run page chrome, Now card, steps timeline and guard path, 21 Nov 2026 19:18.*
-
-Implementer `cursor-grok`; reviewers `claude-tc-fable`: pass; 0 fix loop(s); branch `factory/W2`.
-
-| check | ok | detail |
-|---|---|---|
-| refusal codes explained in copy.ts | yes | ok |
-| guard path caption in copy.ts | yes | caption missing |
-| required console tests present | yes | 6 found |
-| node 20+ on PATH | yes | v24.22.0 |
-| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
-| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
-| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
-| npm test | yes | [2m      Tests [22m [1m[32m44 passed[39m[22m[90m (44)[39m | [2m   Start at [22m 19:15:15 | [2m   Duration [2 |
-| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-
-Review: W2 does what section 42 asks: breadcrumb + H1, status chip with dot, Elapsed/LLM calls/Tokens/Cost chips that show a dash until an event reports the metric, Now card with attempt and a copy.ts sentence, newest-last steps timeline with auto-scroll, and a guard path (ask default tab) with Pass/Refused/Repair pills and per-code explanations plus the spec caption. Copy is in copy.ts, no hex in components, no data values. Six required tests exist and exercise the behaviour with pinned fixtures. 44 tests, lint, typecheck, build pass.
-
-For Amir: Two cosmetic items will be visible at the W5 screenshot gate: refused guard cards print the code twice (mono chip plus the explanation line), and ask runs show 'Ask · —' because the ask backend never emits target_name. Both are small; the second needs a one-line backend change or a W4 demo-trace tweak.
-
-## Additions for W3
-Guard path lives in the ask right panel (GuardPathView via guardRows(events, view) in views/guardPath.ts); ResultPanel renders only for build. Header metrics gate on metricFlags(events) in run/timeline.ts: a chip shows a dash until some event carries that key. targetName(events) reads run_started.target_name; ask traces never set it so ask H1 is 'Ask · —' until the ask checkpoint (src/governor/ask/checkpoints.py line ~174) or W4 demo traces add target_name. Polish left for W5 screenshots: refused guard cards show the code in a mono span and again in the explanation line (mockup shows only the line); paused timeline rows have empty summary (mockup shows 'waiting for approval'; event.status is available); pair-edge captions still say 'repair N' not the refusal code. @dagrejs/dagre still unused.
 
 ## W3 result
 *Lineage with edges (staging layer, gap KPIs, selection), 21 Nov 2026 19:59.*
@@ -75,3 +51,31 @@ For Amir: The lineage view now reproduces mockup-lineage.png row for row on the 
 
 ## Additions for W4
 Lineage layout lives in views/lineageLayout.ts (pure, testable: lineageLayout(nodes, edges, kpiOrder)); LineageView only renders it. Node ids are KPI ids (gmv), not model names; node.model holds kpi_gmv. Selected card copy is built from names in SelectedCard. Gap note is positioned at bands[3].x+16 below the last KPI. Polish left for W5: canvas padding outside the board does not clear selection; PlacedEdge.trunk is non-empty for bent single edges despite the comment; dead .layer-* CSS and --gold tokens remain; Recharts fill="var(--done)" should be eyeballed in the W5 screenshots. W2 polish items (refused guard card repeats code, paused rows lack summary, ask runs have no target_name) still open.
+
+## W4 result
+*Recorded demo runs, 22 Nov 2026 02:43.*
+
+Implementer `cursor-grok`; reviewers `claude-tc-fable`: pass; 2 fix loop(s); branch `factory/W4`.
+
+| check | ok | detail |
+|---|---|---|
+| capstone ground truth unchanged | yes | capstone ground truth unchanged |
+| record script | yes | missing |
+| docs: record a real run | yes | section missing in docs/console.md |
+| pytest tests/integrations | yes | 61 passed in 17.01s |
+| required tests present | yes | 4 found |
+| pytest tests | yes | 801 passed, 33 skipped in 174.13s (0:02:54) |
+| pytest tests/build | yes | 207 passed, 12 skipped in 71.89s (0:01:11) |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m49 passed[39m[22m[90m (49)[39m | [2m   Start at [22m 21:20:10 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+
+Review: Record script copies a run under a new name, re-checks every event against rules that match the RunLog writer, builds artifacts via the same from_target/resolve_target chain the router uses, and refuses before any write when a field is unknown or a deny value appears in the source log or any output file. Recorded demos lead the listing and get a second badge; docs give the five steps correctly. Validated on synthetic logs only; no live logs exist on disk.
+
+For Amir: Pass. One cosmetic nit in plan/accept/accept_w4.py: the detail strings for 'record script' and 'docs' are failure messages, so the acceptance JSON shows 'missing' and 'section missing' even when the checks pass. Consider a one-word hardening in the record script: serialise artifacts with ensure_ascii=False so accented deny values are matched inside the artifacts file too.
+
+## Additions for W5
+GOVERNOR_DEMO_DIR now overrides the demo folder (relative paths resolve against the repo root); tests use it to avoid the real folder. demo/index.json maps run name to {graph, source_kind}; generate() rewrites the four generated entries and keeps recorded ones; _kinds() in runs.py also tolerates a bare string value. list_runs sorts newest-first then stable-sorts by group (recorded 0, generated 1, live 2). RunSummary.source_kind is optional and absent on live rows. No recorded demo exists in the repo yet; W5 screenshots will show only generated demos unless someone records a real Olist run first. Small follow-up outside W5 scope: in scripts/record_console_demo.py, _json_bytes serialises artifacts and index with ensure_ascii=True, so a non-ASCII deny value inside the artifacts JSON would be escaped and missed by _denied; use ensure_ascii=False (or check the decoded objects). Also note make_console_demo._assert_clean scans every file in the demo folder, including recorded logs, with banned values such as SELECT and @; regenerating demos with a recorded run present could trip on a real summary.

@@ -1,4 +1,8 @@
-"""Find live and shipped demo runs. Live wins when a run id exists in both."""
+"""Find live and shipped demo runs. Live wins when a run id exists in both.
+
+Recorded demos (``index.json`` ``source_kind: recorded``) are listed first, then
+generated demos, then live runs. Newest first inside each group.
+"""
 
 from __future__ import annotations
 
@@ -22,7 +26,12 @@ def state_dir() -> Path:
 
 
 def demo_dir() -> Path:
-    return paths.ROOT / "src" / "governor" / "integrations" / "console" / "demo"
+    """Shipped and recorded logs. ``GOVERNOR_DEMO_DIR`` overrides the folder for tests."""
+    raw = os.environ.get("GOVERNOR_DEMO_DIR")
+    if not raw:
+        return paths.ROOT / "src" / "governor" / "integrations" / "console" / "demo"
+    path = Path(raw)
+    return path if path.is_absolute() else paths.ROOT / path
 
 
 def targets_root() -> Path:
@@ -144,13 +153,34 @@ def _status(view: dict) -> str:
     return state if isinstance(state, str) and state else "running"
 
 
-def summarise(graph: str, run_id: str, source: str, events: list[dict]) -> dict:
+def _kinds() -> dict[str, str]:
+    """Run ids tagged ``recorded`` in the demo folder's ``index.json``. A missing index tags nothing."""
+    path = demo_dir() / "index.json"
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    kinds: dict[str, str] = {}
+    for key, value in data.items():
+        if not isinstance(key, str):
+            continue
+        kind = value.get("source_kind") if isinstance(value, dict) else value
+        if kind == "recorded":
+            kinds[key] = "recorded"
+    return kinds
+
+
+def summarise(graph: str, run_id: str, source: str, events: list[dict], *, recorded: bool = False) -> dict:
     ordered = _ordered(events)
     view = fold(ordered)
     started = next((event.get("ts") for event in ordered if isinstance(event.get("ts"), str)), None)
     last = next((event.get("ts") for event in reversed(ordered) if isinstance(event.get("ts"), str)), None)
     run = view["run"]
-    return {
+    row = {
         "run_id": run_id,
         "graph": graph,
         "started": started,
@@ -161,15 +191,30 @@ def summarise(graph: str, run_id: str, source: str, events: list[dict]) -> dict:
         "llm_calls": run["llm_calls"],
         "source": source,
     }
+    if source == "demo":
+        row["source_kind"] = "recorded" if recorded else "generated"
+    return row
+
+
+def _rank(item: dict) -> int:
+    if item.get("source_kind") == "recorded":
+        return 0
+    if item["source"] == "demo":
+        return 1
+    return 2
 
 
 def list_runs(graph: str | None, limit: int) -> list[dict]:
+    """Recorded demos, then generated demos, then live runs. Newest first inside each group."""
+    kinds = _kinds()
     rows = []
     for (item_graph, run_id), (source, path) in discover().items():
         if graph and item_graph != graph:
             continue
-        rows.append(summarise(item_graph, run_id, source, read_events(path)))
+        recorded = source == "demo" and kinds.get(run_id) == "recorded"
+        rows.append(summarise(item_graph, run_id, source, read_events(path), recorded=recorded))
     rows.sort(key=lambda item: (item["started"] or "", item["run_id"]), reverse=True)
+    rows.sort(key=_rank)
     return rows[:limit]
 
 

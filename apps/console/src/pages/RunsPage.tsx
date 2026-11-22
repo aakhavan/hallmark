@@ -67,6 +67,9 @@ export function RunsPage() {
                   <td>
                     <span className="mono">{run.run_id}</span>
                     {run.source === "demo" ? <span className="badge">{copy.demo}</span> : null}
+                    {run.source === "demo" && run.source_kind === "recorded" ? (
+                      <span className="badge">{copy.recorded}</span>
+                    ) : null}
                   </td>
                   <td>{graphText(run.graph)}</td>
                   <td className="mono">{formatStamp(run.started)}</td>

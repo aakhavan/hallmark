@@ -108,8 +108,21 @@ def test_console_runs_lists_live_and_demo(client, _state_dir):
     assert by_id["ask-repaired"]["source"] == "demo"
     ask_only = client.get("/v1/console/runs?graph=ask", headers=ANALYST).json()["runs"]
     assert ask_only and all(row["graph"] == "ask" for row in ask_only)
-    started = [row["started"] for row in rows]
-    assert started == sorted(started, reverse=True)
+    assert by_id["ask-blocked"]["source_kind"] == "generated"
+    assert "source_kind" not in by_id["live-new"]
+
+    def _group(row: dict) -> int:
+        if row.get("source_kind") == "recorded":
+            return 0
+        if row["source"] == "demo":
+            return 1
+        return 2
+
+    groups = [_group(row) for row in rows]
+    assert groups == sorted(groups)
+    for group in (0, 1, 2):
+        stamps = [row["started"] for row in rows if _group(row) == group]
+        assert stamps == sorted(stamps, reverse=True)
 
 
 def test_console_run_view_matches_fold(client, _state_dir):
