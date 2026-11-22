@@ -12,9 +12,19 @@ Turing College AI Engineering capstone, November 2026. The 7-step walkthrough is
 
 ## Run console
 
-![A build replay: one step working, one step on its second try](docs/showcase/console-build-live.png)
+![A build mid-replay with the Now card](docs/showcase/console-build-live.png)
 
 Watch a build or a question move through the graph, including lineage, the build funnel and the ask guard path. Replay uses saved demo runs, so a demo makes no model calls.
+
+The console follows the approved mockups in [docs/design/batch5/](docs/design/batch5/).
+
+![Runs, including the shipped demos](docs/showcase/console-runs.png)
+
+![Lineage from raw tables to KPIs](docs/showcase/console-build-lineage.png)
+
+![An ask run with its guard path](docs/showcase/console-ask-run.png)
+
+![Guard path of an ask that was repaired](docs/showcase/console-ask-guard.png)
 
 Start it with the API (`GOVERNOR_CONSOLE_OPEN=1`, `uv run uvicorn governor.api.app:app`) and `npm run dev` in `apps/console`. Details: [docs/console.md](docs/console.md).
 

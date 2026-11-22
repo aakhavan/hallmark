@@ -1,0 +1,56 @@
+# governor batch 5 (W1-W5): console polish to the approved mockups (docs/design/batch5/).
+# Contract: docs/capstone/batch5.md sections 40-45. Runs on branch batch5 from main (after batch 4 is merged), never on main.
+# Run: factory lock --plan plan-batch5.yaml ; factory supervise --plan plan-batch5.yaml --start
+# Only W5 has a human gate.
+project: governor
+notes: NOTES.md
+agents: AGENTS.md
+defaults:
+  max_fix_loops: 2
+  timeout_min: 75
+  run_budget_usd: 120
+  step_budget_usd: 25
+  review_budget_usd: {design: 3.0, mechanical: 0.75}
+roles:
+  design: {implementer: [claude-tc-opus, cursor-grok], reviewer: [claude-tc-fable, cursor-composer, cursor-grok]}
+steps:
+  - id: W1
+    title: Lane layout and the live canvas
+    tier: design
+    prompt: plan/prompts/W1.md
+    accept: plan/accept/accept_w1.py
+    allowed_paths: [apps/console/, tests/fixtures/console/]
+    human_gate: false
+    review_focus: "compare the canvas code with docs/design/batch5/mockup-main.png and mockup-askrun.png: lanes by registry group, card size and content, state styles, orthogonal edges with back edges outside the lane, follow live never zooms in and keeps the whole graph in view; design tokens as CSS variables, no hard-coded colours in components; tests named in section 41 present and meaningful"
+  - id: W2
+    title: Run page chrome, Now card, steps timeline and guard path
+    tier: design
+    prompt: plan/prompts/W2.md
+    accept: plan/accept/accept_w2.py
+    allowed_paths: [apps/console/, tests/fixtures/console/]
+    human_gate: false
+    review_focus: "header chips, Now card, steps timeline and guard path match the mockups and section 42; unknown metrics show a dash; all copy in copy.ts in plain English; no data values; ask runs default to the guard path tab"
+  - id: W3
+    title: Lineage with edges (staging layer, gap KPIs, selection)
+    tier: design
+    prompt: plan/prompts/W3.md
+    accept: plan/accept/accept_w3.py
+    allowed_paths: [src/governor/integrations/console/, scripts/make_console_demo.py, apps/console/, tests/api/, tests/integrations/, tests/fixtures/console/]
+    human_gate: false
+    review_focus: "lineage layers raw/staging/silver/kpi with gap KPIs as nodes; names only; demo artifacts regenerated deterministically; every edge drawn orthogonally with trunks for one-to-many; selection highlights the full path and fades the rest; matches mockup-lineage.png"
+  - id: W4
+    title: Recorded demo runs
+    tier: design
+    prompt: plan/prompts/W4.md
+    accept: plan/accept/accept_w4.py
+    allowed_paths: [scripts/record_console_demo.py, scripts/make_console_demo.py, src/governor/integrations/console/, apps/console/, tests/integrations/, tests/api/, docs/console.md]
+    human_gate: false
+    review_focus: "the record script refuses unknown fields and any deny-list value and writes nothing then; recorded demos listed first and badged; artifacts built by the same code as the API; docs steps correct"
+  - id: W5
+    title: Screenshots with layout checks, docs (showcase)
+    tier: design
+    prompt: plan/prompts/W5.md
+    accept: plan/accept/accept_w5.py
+    allowed_paths: [apps/console/, docs/showcase/, docs/console.md, README.md, tests/fixtures/console/, src/governor/core/runtrace/registry.py, docs/capstone/batch5.md, tests/core/, tests/build/, tests/ask/, tests/api/]
+    human_gate: true
+    review_focus: "screenshots look like the mockups in docs/design/batch5/ (lanes, fit view, readable cards, lineage edges, guard path); the layout checks in the script are real DOM measurements; docs short and accurate; whole suite and console build green"

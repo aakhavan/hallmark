@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 
 from governor.core.runtrace.fold import fold
@@ -28,13 +29,68 @@ def _files(folder: Path) -> dict[str, bytes]:
     return {path.relative_to(folder).as_posix(): path.read_bytes() for path in sorted(folder.rglob("*")) if path.is_file()}
 
 
+def _generated_entries(path: Path) -> dict:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        key: value
+        for key, value in data.items()
+        if isinstance(value, dict) and value.get("source_kind") == "generated"
+    }
+
+
+def _owns(generated: Path, shipped: Path) -> None:
+    """Files and generated index entries from ``generate()``. Extra files and recorded entries are ignored."""
+    produced = _files(generated)
+    present = _files(shipped)
+    for name, data in produced.items():
+        if name == "index.json":
+            continue
+        assert present[name] == data
+    assert _generated_entries(shipped / "index.json") == _generated_entries(generated / "index.json")
+
+
 def test_demo_runs_deterministic(tmp_path):
     script = _script()
     first, second = tmp_path / "a", tmp_path / "b"
     script.generate(first)
     script.generate(second)
     assert _files(first) == _files(second)
-    assert _files(first) == _files(DEMO)
+    _owns(first, DEMO)
+
+
+def test_generator_check_ignores_recorded_demo(tmp_path):
+    script = _script()
+    fresh = tmp_path / "fresh"
+    script.generate(fresh)
+    copied = tmp_path / "copied"
+    shutil.copytree(fresh, copied)
+    (copied / "build" / "olist-nightly.jsonl").write_bytes(b'{"run_id":"olist-nightly"}\n')
+    index_path = copied / "index.json"
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    index["olist-nightly"] = {"graph": "build", "source_kind": "recorded"}
+    index_path.write_bytes((json.dumps(index, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    assert _files(fresh) != _files(copied)
+    _owns(fresh, copied)
+
+
+def test_generate_index_keeps_recorded_entries(tmp_path):
+    script = _script()
+    dest = tmp_path / "demo"
+    dest.mkdir()
+    (dest / "index.json").write_text(
+        json.dumps({
+            "olist-nightly": {"graph": "build", "source_kind": "recorded"},
+            "build-full": {"graph": "ask", "source_kind": "generated"},
+        }) + "\n",
+        encoding="utf-8",
+    )
+    script.generate(dest)
+    index = json.loads((dest / "index.json").read_text(encoding="utf-8"))
+    assert index["olist-nightly"] == {"graph": "build", "source_kind": "recorded"}
+    assert index["build-full"] == {"graph": "build", "source_kind": "generated"}
+    assert index["build-current"] == {"graph": "build", "source_kind": "generated"}
+    assert index["ask-repaired"] == {"graph": "ask", "source_kind": "generated"}
+    assert index["ask-blocked"] == {"graph": "ask", "source_kind": "generated"}
 
 
 def test_demo_runs_cover_required_cases():
@@ -79,6 +135,22 @@ def test_demo_runs_cover_required_cases():
     assert isinstance(artifacts["tests_passed"], int)
     assert isinstance(artifacts["repairs"], int)
     assert "SELECT" not in json.dumps(artifacts)
+
+
+def test_demo_artifacts_have_staging_and_gaps():
+    artifacts = json.loads((DEMO / "build" / "build-full.artifacts.json").read_text(encoding="utf-8"))
+    nodes = artifacts["lineage"]["nodes"]
+    edges = artifacts["lineage"]["edges"]
+    assert "staging" in {item["layer"] for item in nodes}
+    assert any(item["id"] == "stg_orders" and item["layer"] == "staging" for item in nodes)
+    gaps = [item for item in nodes if item.get("status") == "gap"]
+    assert {item["id"] for item in gaps} >= {"conversion_rate", "gross_margin"}
+    assert all(item["layer"] == "kpi" for item in gaps)
+    gap_ids = {item["id"] for item in gaps}
+    assert not any(item["source"] in gap_ids or item["target"] in gap_ids for item in edges)
+    built = next(item for item in nodes if item["id"] == "avg_review_score")
+    assert built["status"] == "built" and built["model"] == "kpi_avg_review_score"
+    assert all(item.get("status") in ("built", "gap") for item in nodes)
 
 
 def test_studio_graphs_compile_offline(monkeypatch):

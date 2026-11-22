@@ -55,3 +55,8 @@ This repo is **governor** (core + ask modules), built step by step by the code f
 - Run logs, summaries, API responses and the UI carry counts, names, codes, statuses, durations, tokens and cost only: never a data value, question, SQL, answer, person's name, full path or secret.
 - The front end lives in `apps/console/` (Node 20+, npm). Commit `package.json` and `package-lock.json`, never `node_modules/` or `dist/`. Run npm only inside `apps/console/`.
 - Front-end tests are Vitest; Python tests stay offline. Use only original icons and artwork (inline SVG); no third-party logos.
+
+## Capstone batch 5 (W1 onwards): console polish to the approved mockups
+
+- Contract: `docs/capstone/batch5.md` (sections 40-45). Target: the mockups in `docs/design/batch5/` (PNG + static HTML with the exact styles). Open them before writing UI code; they are reference files, never edit them.
+- All batch-4 rules hold. Design tokens live as CSS variables in `apps/console/src/styles.css`; components use the variables, not hard-coded colours.

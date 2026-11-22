@@ -3,7 +3,7 @@
 Rules: under 150 lines. Current state, open questions, last two steps' result + additions. Older sections go to `NOTES-archive.md` (the factory rotates).
 
 ## Current state
-The run console SPA is feature-complete for batch 4: API routes, replay UI, tests, and docs. V6 packages it for compose (console on 8080), documents dev/Docker/replay/Studio in docs/console.md, adds a README showcase blurb, and commits four Playwright-generated screenshots under docs/showcase/. Full Python suite and console lint/typecheck/test/build pass per acceptance.
+Batch 5 W5 is done and reviewed (pass). record_decisions sits in the silver lane, so Design holds six cards and Silver five. The graph panel grows with the laid-out graph (floor 560 px) and the page scrolls; fit view and follow live never go below zoom 0.85. The screenshot script holds the live replay on Build silver attempt 2, checks rendered font sizes (CSS size × viewport zoom, labels ≥ 12 px, status ≥ 10.5 px), node containment, overlap, overflow, console errors and lineage edge count with real DOM measurements, and writes five full-page PNGs at 1440 px wide. README and docs/console.md carry the new shots and the mockup sentence. Acceptance 26/26; 802 Python tests and 52 console tests pass. Human gate pending: Amir compares the shots with docs/design/batch5/.
 
 ## Open questions
 - G2b gate review (claude.ai, 22 Oct): golden set fine; but `fixture/build_green.py` stamps as_of from the wall clock (Sprint 4 behaviour), so a rebuild on another day shifts days_outstanding/overdue answers and breaks the golden as_of check. Spec change for G3 (item 0 + locked check): pin as_of in `fixture/AS_OF` = 2026-10-22T14:11:26+00:00. Needs `factory relock` before `approve G2b`.
@@ -21,34 +21,35 @@ The run console SPA is feature-complete for batch 4: API routes, replay UI, test
 - G3: the prompt gave AS_OF as `2026-10-22T14:11:26+00:00`, but the locked check compares against `str()` of the YAML datetime, so fixture/AS_OF and as_of.txt use `2026-10-22 14:11:26+00:00` (same instant; fromisoformat reads both).
 - G3: `--llm` defaults to `fake` so nothing spends money by accident; G10 must pass `--llm openrouter`. The report records `llm`.
 
-## V5 result
-*Result views (summary, lineage, build funnel, KPI evidence, guard path), 20 Nov 2026 21:00.*
+## W4 result
+*Recorded demo runs, 22 Nov 2026 02:43.*
 
-Implementer `cursor-grok`; reviewers `cursor-composer`: pass; 0 fix loop(s); branch `factory/V5`.
+Implementer `cursor-grok`; reviewers `claude-tc-fable`: pass; 2 fix loop(s); branch `factory/W4`.
 
 | check | ok | detail |
 |---|---|---|
-| view SummaryView | yes | missing |
-| view LineageView | yes | missing |
-| view FunnelView | yes | missing |
-| view KpiEvidenceView | yes | missing |
-| view GuardPathView | yes | missing |
-| required console tests present | yes | 7 found |
+| capstone ground truth unchanged | yes | capstone ground truth unchanged |
+| record script | yes | missing |
+| docs: record a real run | yes | section missing in docs/console.md |
+| pytest tests/integrations | yes | 61 passed in 17.01s |
+| required tests present | yes | 4 found |
+| pytest tests | yes | 801 passed, 33 skipped in 174.13s (0:02:54) |
+| pytest tests/build | yes | 207 passed, 12 skipped in 71.89s (0:01:11) |
 | node 20+ on PATH | yes | v24.22.0 |
 | npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
 | npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
 | npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
-| npm test | yes | [2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m | [2m   Start at [22m 20:59:35 | [2m   Duration [2 |
+| npm test | yes | [2m      Tests [22m [1m[32m49 passed[39m[22m[90m (49)[39m | [2m   Start at [22m 21:20:10 | [2m   Duration [2 |
 | npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
 
-Review: V5 adds five result views under the run canvas with copy-driven captions, empty states, demo fixtures, and offline Vitest coverage. Build views read artifacts (and summary falls back to folded node summaries); ask guard path reads events plus view. Lineage, funnel, and KPI charts match §38; styles use theme tokens where it matters. Acceptance checks and npm lint/typecheck/test/build all passed.
+Review: Record script copies a run under a new name, re-checks every event against rules that match the RunLog writer, builds artifacts via the same from_target/resolve_target chain the router uses, and refuses before any write when a field is unknown or a deny value appears in the source log or any output file. Recorded demos lead the listing and get a second badge; docs give the five steps correctly. Validated on synthetic logs only; no live logs exist on disk.
 
-For Amir: Worth a quick manual flip light/dark on lineage and funnel during the V6 showcase gate; automated tests do not assert theme contrast.
+For Amir: Pass. One cosmetic nit in plan/accept/accept_w4.py: the detail strings for 'record script' and 'docs' are failure messages, so the acceptance JSON shows 'missing' and 'section missing' even when the checks pass. Consider a one-word hardening in the record script: serialise artifacts with ensure_ascii=False so accented deny values are matched inside the artifacts file too.
 
-## V6 result
-*Docker, screenshots, docs and README (showcase), 21 Nov 2026 16:33.*
+## W5 result
+*Screenshots with layout checks, docs (showcase), 22 Nov 2026 20:16.*
 
-Implementer `cursor-grok`; reviewers `cursor-composer`: pass; 0 fix loop(s); branch `factory/V6`.
+Implementer `cursor-grok`; reviewers `claude-tc-fable`: pass; 2 fix loop(s); branch `factory/W5`.
 
 | check | ok | detail |
 |---|---|---|
@@ -59,30 +60,29 @@ Implementer `cursor-grok`; reviewers `cursor-composer`: pass; 0 fix loop(s); bra
 | docs/console.md | yes | missing or incomplete |
 | README run console section | yes | missing |
 | screenshot script | yes | missing |
+| required console tests present | yes | 3 found |
 | node 20+ on PATH | yes | v24.22.0 |
 | npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
 | npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
 | npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
-| npm test | yes | [2m      Tests [22m [1m[32m27 passed[39m[22m[90m (27)[39m | [2m   Start at [22m 21:28:40 | [2m   Duration [2 |
+| npm test | yes | [2m      Tests [22m [1m[32m52 passed[39m[22m[90m (52)[39m | [2m   Start at [22m 20:03:35 | [2m   Duration [2 |
 | npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-| API up in open mode | yes | port 60136 |
+| API up in open mode | yes | port 56254 |
 | build against the test API | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-| vite preview up | yes | http://127.0.0.1:60137 |
+| vite preview up | yes | http://127.0.0.1:56255 |
 | playwright chromium | yes |  |
-| screenshots | yes | > governor-console@0.0.0 screenshots | > node scripts/screenshots.mjs --url http://127.0.0.1:60137 --out C:\Users\amir0\ |
-| screenshot console-runs.png | yes | 46963 bytes |
-| screenshot console-build-live.png | yes | 105246 bytes |
-| screenshot console-build-lineage.png | yes | 85929 bytes |
-| screenshot console-ask-guard.png | yes | 99567 bytes |
-| pytest tests | yes | 787 passed, 33 skipped in 228.59s (0:03:48) |
-| pytest tests/build | yes | 207 passed, 12 skipped in 94.19s (0:01:34) |
+| screenshots | yes | > governor-console@0.0.0 screenshots | > node scripts/screenshots.mjs --url http://127.0.0.1:56255 --out C:\Users\amir0\ |
+| screenshot console-runs.png | yes | 56083 bytes |
+| screenshot console-build-live.png | yes | 205415 bytes |
+| screenshot console-build-lineage.png | yes | 196690 bytes |
+| screenshot console-ask-guard.png | yes | 174925 bytes |
+| screenshot console-ask-run.png | yes | 171949 bytes |
+| pytest tests | yes | 802 passed, 33 skipped in 196.32s (0:03:16) |
+| pytest tests/build | yes | 208 passed, 12 skipped in 80.61s (0:01:20) |
 
-Review: V6 delivers the console in Docker (Node 20 build, nginx SPA + /v1/ SSE proxy), compose on 8080 without default open mode, a Playwright screenshot harness with health checks, four believable 1440×900 showcase images, and updated console docs/README. Matches batch4 §39 and review_focus; acceptance results are trustworthy.
+Review: Screenshots match the batch-5 mockups: six Design cards, Record first in Silver, live frame on Build silver attempt 2 with the Now card filled, lineage with all edges and dashed gaps, guard path complete. Layout checks are real DOM measurements (bounding rects, computed font size times viewport zoom, scrollWidth, console listeners). Docs short and accurate. Suite 802 passed, console lint/typecheck/52 tests/build green. Cosmetic gaps for Amir: vertical blank band around the live graph, lineage/guard shots taken mid-replay, no selected KPI in lineage.
 
-For Amir: README highlights dev startup only; Docker is in docs/console.md. For a live stack demo, set GOVERNOR_CONSOLE_OPEN in .env when using compose.
+For Amir: Pass. For the gate: the live shot has dotted space above and below the graph because the canvas stretches to the Steps panel height; the lineage and guard shots were taken mid-replay (header says Running, guard shot has Record still working); the lineage shot has no KPI selected, unlike the mockup. STATUS.md still shows W5 as stopped; the factory will rewrite it.
 
 ## Additions for the next plan
-Docker users hit the console at :8080 with /v1/ proxied to the api service; they must set GOVERNOR_CONSOLE_OPEN (and origins if needed) on the api via .env — the console container has no API env. Regenerate showcase PNGs with `npm run screenshots` in apps/console (needs Chromium: npx playwright install chromium) against a running preview/dev URL and API in open mode. Screenshot script uses EventSource hold trick for build-live at 4×; lineage shot toggles light then dark theme.
-
-## Additions for V6
-ResultPanel is wired on RunPage (build tabs: summary/lineage/funnel/kpi; ask: guard). Artifacts load only for build graph. V6 Playwright shots need console-build-lineage and console-ask-guard against a demo run with manifest/events; consider toggling theme during screenshot pass since chart theme is untested in Vitest. Fixtures live at tests/fixtures/console/build-full.artifacts.json and ask-repaired.events.json.
+Canvas constants live in followViewport.ts (MIN_ZOOM 0.85, CANVAS_FLOOR 560, canvasStageWidth assumes nav 212, page padding 24, side panel 320, gap 12, border 2); keep CSS and those constants in sync. The screenshot script holds the live frame by wrapping EventSource on the live page only (globalThis.__governorHoldLive); the other shots use an unheld page and may land mid-replay. askRunShot's finished-run wait reads the header chip, which already shows the demo's final status before replay events arrive, so it can pass early; a wait on run_finished or on all nodes done would make it deterministic. Lineage shot takes no KPI selection; the mockup shows one selected. Follow-ups still open from W4: record_console_demo._json_bytes uses ensure_ascii=True so non-ASCII deny values can slip past _denied; make_console_demo._assert_clean scans recorded logs too.

@@ -4,7 +4,6 @@ import { getTopology } from "../api/client";
 import type { GraphName, Topology } from "../api/types";
 import { copy } from "../copy";
 import { RunCanvas } from "../graph/RunCanvas";
-import type { Direction } from "../graph/layout";
 import { fold } from "../run/fold";
 
 function isGraph(value: string | undefined): value is GraphName {
@@ -16,7 +15,6 @@ export function GraphPage() {
   const graph = isGraph(params.graph) ? params.graph : null;
   const [topology, setTopology] = useState<Topology | null>(null);
   const [failed, setFailed] = useState(false);
-  const [direction, setDirection] = useState<Direction>("LR");
   const [listMode, setListMode] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const emptyView = useMemo(() => fold([]), []);
@@ -54,8 +52,6 @@ export function GraphPage() {
               view={emptyView}
               events={[]}
               mode="topology"
-              direction={direction}
-              onDirection={setDirection}
               follow={false}
               onFollow={() => {}}
               showFollow={false}

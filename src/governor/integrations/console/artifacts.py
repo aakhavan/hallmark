@@ -12,7 +12,8 @@ from pathlib import Path
 _NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 _CODE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,40}$")
 _MODEL_LAYER = {"staging", "silver", "gold"}
-_LINEAGE_LAYER = {"raw", "silver", "gold", "kpi"}
+_LINEAGE_LAYER = {"raw", "staging", "silver", "kpi"}
+_LINEAGE_STATUS = {"built", "gap"}
 _KPI_STATUS = {"built", "gap", "declined"}
 
 _catalogue_count: int | None | bool = False
@@ -187,28 +188,45 @@ def _repairs(build: dict | None) -> int | None:
 
 
 def _lineage_layer(node: dict) -> str | None:
+    """Raw source, staging folder or ``stg_*``, silver ``int_*``, otherwise a KPI model."""
     if node.get("resource_type") == "source":
         return "raw"
     name = node.get("name") if isinstance(node.get("name"), str) else ""
     fqn = [str(part) for part in node.get("fqn") or []]
+    if "staging" in fqn or name.startswith("stg_"):
+        return "staging"
     if name.startswith("kpi_") or "kpi" in fqn:
         return "kpi"
-    if name.startswith(("stg_", "int_")) or "staging" in fqn or "intermediate" in fqn:
+    if name.startswith("int_") or "intermediate" in fqn:
         return "silver"
-    if node.get("resource_type") == "model":
-        return "gold"
     return None
 
 
-def _lineage(manifest: dict | None) -> dict:
-    if not manifest:
-        return {"nodes": [], "edges": []}
-    catalog: dict = {}
-    for key in ("nodes", "sources"):
-        block = manifest.get(key)
-        if isinstance(block, dict):
-            catalog.update(block)
+def _kpi_index(kpis: list[dict]) -> dict[str, dict]:
+    return {item["id"]: item for item in kpis if isinstance(item.get("id"), str)}
+
+
+def _kpi_node(name: str, index: dict[str, dict]) -> dict:
+    """A gold model becomes the KPI it builds. The node id is the KPI name."""
+    kpi = index.get(name)
+    if kpi is None and name.startswith("kpi_"):
+        kpi = index.get(name[4:])
+    if kpi is None:
+        return {"id": name, "layer": "kpi", "status": "built", "model": name}
+    status = kpi["status"] if kpi.get("status") in _LINEAGE_STATUS else "built"
+    row = {"id": kpi["id"], "layer": "kpi", "status": status, "model": name}
+    return row
+
+
+def _lineage(manifest: dict | None, kpis: list[dict]) -> dict:
+    index = _kpi_index(kpis)
     drawn: dict[str, dict] = {}
+    catalog: dict = {}
+    if manifest:
+        for key in ("nodes", "sources"):
+            block = manifest.get(key)
+            if isinstance(block, dict):
+                catalog.update(block)
     for uid, node in catalog.items():
         if not isinstance(uid, str) or not isinstance(node, dict):
             continue
@@ -218,11 +236,18 @@ def _lineage(manifest: dict | None) -> dict:
         layer = _lineage_layer(node)
         if not isinstance(name, str) or not _NAME.fullmatch(name) or layer not in _LINEAGE_LAYER:
             continue
-        drawn[uid] = {"id": name, "layer": layer}
+        if layer == "kpi":
+            drawn[uid] = _kpi_node(name, index)
+        else:
+            drawn[uid] = {"id": name, "layer": layer, "status": "built"}
+    gap_ids = {item["id"] for item in kpis if item.get("status") == "gap"}
     edges: list[dict] = []
     seen: set[tuple[str, str]] = set()
     for uid, node in catalog.items():
         if uid not in drawn or not isinstance(node, dict):
+            continue
+        target = drawn[uid]
+        if target["id"] in gap_ids or target.get("status") == "gap":
             continue
         depends = node.get("depends_on")
         parents = depends.get("nodes") if isinstance(depends, dict) else None
@@ -231,19 +256,31 @@ def _lineage(manifest: dict | None) -> dict:
         for parent in parents:
             if parent not in drawn:
                 continue
-            pair = (drawn[parent]["id"], drawn[uid]["id"])
+            source = drawn[parent]
+            if source["id"] in gap_ids or source.get("status") == "gap":
+                continue
+            pair = (source["id"], target["id"])
             if pair[0] == pair[1] or pair in seen:
                 continue
             seen.add(pair)
             edges.append({"source": pair[0], "target": pair[1]})
     nodes = list({item["id"]: item for item in drawn.values()}.values())
+    present = {item["id"] for item in nodes}
+    for kpi in kpis:
+        kpi_id = kpi.get("id")
+        if kpi.get("status") != "gap" or not isinstance(kpi_id, str) or kpi_id in present:
+            continue
+        if not _NAME.fullmatch(kpi_id):
+            continue
+        nodes.append({"id": kpi_id, "layer": "kpi", "status": "gap"})
+        present.add(kpi_id)
     nodes.sort(key=lambda item: (_layer_order(item["layer"]), item["id"]))
     edges.sort(key=lambda item: (item["source"], item["target"]))
     return {"nodes": nodes, "edges": edges}
 
 
 def _layer_order(layer: str) -> int:
-    return {"raw": 0, "silver": 1, "gold": 2, "kpi": 3}.get(layer, 9)
+    return {"raw": 0, "staging": 1, "silver": 2, "kpi": 3}.get(layer, 9)
 
 
 def _funnel(design: dict | None, build: dict | None, kpis: list[dict]) -> dict:
@@ -280,7 +317,7 @@ def from_target(folder: Path) -> dict:
     payload["repairs"] = _repairs(build)
     payload["finding_codes"] = _findings(build)
     payload["funnel"] = _funnel(design, build, kpis)
-    payload["lineage"] = _lineage(manifest)
+    payload["lineage"] = _lineage(manifest, kpis)
     return payload
 
 
@@ -344,7 +381,12 @@ def _lineage_public(raw: object) -> dict:
         if not isinstance(name, str) or not _NAME.fullmatch(name) or layer not in _LINEAGE_LAYER or name in seen:
             continue
         seen.add(name)
-        nodes.append({"id": name, "layer": layer})
+        status = item.get("status") if item.get("status") in _LINEAGE_STATUS else "built"
+        row: dict = {"id": name, "layer": layer, "status": status}
+        model = item.get("model")
+        if layer == "kpi" and isinstance(model, str) and _NAME.fullmatch(model):
+            row["model"] = model
+        nodes.append(row)
     edges = []
     pairs: set[tuple[str, str]] = set()
     for item in raw.get("edges") or []:

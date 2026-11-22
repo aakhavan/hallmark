@@ -4,6 +4,8 @@ The run console shows a build or a question moving through its graph. Each node 
 
 It reads the run log. It does not call a model.
 
+The console follows the approved mockups in [docs/design/batch5/](design/batch5/).
+
 ## Run it in dev
 
 From the repo root, start the API in open mode (no token; the ask routes stay protected):
@@ -29,6 +31,16 @@ A demo run is a shipped log. Opening one starts a replay: the original gaps, spe
 
 The shipped demos are a full build (one design repair and one silver repair), an up-to-date build, an ask that was repaired, and an ask the guard blocked.
 
+## Record a real run as a demo
+
+A recorded demo is a real run copied into the demo folder after a second privacy check. The runs page lists it before the generated demos and marks it demo and recorded.
+
+1. Run a build or an ask on Olist, from Slack or the CLI.
+2. Find the run id on the runs page.
+3. From the repo root, with the same `GOVERNOR_STATE_DIR` and `GOVERNOR_TARGETS_DIR` the server uses, run `uv run python scripts/record_console_demo.py <run_id> --graph build|ask --name <name>`. Add `--deny <file>` (one forbidden value per line) to refuse the copy when any field contains one of those values. A problem writes nothing.
+4. Open the new row and check the replay. The steps, durations and cost are the ones from the live run, with the run id replaced by the name.
+5. Commit `demo/build/<name>.jsonl` or `demo/ask/<name>.jsonl`, the `.artifacts.json` beside a build log, and `demo/index.json`, under `src/governor/integrations/console/demo/`.
+
 ## Event contract
 
 A run is one build or ask thread, stored as JSON lines with a version, a time, a run id, a graph name and a sequence number.
@@ -51,12 +63,14 @@ uvx --from "langgraph-cli[inmem]" langgraph dev
 
 ## Screenshots
 
-Taken at 1440×900 by `npm run screenshots` in `apps/console` (`--url` of a running console, `--out` folder).
+Taken full page at 1440 px wide by `npm run screenshots` in `apps/console` (`--url` of a running console, `--out` folder).
 
 ![Runs, including the shipped demos](showcase/console-runs.png)
 
 ![A build replay at 4×, one step working and one step on its second try](showcase/console-build-live.png)
 
 ![Lineage from raw tables to KPIs](showcase/console-build-lineage.png)
+
+![An ask run with its guard path](showcase/console-ask-run.png)
 
 ![Guard path of an ask that was repaired](showcase/console-ask-guard.png)

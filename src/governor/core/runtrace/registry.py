@@ -38,7 +38,7 @@ BUILD_NODES: tuple[NodeSpec, ...] = (
     _spec("validate", "Validate", "check", "Checks the proposal and lists finding codes.", "design", 4),
     _spec("write_report", "Report", "io", "Writes the design report for the approval gate.", "design", 5),
     _spec("design_gate", "Design gate", "gate", "Waits for a person to approve or reject the design.", "design", 6),
-    _spec("record_decisions", "Record", "io", "Records the approved KPI mappings.", "design", 7),
+    _spec("record_decisions", "Record", "io", "Records the approved KPI mappings.", "silver", 7),
     _spec("write_silver", "Write silver", "llm", "Writes staging and intermediate models.", "silver", 8),
     _spec("dbt_build_silver", "Build silver", "dbt", "Builds and tests the silver models.", "silver", 9),
     _spec("repair_silver", "Repair silver", "llm", "Asks the model to repair a failing silver model.", "silver", 10),

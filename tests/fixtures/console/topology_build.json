@@ -69,7 +69,7 @@
       "label": "Record",
       "kind": "io",
       "description": "Records the approved KPI mappings.",
-      "group": "design",
+      "group": "silver",
       "order": 7,
       "planned": false
     },

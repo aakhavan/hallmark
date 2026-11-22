@@ -1,16 +1,15 @@
 # STATUS: governor
 
-Updated 21 Nov 2026 16:33. Run `20261121-163306`.
+Updated 22 Nov 2026 20:16. Run `20261122-201618`.
 
 | step | title | tier | gate | state | loops | reason | implementer | verdicts | updated |
 |---|---|---|---|---|---|---|---|---|---|
-| V1 | Run-event contract, reducer and build-graph tracing | design | - | done | 0/2 |  | cursor-grok | cursor-composer: pass | 2026-11-20T18:38:19 |
-| V2 | Ask-graph tracing | design | - | done | 0/2 |  | cursor-grok | cursor-composer: pass | 2026-11-20T19:06:06 |
-| V3 | Console API (SSE, replay, artifacts), demo runs and LangGraph Studio entry points | design | - | done | 0/2 |  | cursor-grok | cursor-composer: pass | 2026-11-20T19:46:13 |
-| V4 | React console with the live run canvas (React Flow) | design | - | done | 0/2 |  | cursor-grok | cursor-composer: pass | 2026-11-20T20:21:05 |
-| V5 | Result views (summary, lineage, build funnel, KPI evidence, guard path) | design | - | done | 0/2 |  | cursor-grok | cursor-composer: pass | 2026-11-20T21:00:51 |
-| V6 | Docker, screenshots, docs and README (showcase) | design | yes | approved | 0/2 |  | cursor-grok | cursor-composer: pass | 2026-11-21T16:33:05 |
+| W1 | Lane layout and the live canvas | design | - | done | 1/2 |  | cursor-grok | claude-tc-fable: pass | 2026-11-21T18:52:29 |
+| W2 | Run page chrome, Now card, steps timeline and guard path | design | - | done | 0/2 |  | cursor-grok | claude-tc-fable: pass | 2026-11-21T19:18:30 |
+| W3 | Lineage with edges (staging layer, gap KPIs, selection) | design | - | done | 0/2 |  | cursor-grok | claude-tc-fable: pass | 2026-11-21T19:59:29 |
+| W4 | Recorded demo runs | design | - | done | 2/2 |  | cursor-grok | claude-tc-fable: pass | 2026-11-22T02:43:08 |
+| W5 | Screenshots with layout checks, docs (showcase) | design | yes | approved | 2/2 |  | cursor-grok | claude-tc-fable: pass | 2026-11-22T20:16:18 |
 
-Cost so far (reported + notional): $148.10 of $120.00 run budget; 174 agent call(s).
+Cost so far (reported + notional): $174.46 of $120.00 run budget; 196 agent call(s).
 
-Next: V6 is approved: `factory resume`.
+Next: W5 is approved: `factory resume`.

@@ -5,9 +5,9 @@ import { formatCount } from "../run/format";
 import { ViewFrame } from "./ViewFrame";
 
 const SLICES = [
-  { key: "built", fill: "#1f9d73" },
-  { key: "gap", fill: "#c4841d" },
-  { key: "declined", fill: "#c44752" },
+  { key: "built", fill: "var(--done)" },
+  { key: "gap", fill: "var(--waiting)" },
+  { key: "declined", fill: "var(--failed)" },
 ] as const;
 
 export function KpiEvidenceView({ artifacts }: { artifacts: Artifacts | null }) {

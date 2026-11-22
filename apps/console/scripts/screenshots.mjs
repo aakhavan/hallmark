@@ -1,20 +1,48 @@
-/* global console, document, process, URL, window */
+/* global console, document, getComputedStyle, process, URL, window */
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
 
 const WIDTH = 1440;
 const HEIGHT = 900;
-const MIN_NODES = 10;
+const LIVE_NODES = 14;
+const LINEAGE_EDGES = 19;
+const MIN_LABEL_PX = 12;
+const MIN_STATUS_PX = 10.5;
 const MARK = "\u00d72";
+const PREFERRED_LABEL = "Build silver";
+const FALLBACK_BUILD = "build-full";
+const FALLBACK_ASK = "ask-repaired";
 
-// A 4× replay keeps a node in "running" for about 60ms. Hold the next event
-// until the screenshot is taken so that frame is still on screen.
+// Replay events stay queued until the frame we want is on screen: Build silver
+// on its second try when that moment exists, otherwise the last running step
+// that still shows a ×2 badge. A 4× replay only keeps a node running for one
+// gap, so the next event waits until the screenshot is taken.
 const HOLD_SOURCE = `
 (() => {
   const flag = "__governorHoldLive";
   const ready = "__governorLiveFrame";
+  const mark = ${JSON.stringify(MARK)};
+  const preferredLabel = ${JSON.stringify(PREFERRED_LABEL)};
   let current = window.EventSource;
+  const text = (el) => (el && el.textContent ? el.textContent : "").trim();
+  const runningEl = () => document.querySelector(".canvas-wrap .node-running");
+  const marked = () => Array.from(document.querySelectorAll(".canvas-wrap .node-pill"))
+    .some((el) => text(el).includes(mark));
+  const nowFilled = () => {
+    const title = text(document.querySelector(".now-card .now-title"));
+    const line = text(document.querySelector(".now-card .now-line"));
+    return Boolean(title && line);
+  };
+  const valid = () => Boolean(runningEl()) && marked() && nowFilled();
+  const preferred = () => {
+    const running = runningEl();
+    if (!running || !nowFilled()) return false;
+    const label = text(running.querySelector(".node-label-text"));
+    const own = text(running.querySelector(".node-pill")).includes(mark);
+    return label === preferredLabel && own;
+  };
+  const finishing = (type) => type === "run_finished" || type === "end";
   const wrap = (Native) => {
     function Held(url, init) {
       const inner = new Native(url, init);
@@ -25,29 +53,47 @@ const HOLD_SOURCE = `
       let held = false;
       const origAdd = inner.addEventListener.bind(inner);
       const origRemove = inner.removeEventListener.bind(inner);
-      const marked = () => Array.from(document.querySelectorAll(".canvas-wrap .node-badge"))
-        .some((el) => (el.textContent || "").includes(${JSON.stringify(MARK)}));
-      const look = () => Boolean(document.querySelector(".canvas-wrap .node-running")) && marked();
+      const hold = () => {
+        held = true;
+        globalThis[ready] = true;
+      };
+      const miss = () => {
+        globalThis[ready] = "miss";
+      };
       const pump = () => {
         if (pumping || held || queue.length === 0) return;
+        const nextJob = queue[0];
+        if (valid() && finishing(nextJob.type)) {
+          hold();
+          return;
+        }
+        queue.shift();
         pumping = true;
-        const job = queue.shift();
-        job();
+        nextJob.fire();
         setTimeout(() => {
           requestAnimationFrame(() => {
             pumping = false;
-            if (look()) {
-              held = true;
-              globalThis[ready] = true;
+            if (held) return;
+            if (preferred()) {
+              hold();
+              return;
+            }
+            const upcoming = queue[0];
+            if (valid() && upcoming && finishing(upcoming.type)) {
+              hold();
+              return;
+            }
+            if (queue.length === 0 && finishing(nextJob.type)) {
+              miss();
               return;
             }
             pump();
           });
-        }, 0);
+        }, 40);
       };
       inner.addEventListener = (type, listener, options) => {
         const next = (event) => {
-          queue.push(() => listener.call(inner, event));
+          queue.push({ type, fire: () => listener.call(inner, event) });
           pump();
         };
         wrapped.set(listener, next);
@@ -82,6 +128,10 @@ function pageUrl(base, pathname) {
   return new URL(pathname, base.endsWith("/") ? base : `${base}/`).href;
 }
 
+function runPath(runId) {
+  return `/runs/${encodeURIComponent(runId)}`;
+}
+
 function watch(page) {
   const errors = [];
   page.on("pageerror", (error) => {
@@ -98,7 +148,7 @@ function watch(page) {
   return errors;
 }
 
-async function assertHealthy(page, errors, canvas) {
+async function assertPage(page, errors) {
   if (errors.length > 0) throw new Error(`console error: ${errors[0]}`);
   const box = await page.evaluate(() => ({
     scroll: document.documentElement.scrollWidth,
@@ -107,13 +157,95 @@ async function assertHealthy(page, errors, canvas) {
   if (box.scroll > box.width + 1) {
     throw new Error(`horizontal overflow ${box.scroll} > ${box.width}`);
   }
-  if (!canvas) return;
-  const nodes = await page.locator(".canvas-wrap .react-flow__node").count();
-  if (nodes < MIN_NODES) throw new Error(`canvas nodes ${nodes}`);
+}
+
+async function layoutReport(page, options) {
+  return page.evaluate((options) => {
+    const scope = document.querySelector(options.root);
+    if (!scope) return { error: `missing ${options.root}` };
+    const cards = [...scope.querySelectorAll(options.cards)];
+    if (options.minNodes && cards.length < options.minNodes) {
+      return { error: `canvas nodes ${cards.length}` };
+    }
+    const labels = [...scope.querySelectorAll(options.labels)];
+    if (cards.length > 0 && labels.length === 0) return { error: "node label missing" };
+    const viewport = scope.querySelector(".react-flow__viewport");
+    let zoom = 1;
+    if (viewport) {
+      const transform = getComputedStyle(viewport).transform;
+      const parts = transform && transform.startsWith("matrix(") ? transform.slice(7, -1).split(",") : null;
+      const parsed = parts ? Number.parseFloat(parts[0]) : Number.NaN;
+      if (Number.isFinite(parsed) && parsed > 0) zoom = parsed;
+    }
+    const rendered = (el) => Number.parseFloat(getComputedStyle(el).fontSize) * zoom;
+    for (const label of labels) {
+      const size = rendered(label);
+      if (!(size >= options.minLabel)) return { error: `node label font ${size}px` };
+    }
+    for (const status of scope.querySelectorAll(".node-status")) {
+      const size = rendered(status);
+      if (!(size >= options.minStatus)) return { error: `node status font ${size}px` };
+    }
+    if (options.inside) {
+      const canvas = scope.querySelector(".canvas-stage");
+      if (!canvas) return { error: "missing canvas" };
+      const view = canvas.getBoundingClientRect();
+      let worst = 0;
+      for (const card of cards) {
+        const box = card.getBoundingClientRect();
+        if (box.width < 1 || box.height < 1) return { error: "node box empty" };
+        const dx = Math.max(view.x - box.x, box.x + box.width - (view.x + view.width), 0);
+        const dy = Math.max(view.y - box.y, box.y + box.height - (view.y + view.height), 0);
+        worst = Math.max(worst, dx, dy);
+      }
+      if (worst > 1) return { error: `node outside canvas by ${Math.round(worst)}px` };
+    }
+    const boxes = cards.map((card) => {
+      const box = card.getBoundingClientRect();
+      return { x: box.x, y: box.y, w: box.width, h: box.height };
+    });
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const a = boxes[i];
+        const b = boxes[j];
+        const overlapW = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        const overlapH = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        if (overlapW > 1 && overlapH > 1) return { error: "overlapping node boxes" };
+      }
+    }
+    return { ok: true, nodes: cards.length };
+  }, { ...options, minLabel: MIN_LABEL_PX, minStatus: MIN_STATUS_PX });
+}
+
+async function assertLayout(page, options) {
+  const deadline = Date.now() + (options.settle || 0);
+  let report = await layoutReport(page, options);
+  while (report.error && Date.now() < deadline) {
+    await page.waitForTimeout(100);
+    report = await layoutReport(page, options);
+  }
+  if (report.error) throw new Error(report.error);
+  return report;
 }
 
 async function save(page, file) {
-  await page.screenshot({ path: file, type: "png" });
+  await page.screenshot({ path: file, type: "png", fullPage: true });
+}
+
+async function recordedIds(page) {
+  return page.evaluate(() => {
+    const pick = (graph) => {
+      for (const row of document.querySelectorAll("table.runs tbody tr")) {
+        const badges = [...row.querySelectorAll(".badge")].map((el) => (el.textContent || "").trim());
+        const cells = row.querySelectorAll("td");
+        if (badges.includes("recorded") && (cells[1]?.textContent || "").trim() === graph) {
+          return (cells[0]?.querySelector(".mono")?.textContent || "").trim();
+        }
+      }
+      return "";
+    };
+    return { build: pick("Build"), ask: pick("Ask") };
+  });
 }
 
 async function runsShot(page, base) {
@@ -121,90 +253,137 @@ async function runsShot(page, base) {
   await page.getByRole("heading", { name: "Runs" }).waitFor();
   await page.getByText("build-full").waitFor();
   await page.getByText("ask-repaired").waitFor();
+  return recordedIds(page);
 }
 
-async function liveShot(page, base) {
-  const replay = page.waitForRequest((request) => {
-    const url = request.url();
-    return url.includes("/runs/build-full/events") && url.includes("replay=1") && url.includes("speed=4");
-  });
-  await page.goto(pageUrl(base, "/runs/build-full"), { waitUntil: "domcontentloaded" });
-  await replay;
-  await page.getByRole("button", { name: `4${MARK[0]}` }).waitFor();
+async function liveShot(page, base, runId) {
+  const replay = page.waitForRequest(
+    (request) => {
+      const url = request.url();
+      return url.includes(`/runs/${encodeURIComponent(runId)}/events`)
+        && url.includes("replay=1")
+        && url.includes("speed=4");
+    },
+    { timeout: 20000 },
+  );
+  try {
+    await page.goto(pageUrl(base, runPath(runId)), { waitUntil: "domcontentloaded" });
+    await replay;
+  } catch {
+    return false;
+  }
   const speed = page.getByRole("button", { name: `4${MARK[0]}` });
-  if ((await speed.getAttribute("aria-pressed")) !== "true") await speed.click();
-  await page.waitForFunction(() => globalThis.__governorLiveFrame === true, null, { timeout: 20000 });
-  const frame = await page.evaluate((mark) => {
-    const running = Boolean(document.querySelector(".canvas-wrap .node-running"));
-    const retry = Array.from(document.querySelectorAll(".canvas-wrap .node-badge"))
-      .some((el) => (el.textContent || "").includes(mark));
-    const nodes = document.querySelectorAll(".canvas-wrap .react-flow__node").length;
-    return { running, retry, nodes };
-  }, MARK);
-  if (!frame.running || !frame.retry) {
-    throw new Error(`live frame missing running=${frame.running} retry=${frame.retry} nodes=${frame.nodes}`);
+  try {
+    await speed.waitFor({ timeout: 15000 });
+  } catch {
+    return false;
   }
-  await zoomRunning(page);
+  if ((await speed.getAttribute("aria-pressed")) !== "true") await speed.click();
+  try {
+    await page.waitForFunction(
+      () => globalThis.__governorLiveFrame === true || globalThis.__governorLiveFrame === "miss",
+      null,
+      { timeout: 120000 },
+    );
+  } catch {
+    return false;
+  }
+  const flag = await page.evaluate(() => globalThis.__governorLiveFrame);
+  if (flag !== true) return false;
+  const frame = await page.evaluate((mark) => {
+    const running = document.querySelector(".canvas-wrap .node-running");
+    const retry = Array.from(document.querySelectorAll(".canvas-wrap .node-pill"))
+      .some((el) => (el.textContent || "").includes(mark));
+    const title = (document.querySelector(".now-card .now-title")?.textContent || "").trim();
+    const line = (document.querySelector(".now-card .now-line")?.textContent || "").trim();
+    const nodes = document.querySelectorAll(".canvas-wrap .react-flow__node-governor").length;
+    return { running: Boolean(running), retry, title, line, nodes };
+  }, MARK);
+  if (!frame.running || !frame.retry || !frame.title || !frame.line) {
+    throw new Error(`live frame missing running=${frame.running} retry=${frame.retry} now=${Boolean(frame.title && frame.line)} nodes=${frame.nodes}`);
+  }
+  await page.locator(".canvas-wrap .react-flow__node-governor").nth(LIVE_NODES - 1).waitFor();
+  await page.getByRole("button", { name: "Fit graph" }).click();
+  await page.evaluate(() => {
+    document.querySelector(".run-page")?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  });
+  return true;
 }
 
-async function zoomRunning(page) {
-  const zoomIn = page.locator(".canvas-wrap .react-flow__controls-zoomin");
-  const canvas = page.locator(".canvas-wrap .canvas-stage");
-  const node = page.locator(".canvas-wrap .node-running");
-  await zoomIn.waitFor();
-  await page.waitForTimeout(700);
-  for (let step = 0; step < 14; step += 1) {
-    const box = await node.boundingBox();
-    if (box && box.width >= 180) break;
-    await zoomIn.click();
+async function openLive(context) {
+  const live = await context.newPage();
+  await live.addInitScript(() => {
+    globalThis.__governorHoldLive = true;
+  });
+  return live;
+}
+
+async function captureLive(context, base, runId) {
+  const live = await openLive(context);
+  const errors = watch(live);
+  const ok = await liveShot(live, base, runId);
+  if (!ok) {
+    await live.close();
+    return null;
   }
-  const canvasBox = await canvas.boundingBox();
-  const box = await node.boundingBox();
-  if (!canvasBox || !box || box.width < 180) {
-    throw new Error(`running node too small (${box ? Math.round(box.width) : 0})`);
-  }
-  const dx = canvasBox.x + canvasBox.width / 2 - (box.x + box.width / 2);
-  const dy = canvasBox.y + canvasBox.height / 2 - (box.y + box.height / 2);
-  if (Math.abs(dx) > 24 || Math.abs(dy) > 24) {
-    const startX = canvasBox.x + canvasBox.width / 2;
-    const startY = canvasBox.y + canvasBox.height - 36;
-    await page.mouse.move(startX, startY);
-    await page.mouse.down();
-    await page.mouse.move(startX + dx, startY + dy, { steps: 12 });
-    await page.mouse.up();
-  }
-  const badge = page.locator(".canvas-wrap .node-badge").filter({ hasText: MARK });
-  const mark = await badge.boundingBox();
-  const after = await canvas.boundingBox();
-  const inside = mark && after
-    && mark.x >= after.x + 4
-    && mark.x + mark.width <= after.x + after.width - 4
-    && mark.y >= after.y + 4
-    && mark.y + mark.height <= after.y + after.height - 4;
-  if (!inside) throw new Error("retry badge is outside the canvas");
+  await assertPage(live, errors);
+  await assertLayout(live, {
+    root: ".canvas-wrap",
+    cards: ".react-flow__node-governor .node",
+    labels: ".node-label",
+    minNodes: LIVE_NODES,
+    inside: true,
+    settle: 3000,
+  });
+  return live;
 }
 
 async function toggleTheme(page) {
   await page.getByRole("button", { name: "Light theme" }).click();
-  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
-  await page.locator(".lineage-canvas .react-flow__node").first().waitFor();
+  try {
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "light", null, { timeout: 5000 });
+  } catch {
+    const theme = await page.evaluate(() => document.documentElement.dataset.theme || "");
+    throw new Error(`theme stayed ${theme || "unset"}`);
+  }
+  await page.locator(".lineage-canvas button.lineage-node").first().waitFor();
   await page.getByRole("button", { name: "Dark theme" }).click();
-  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark", null, { timeout: 5000 });
 }
 
-async function lineageShot(page, base) {
-  await page.goto(pageUrl(base, "/runs/build-full"), { waitUntil: "domcontentloaded" });
-  await page.locator(".canvas-wrap .react-flow__node").nth(MIN_NODES - 1).waitFor();
+async function lineageShot(page, base, runId) {
+  await page.goto(pageUrl(base, runPath(runId)), { waitUntil: "domcontentloaded" });
+  await page.locator(".canvas-wrap .react-flow__node-governor").nth(LIVE_NODES - 1).waitFor();
   await page.getByRole("tab", { name: "Lineage" }).click();
-  await page.locator(".lineage-canvas .react-flow__node").nth(9).waitFor();
+  try {
+    await page.waitForFunction(
+      (min) => document.querySelectorAll(".lineage-canvas .lineage-edge").length >= min,
+      LINEAGE_EDGES,
+      { timeout: 15000 },
+    );
+  } catch {
+    const count = await page.locator(".lineage-canvas .lineage-edge").count();
+    throw new Error(`lineage edges ${count}`);
+  }
   await toggleTheme(page);
-  await page.locator(".lineage-canvas .react-flow__controls-fitview").click();
-  await page.locator(".lineage-canvas").scrollIntoViewIfNeeded();
+  const board = page.locator(".lineage-canvas");
+  await page.evaluate(() => {
+    const scroller = document.querySelector(".run-page");
+    const panel = document.querySelector(".result-views");
+    if (!scroller || !panel) return;
+    const top = panel.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    scroller.scrollTop = top;
+  });
+  await board.evaluate((el) => {
+    el.scrollTop = 0;
+    el.scrollLeft = 0;
+  });
 }
 
 async function guardShot(page, base) {
-  await page.goto(pageUrl(base, "/runs/ask-repaired"), { waitUntil: "domcontentloaded" });
-  await page.locator(".canvas-wrap .react-flow__node").nth(MIN_NODES - 1).waitFor();
+  await page.goto(pageUrl(base, runPath(FALLBACK_ASK)), { waitUntil: "domcontentloaded" });
+  await page.locator(".canvas-wrap .react-flow__node-governor").nth(9).waitFor();
   await page.waitForFunction(() => {
     const steps = Array.from(document.querySelectorAll(".waterfall-step"));
     const repair = steps.some((el) => el.classList.contains("outcome-repair"));
@@ -213,6 +392,34 @@ async function guardShot(page, base) {
   }, null, { timeout: 20000 });
   await page.locator(".waterfall").scrollIntoViewIfNeeded();
 }
+
+async function askRunShot(page, base, runId) {
+  await page.goto(pageUrl(base, runPath(runId)), { waitUntil: "domcontentloaded" });
+  await page.locator(".canvas-wrap .react-flow__node-governor").first().waitFor();
+  await page.getByRole("tab", { name: "Guard path" }).click();
+  // The Now card lives on the Steps tab. Ask opens on Guard path, so finish is the header chip.
+  await page.waitForFunction(() => {
+    const nodes = document.querySelectorAll(".canvas-wrap .react-flow__node-governor").length;
+    const running = document.querySelector(".canvas-wrap .node-running");
+    const chip = document.querySelector(".run-head .chip")?.textContent || "";
+    return nodes >= 10 && !running && !/running/i.test(chip);
+  }, null, { timeout: 30000 });
+  await page.getByRole("button", { name: "Fit graph" }).click();
+  await page.evaluate(() => {
+    document.querySelector(".run-page")?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  });
+  await page.waitForTimeout(250);
+}
+
+const NODE_LAYOUT = {
+  root: ".canvas-wrap",
+  cards: ".react-flow__node-governor .node",
+  labels: ".node-label",
+  minNodes: 0,
+  inside: false,
+  settle: 0,
+};
 
 async function main() {
   const base = arg("--url");
@@ -227,29 +434,53 @@ async function main() {
   const page = await context.newPage();
   const errors = watch(page);
   try {
-    await runsShot(page, base);
-    await assertHealthy(page, errors, false);
+    const recorded = await runsShot(page, base);
+    await assertPage(page, errors);
     await save(page, path.join(out, "console-runs.png"));
     errors.length = 0;
 
-    const live = await context.newPage();
-    await live.addInitScript(() => {
-      globalThis.__governorHoldLive = true;
-    });
-    const liveErrors = watch(live);
-    await liveShot(live, base);
-    await assertHealthy(live, liveErrors, true);
+    const buildChoice = recorded.build || FALLBACK_BUILD;
+    let live = await captureLive(context, base, buildChoice);
+    let buildId = buildChoice;
+    if (!live && recorded.build) {
+      live = await captureLive(context, base, FALLBACK_BUILD);
+      buildId = FALLBACK_BUILD;
+    }
+    if (!live) throw new Error("live frame missing");
     await save(live, path.join(out, "console-build-live.png"));
     await live.close();
 
-    await lineageShot(page, base);
-    await assertHealthy(page, errors, true);
+    await lineageShot(page, base, buildId);
+    await assertPage(page, errors);
+    const edges = await page.locator(".lineage-canvas .lineage-edge").count();
+    if (edges < LINEAGE_EDGES) throw new Error(`lineage edges ${edges}`);
+    await assertLayout(page, {
+      root: ".lineage-canvas",
+      cards: "button.lineage-node",
+      labels: ".lineage-id",
+      minNodes: 1,
+      inside: false,
+      settle: 0,
+    });
     await save(page, path.join(out, "console-build-lineage.png"));
     errors.length = 0;
 
     await guardShot(page, base);
-    await assertHealthy(page, errors, true);
+    await assertPage(page, errors);
+    await assertLayout(page, NODE_LAYOUT);
     await save(page, path.join(out, "console-ask-guard.png"));
+    errors.length = 0;
+
+    const askChoice = recorded.ask || FALLBACK_ASK;
+    try {
+      await askRunShot(page, base, askChoice);
+    } catch (error) {
+      if (!recorded.ask) throw error;
+      await askRunShot(page, base, FALLBACK_ASK);
+    }
+    await assertPage(page, errors);
+    await assertLayout(page, NODE_LAYOUT);
+    await save(page, path.join(out, "console-ask-run.png"));
   } finally {
     await browser.close();
   }

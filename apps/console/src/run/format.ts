@@ -42,8 +42,17 @@ export function formatStamp(ts: string | null | undefined): string {
 export function formatClock(ts: string | null | undefined): string {
   if (!ts) return copy.emdash;
   const match = /T(\d{2}:\d{2}:\d{2})/.exec(ts);
-  if (!match) return copy.emdash;
-  return `${match[1]} ${copy.utc}`;
+  if (!match?.[1]) return copy.emdash;
+  return match[1];
+}
+
+export function formatTokens(value: number | null | undefined): string {
+  if (value == null) return copy.emdash;
+  const whole = Math.trunc(value);
+  if (Math.abs(whole) < 1000) return formatCount(whole);
+  const scaled = whole / 1000;
+  const digits = Math.abs(scaled) >= 10 ? 0 : 1;
+  return `${scaled.toFixed(digits)}k`;
 }
 
 export function statusTone(status: string | null | undefined): "ok" | "warn" | "bad" | "live" | "neutral" {

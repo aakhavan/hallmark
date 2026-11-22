@@ -10,7 +10,6 @@ import copy
 import importlib.util
 import json
 import os
-import shutil
 import sys
 import tempfile
 from datetime import date
@@ -155,7 +154,10 @@ def _copy_log(state: Path, graph: str, run_id: str, dest: Path) -> None:
     source = state / "runs" / graph / f"{run_id}.jsonl"
     target = dest / graph / f"{run_id}.jsonl"
     target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, target)
+    # The trace log is opened in text mode, so Windows writes CRLF. The shipped
+    # files stay LF so two machines produce the same bytes.
+    text = source.read_text(encoding="utf-8")
+    target.write_bytes(text.encode("utf-8"))
     print(f"demo {run_id} events {_events(target)}")
 
 
@@ -301,8 +303,32 @@ def _assert_clean(dest: Path, banned: list[str]) -> None:
                 raise SystemExit(f"{path.name} contains a forbidden marker")
 
 
+_GENERATED = (
+    (BUILD_FULL, "build"),
+    (BUILD_CURRENT, "build"),
+    (ASK_REPAIRED, "ask"),
+    (ASK_BLOCKED, "ask"),
+)
+
+
+def _write_index(dest: Path) -> None:
+    """Tag the four generated demos. Recorded entries already in ``index.json`` stay."""
+    path = dest / "index.json"
+    index: dict = {}
+    if path.is_file():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            data = None
+        if isinstance(data, dict):
+            index = data
+    for name, graph in _GENERATED:
+        index[name] = {"graph": graph, "source_kind": "generated"}
+    path.write_bytes((json.dumps(index, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+
+
 def generate(dest: Path) -> None:
-    """Write the demo logs and the build artifacts file into ``dest``."""
+    """Write the demo logs, the build artifacts file and ``index.json`` into ``dest``."""
     dest = Path(dest)
     build_fix = _load("build_fixtures", ROOT / "tests" / "build" / "conftest.py")
     profile = build_fix.sample_profile()
@@ -317,6 +343,7 @@ def generate(dest: Path) -> None:
                 _build(work, dest, profile, good)
                 banned = _ask(work, dest)
                 banned.extend([APPROVER, str(work), "SELECT", "@"])
+                _write_index(dest)
                 _assert_clean(dest, banned)
             finally:
                 _restore_env(saved)

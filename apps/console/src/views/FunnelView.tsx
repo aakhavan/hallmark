@@ -63,14 +63,14 @@ export function FunnelView({ artifacts }: { artifacts: Artifacts | null }) {
   });
   return (
     <ViewFrame caption={copy.views.funnelCaption} empty={ready ? null : copy.views.funnelEmpty}>
-      <Bars rows={stages} color="#5b7fd6" />
+      <Bars rows={stages} color="var(--running)" />
       <h3 className="chart-title">{copy.views.funnelStopped}</h3>
       {findings.length === 0 ? (
         <p className="empty">{copy.views.funnelClear}</p>
       ) : (
         <Bars
           rows={findings.map(([code, count]) => ({ key: code, label: code, value: count }))}
-          color="#c44752"
+          color="var(--failed)"
         />
       )}
     </ViewFrame>

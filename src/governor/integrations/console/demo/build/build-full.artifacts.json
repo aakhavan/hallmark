@@ -79,35 +79,35 @@
     "edges": [
       {
         "source": "int_order_lines",
-        "target": "kpi_aov"
+        "target": "aov"
       },
       {
         "source": "int_order_lines",
-        "target": "kpi_gmv"
+        "target": "gmv"
       },
       {
         "source": "int_order_lines",
-        "target": "kpi_historical_clv"
+        "target": "historical_clv"
       },
       {
         "source": "int_order_lines",
-        "target": "kpi_net_revenue"
+        "target": "net_revenue"
       },
       {
         "source": "int_order_reviews",
-        "target": "kpi_avg_review_score"
+        "target": "avg_review_score"
       },
       {
         "source": "int_orders",
-        "target": "kpi_cohort_retention"
+        "target": "cohort_retention"
       },
       {
         "source": "int_orders",
-        "target": "kpi_on_time_delivery_rate"
+        "target": "on_time_delivery_rate"
       },
       {
         "source": "int_orders",
-        "target": "kpi_repeat_purchase_rate"
+        "target": "repeat_purchase_rate"
       },
       {
         "source": "olist_customers_dataset",
@@ -157,79 +157,116 @@
     "nodes": [
       {
         "id": "olist_customers_dataset",
-        "layer": "raw"
+        "layer": "raw",
+        "status": "built"
       },
       {
         "id": "olist_order_items_dataset",
-        "layer": "raw"
+        "layer": "raw",
+        "status": "built"
       },
       {
         "id": "olist_order_reviews_dataset",
-        "layer": "raw"
+        "layer": "raw",
+        "status": "built"
       },
       {
         "id": "olist_orders_dataset",
-        "layer": "raw"
-      },
-      {
-        "id": "int_order_lines",
-        "layer": "silver"
-      },
-      {
-        "id": "int_order_reviews",
-        "layer": "silver"
-      },
-      {
-        "id": "int_orders",
-        "layer": "silver"
+        "layer": "raw",
+        "status": "built"
       },
       {
         "id": "stg_customers",
-        "layer": "silver"
+        "layer": "staging",
+        "status": "built"
       },
       {
         "id": "stg_order_items",
-        "layer": "silver"
+        "layer": "staging",
+        "status": "built"
       },
       {
         "id": "stg_orders",
-        "layer": "silver"
+        "layer": "staging",
+        "status": "built"
       },
       {
         "id": "stg_reviews",
-        "layer": "silver"
+        "layer": "staging",
+        "status": "built"
       },
       {
-        "id": "kpi_aov",
-        "layer": "kpi"
+        "id": "int_order_lines",
+        "layer": "silver",
+        "status": "built"
       },
       {
-        "id": "kpi_avg_review_score",
-        "layer": "kpi"
+        "id": "int_order_reviews",
+        "layer": "silver",
+        "status": "built"
       },
       {
-        "id": "kpi_cohort_retention",
-        "layer": "kpi"
+        "id": "int_orders",
+        "layer": "silver",
+        "status": "built"
       },
       {
-        "id": "kpi_gmv",
-        "layer": "kpi"
+        "id": "aov",
+        "layer": "kpi",
+        "model": "kpi_aov",
+        "status": "built"
       },
       {
-        "id": "kpi_historical_clv",
-        "layer": "kpi"
+        "id": "avg_review_score",
+        "layer": "kpi",
+        "model": "kpi_avg_review_score",
+        "status": "built"
       },
       {
-        "id": "kpi_net_revenue",
-        "layer": "kpi"
+        "id": "cohort_retention",
+        "layer": "kpi",
+        "model": "kpi_cohort_retention",
+        "status": "built"
       },
       {
-        "id": "kpi_on_time_delivery_rate",
-        "layer": "kpi"
+        "id": "conversion_rate",
+        "layer": "kpi",
+        "status": "gap"
       },
       {
-        "id": "kpi_repeat_purchase_rate",
-        "layer": "kpi"
+        "id": "gmv",
+        "layer": "kpi",
+        "model": "kpi_gmv",
+        "status": "built"
+      },
+      {
+        "id": "gross_margin",
+        "layer": "kpi",
+        "status": "gap"
+      },
+      {
+        "id": "historical_clv",
+        "layer": "kpi",
+        "model": "kpi_historical_clv",
+        "status": "built"
+      },
+      {
+        "id": "net_revenue",
+        "layer": "kpi",
+        "model": "kpi_net_revenue",
+        "status": "built"
+      },
+      {
+        "id": "on_time_delivery_rate",
+        "layer": "kpi",
+        "model": "kpi_on_time_delivery_rate",
+        "status": "built"
+      },
+      {
+        "id": "repeat_purchase_rate",
+        "layer": "kpi",
+        "model": "kpi_repeat_purchase_rate",
+        "status": "built"
       }
     ]
   },
