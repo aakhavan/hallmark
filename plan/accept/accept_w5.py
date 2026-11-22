@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _console import APP, env_clean, free_port, node, npm_step, front_end_checks  # noqa: E402
+from _console import APP, env_clean, free_port, node, npm_step, front_end_checks, test_titles_present  # noqa: E402
 
 env_clean()
 from _common import ROOT, check, finish, guarded, pytest_check  # noqa: E402
@@ -32,6 +32,7 @@ def static():
     check("docs/console.md", "LangGraph Studio" in t and "replay" in t.lower(), "missing or incomplete")
     check("README run console section", "Run console" in (ROOT / "README.md").read_text(encoding="utf-8"), "missing")
     check("screenshot script", (APP / "scripts/screenshots.mjs").is_file(), "missing")
+    test_titles_present(["record decisions sits in the silver lane", "canvas height follows the graph", "fit view never goes below 0.85"])
 
 
 def _wait(url: str, secs: float = 60) -> bool:

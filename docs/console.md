@@ -4,6 +4,8 @@ The run console shows a build or a question moving through its graph. Each node 
 
 It reads the run log. It does not call a model.
 
+The console follows the approved mockups in [docs/design/batch5/](design/batch5/).
+
 ## Run it in dev
 
 From the repo root, start the API in open mode (no token; the ask routes stay protected):
@@ -61,12 +63,14 @@ uvx --from "langgraph-cli[inmem]" langgraph dev
 
 ## Screenshots
 
-Taken at 1440×900 by `npm run screenshots` in `apps/console` (`--url` of a running console, `--out` folder).
+Taken full page at 1440 px wide by `npm run screenshots` in `apps/console` (`--url` of a running console, `--out` folder).
 
 ![Runs, including the shipped demos](showcase/console-runs.png)
 
 ![A build replay at 4×, one step working and one step on its second try](showcase/console-build-live.png)
 
 ![Lineage from raw tables to KPIs](showcase/console-build-lineage.png)
+
+![An ask run with its guard path](showcase/console-ask-run.png)
 
 ![Guard path of an ask that was repaired](showcase/console-ask-guard.png)

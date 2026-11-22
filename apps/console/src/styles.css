@@ -391,25 +391,31 @@ button[aria-pressed="true"] {
 
 .canvas-wrap {
   position: relative;
-  min-height: 480px;
-  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 560px;
+  height: auto;
   overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
 }
 
-.graph-canvas { flex: 1; }
+.graph-canvas { flex: none; height: auto; min-height: 560px; }
 
 .canvas-frame {
-  position: absolute;
-  inset: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 560px;
+  width: 100%;
 }
 
 .canvas-stage {
   position: relative;
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
 }
@@ -559,7 +565,7 @@ button[aria-pressed="true"] {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   line-height: 18px;
 }
@@ -589,7 +595,7 @@ button[aria-pressed="true"] {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 16px;
   color: var(--muted);
 }
@@ -750,6 +756,10 @@ button[aria-pressed="true"] {
 .react-flow__renderer { background: transparent; }
 
 .canvas-stage .react-flow {
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 0;
   background-color: var(--canvas);
   background-image: radial-gradient(circle, var(--dot) 1px, transparent 1px);
   background-size: 18px 18px;
@@ -798,9 +808,30 @@ button[aria-pressed="true"] {
   .node-running, .live-dot { animation: none; }
 }
 
-.run-page { overflow: auto; }
+html:has(.run-page),
+body:has(.run-page),
+#root:has(.run-page),
+html:has(.graph-canvas),
+body:has(.graph-canvas),
+#root:has(.graph-canvas) {
+  height: auto;
+  min-height: 100%;
+}
 
-.run-page .run-body { flex: none; height: 560px; }
+.app:has(.run-page),
+.app:has(.graph-canvas) {
+  height: auto;
+  min-height: 100vh;
+}
+
+.page:has(.graph-canvas) {
+  height: auto;
+  min-height: 100%;
+}
+
+.run-page { height: auto; overflow: visible; padding-left: 12px; padding-right: 12px; }
+
+.run-page .run-body { flex: none; height: auto; align-items: stretch; }
 
 .result-views {
   flex: none;

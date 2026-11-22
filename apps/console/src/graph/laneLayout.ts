@@ -6,10 +6,11 @@ export const V_GAP = 36;
 export const LANE_GAP = 56;
 export const SIDE_GAP = 40;
 
-const PAD_X = 28;
+const PAD_X = 0;
 const PAD_TOP = 44;
 const PAD_BOTTOM = 48;
-const MARGIN = 8;
+/* Left room for back-edge gutters. No matching right inset: the lane gaps hold those routes. */
+const LEFT = 16;
 
 /** Registry sentinels. They stay in the topology and the step list; the canvas does not draw them. */
 export function shownOnCanvas(id: string): boolean {
@@ -83,7 +84,7 @@ export function laneLayout(topology: Pick<Topology, "nodes" | "edges">): LaneLay
 
   const placed: PlacedNode[] = [];
   const drafts: LaneDraft[] = [];
-  let cursor = MARGIN;
+  let cursor = LEFT;
   for (const group of groups) {
     const members = nodes.filter((node) => node.group === group);
     const mains = members.filter((node) => !partners.has(node.id));
@@ -124,7 +125,7 @@ export function laneLayout(topology: Pick<Topology, "nodes" | "edges">): LaneLay
 
   const contentBottom = placed.reduce((max, node) => Math.max(max, node.y + node.height), PAD_TOP);
   const height = contentBottom + PAD_BOTTOM;
-  const width = drafts.length === 0 ? MARGIN * 2 : cursor - LANE_GAP + MARGIN;
+  const width = drafts.length === 0 ? LEFT : cursor - LANE_GAP;
   const lanes: LaneBand[] = drafts.map((draft) => ({
     group: draft.group,
     x: draft.x,
@@ -341,7 +342,7 @@ function pointsFor(
   slots: SlotBook,
   preferred: number,
 ): RoutePoint[] {
-  if (kind === "self") return selfLoop(source, sourceLane);
+  if (kind === "self") return selfLoop(source);
   if (kind === "pair") return pairPoints(source, target);
   if (kind === "forward") return [bottomCenter(source), topCenter(target)];
   if (kind === "back" || kind === "skip") return gutterRoute(source, target, sourceLane, gutterUse, slots);
@@ -357,10 +358,10 @@ function lanesAdjacent(source: LaneBand, target: LaneBand, lanes: LaneBand[]): b
   return Math.abs(sourceIndex - targetIndex) === 1;
 }
 
-function selfLoop(node: PlacedNode, lane: LaneBand): RoutePoint[] {
+function selfLoop(node: PlacedNode): RoutePoint[] {
   const right = node.role === "side";
-  const gutter = right ? lane.x + lane.width - 8 : lane.x + 8;
   const edgeX = right ? node.x + node.width : node.x;
+  const gutter = right ? edgeX + 16 : edgeX - 16;
   const upper = node.y + Math.round(CARD_H / 3);
   const lower = node.y + Math.round((CARD_H * 2) / 3);
   return [
@@ -397,7 +398,7 @@ function gutterRoute(
 ): RoutePoint[] {
   const used = gutterUse.get(lane.group) ?? 0;
   gutterUse.set(lane.group, used + 1);
-  const gutter = Math.min(lane.x + 8 + used * 4, lane.cardsLeft - 6);
+  const gutter = lane.cardsLeft - 8 - used * 4;
   const sourceY = portY(source, "left", 0, slots);
   const targetY = portY(target, "left", 0, slots);
   return [
@@ -463,7 +464,7 @@ function outsideChannel(
   const forward = targetLane.x >= sourceLane.x;
   const used = gutterUse.get(sourceLane.group) ?? 0;
   gutterUse.set(sourceLane.group, used + 1);
-  const gutter = Math.min(sourceLane.x + 8 + used * 4, sourceLane.cardsLeft - 6);
+  const gutter = sourceLane.cardsLeft - 8 - used * 4;
   const trunk = forward ? targetLane.x - LANE_GAP / 2 : targetLane.x + targetLane.width + LANE_GAP / 2;
   const x = shiftedGap(trunk, 1, slots);
   const channelY = busY(height, slots);

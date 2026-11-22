@@ -58,6 +58,15 @@ def test_build_registry_matches_graph():
     assert all(len(spec.description) <= 100 for spec in BUILD_NODES)
 
 
+def test_record_decisions_sits_in_the_silver_group():
+    record = next(spec for spec in BUILD_NODES if spec.id == "record_decisions")
+    assert record.group == "silver"
+    design = [spec.id for spec in BUILD_NODES if spec.group == "design"]
+    silver = [spec.id for spec in BUILD_NODES if spec.group == "silver"]
+    assert design == ["profile", "compare", "propose", "validate", "write_report", "design_gate"]
+    assert silver[0] == "record_decisions"
+
+
 def test_build_conditional_edges_labelled():
     drawn = topology("build")
     labels = {(edge["source"], edge["target"]): edge["label"] for edge in drawn["edges"]}

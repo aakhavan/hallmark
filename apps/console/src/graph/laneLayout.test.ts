@@ -5,7 +5,7 @@ import { getViewportForBounds } from "@xyflow/react";
 import { describe, expect, it } from "vitest";
 import type { Topology } from "../api/types";
 import { compareEdgePaint, pairKey, edgeVisuals, type EdgeVisual } from "./edges";
-import { FIT_PADDING, followViewport } from "./followViewport";
+import { CANVAS_FLOOR, FIT_PADDING, MAX_ZOOM, MIN_ZOOM, canvasPanelHeight, canvasStageHeight, canvasStageWidth, followViewport } from "./followViewport";
 import { CARD_H, CARD_W, SIDE_GAP, V_GAP, laneLayout, type PlacedNode, type RoutePoint } from "./laneLayout";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -224,10 +224,61 @@ describe("lane layout", () => {
     const zoomedIn = { x: -200, y: -80, zoom: 1.4 };
     const next = followViewport(zoomedIn, node, graph, frame);
     expect(next.zoom).toBeLessThan(zoomedIn.zoom);
-    const fitted = getViewportForBounds(graph, frame.width, frame.height, 0.05, 1.6, FIT_PADDING);
+    const fitted = getViewportForBounds(graph, frame.width, frame.height, MIN_ZOOM, MAX_ZOOM, FIT_PADDING);
     expect(next.zoom).toBeCloseTo(fitted.zoom);
+    expect(next.zoom).toBeGreaterThanOrEqual(MIN_ZOOM);
     const held = followViewport(fitted, node, graph, frame);
     expect(held.zoom).toBeLessThanOrEqual(fitted.zoom);
     expect(held.zoom).toBeCloseTo(fitted.zoom);
+  });
+
+  it("record decisions sits in the silver lane", () => {
+    const laid = laneLayout(build);
+    const record = laid.nodes.find((node) => node.id === "record_decisions");
+    const silver = laid.lanes.find((lane) => lane.group === "silver");
+    const design = laid.nodes.filter((node) => node.group === "design");
+    expect(record?.group).toBe("silver");
+    expect(silver).toBeTruthy();
+    expect(record!.x).toBeGreaterThanOrEqual(silver!.x);
+    expect(record!.x + record!.width).toBeLessThanOrEqual(silver!.x + silver!.width);
+    expect(design).toHaveLength(6);
+    expect(design.some((node) => node.id === "record_decisions")).toBe(false);
+    expect(design[0]?.id).toBe("profile");
+    const silverNodes = laid.nodes.filter((node) => node.group === "silver").sort((left, right) => left.y - right.y || left.x - right.x);
+    expect(silverNodes[0]?.id).toBe("record_decisions");
+  });
+
+  it("canvas height follows the graph", () => {
+    expect(canvasPanelHeight(100, 40)).toBe(CANVAS_FLOOR);
+    expect(canvasPanelHeight(800, 40)).toBe(Math.ceil(800 * (1 + FIT_PADDING)) + 40);
+    const toolbar = 55;
+    for (const topology of [build, ask]) {
+      const laid = laneLayout(topology);
+      const height = canvasPanelHeight(laid.bounds.height, toolbar);
+      expect(height).toBeGreaterThanOrEqual(CANVAS_FLOOR);
+      expect(canvasStageHeight(laid.bounds.height, toolbar)).toBeGreaterThanOrEqual(Math.ceil(laid.bounds.height * (1 + FIT_PADDING)));
+    }
+  });
+
+  it("fit view never goes below 0.85", () => {
+    expect(MIN_ZOOM).toBe(0.85);
+    const cramped = followViewport(
+      { x: 0, y: 0, zoom: 1.2 },
+      { x: 10, y: 10, width: CARD_W, height: CARD_H },
+      { x: 0, y: 0, width: 5000, height: 5000 },
+      { width: 320, height: 240 },
+    );
+    expect(cramped.zoom).toBeGreaterThanOrEqual(MIN_ZOOM);
+    expect(cramped.zoom).toBeLessThan(1.2);
+
+    const width = canvasStageWidth(1440);
+    for (const [name, topology] of [["build", build], ["ask", ask]] as const) {
+      const laid = laneLayout(topology);
+      const stage = canvasStageHeight(laid.bounds.height, 55);
+      const fitted = getViewportForBounds(laid.bounds, width, stage, MIN_ZOOM, MAX_ZOOM, FIT_PADDING);
+      const open = getViewportForBounds(laid.bounds, width, stage, 0.01, MAX_ZOOM, FIT_PADDING);
+      expect(fitted.zoom, name).toBeGreaterThanOrEqual(MIN_ZOOM);
+      expect(open.zoom, name).toBeGreaterThanOrEqual(MIN_ZOOM);
+    }
   });
 });

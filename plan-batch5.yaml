@@ -51,6 +51,6 @@ steps:
     tier: design
     prompt: plan/prompts/W5.md
     accept: plan/accept/accept_w5.py
-    allowed_paths: [apps/console/, docs/showcase/, docs/console.md, README.md, tests/fixtures/console/]
+    allowed_paths: [apps/console/, docs/showcase/, docs/console.md, README.md, tests/fixtures/console/, src/governor/core/runtrace/registry.py, docs/capstone/batch5.md, tests/core/, tests/build/, tests/ask/, tests/api/]
     human_gate: true
     review_focus: "screenshots look like the mockups in docs/design/batch5/ (lanes, fit view, readable cards, lineage edges, guard path); the layout checks in the script are real DOM measurements; docs short and accurate; whole suite and console build green"

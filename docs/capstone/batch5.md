@@ -230,3 +230,23 @@ Extend `apps/console/scripts/screenshots.mjs`: the same four PNGs plus `console-
 - one sentence in the README says the console follows the approved mockups in `docs/design/batch5/`.
 
 **Human gate:** Amir compares the screenshots with the mockups.
+
+## 46. Correction after the W5 review (22 Nov 2026)
+
+Fable stopped W5 because sections 41 and 45 contradicted each other. "Fit the whole graph" at 1440 × 900, with seven cards in the Design lane, renders card labels at about 8 px. The 12 px check passed anyway, because it read the CSS font size and ignored the canvas zoom. This section wins over sections 41 and 45 where they differ.
+
+1. **Lanes follow the mockup.** `record_decisions` belongs to the **silver** group (registry), as in `mockup-main.png`. The Design lane then holds six cards.
+2. **The canvas grows with the graph instead of shrinking it:**
+   - The graph panel's height is the laid-out graph height at zoom 1.0 plus padding, with a floor of 560 px. The page scrolls; the right panel scrolls on its own.
+   - `fitView` uses `minZoom: 0.85`. "Fit graph" and "Follow live" never go below 0.85.
+   - At 1440 px width the whole build graph and the whole ask graph are in view at zoom ≥ 0.85.
+3. **Readable means rendered size.** The screenshot check computes each node label's rendered font size as CSS font size × the React Flow viewport zoom. It fails under 12 px for labels and under 10.5 px for status lines.
+4. **Screenshots are full-page captures at 1440 px width.**
+   - `console-build-live.png` and `console-ask-run.png` show the whole canvas.
+   - The other checks (no overflow, no overlap, every node inside the canvas box, at least 14 nodes, at least 19 lineage edges) stay as they are.
+
+**Tests** (Vitest; titles must contain):
+
+- `record decisions sits in the silver lane`
+- `canvas height follows the graph`
+- `fit view never goes below 0.85`
