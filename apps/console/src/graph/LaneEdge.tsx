@@ -12,7 +12,15 @@ export function LaneEdge({ id, style, markerEnd, data }: EdgeProps<LaneEdgeType>
   if (!path) return null;
   return (
     <>
-      <BaseEdge id={id} path={path} style={style} markerEnd={markerEnd} />
+      <BaseEdge
+        id={id}
+        path={path}
+        style={style}
+        markerEnd={markerEnd}
+        data-edge-role={data?.role}
+        data-edge-visual={data?.state}
+        data-edge-target={data?.target}
+      />
       {caption ? (
         <EdgeLabelRenderer>
           <div

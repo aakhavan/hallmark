@@ -74,13 +74,12 @@ export function laneLayout(topology: Pick<Topology, "nodes" | "edges">): LaneLay
     .filter((node) => shownOnCanvas(node.id))
     .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id));
   const visibleEdges = topology.edges.filter((edge) => shownOnCanvas(edge.source) && shownOnCanvas(edge.target));
-  const groupOf = new Map(nodes.map((node) => [node.id, node.group]));
   const orderOf = new Map(nodes.map((node) => [node.id, node.order]));
   const groups: string[] = [];
   for (const node of nodes) {
     if (!groups.includes(node.group)) groups.push(node.group);
   }
-  const partners = sidePartners(nodes, visibleEdges, groupOf);
+  const partners = sidePartners(topology);
 
   const placed: PlacedNode[] = [];
   const drafts: LaneDraft[] = [];
@@ -152,7 +151,15 @@ export function laneLayout(topology: Pick<Topology, "nodes" | "edges">): LaneLay
   };
 }
 
-function sidePartners(
+/** Later node → the earlier node it sits beside. Lane placement and edge roles share this. */
+export function sidePartners(topology: Pick<Topology, "nodes" | "edges">): Map<string, string> {
+  const nodes = topology.nodes.filter((node) => shownOnCanvas(node.id));
+  const edges = topology.edges.filter((edge) => shownOnCanvas(edge.source) && shownOnCanvas(edge.target));
+  const groupOf = new Map(nodes.map((node) => [node.id, node.group]));
+  return sidePartnerMap(nodes, edges, groupOf);
+}
+
+function sidePartnerMap(
   nodes: readonly TopologyNode[],
   edges: readonly TopologyEdge[],
   groupOf: Map<string, string>,
@@ -181,6 +188,37 @@ function sidePartners(
     }
   }
   return partners;
+}
+
+/**
+ * Registry order, skipping side branches and detours that return while the path continues
+ * (build `repair_silver`; ask `repair` and `clarify`).
+ */
+export function mainPathIds(topology: Pick<Topology, "nodes" | "edges">): string[] {
+  const nodes = topology.nodes
+    .filter((node) => shownOnCanvas(node.id))
+    .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id));
+  const order = new Map(nodes.map((node) => [node.id, node.order]));
+  const off = new Set(sidePartners(topology).keys());
+  const outgoing = new Map<string, string[]>();
+  for (const edge of topology.edges) {
+    if (edge.source === edge.target) continue;
+    if (!order.has(edge.source) || !order.has(edge.target)) continue;
+    const list = outgoing.get(edge.source) ?? [];
+    if (!list.includes(edge.target)) list.push(edge.target);
+    outgoing.set(edge.source, list);
+  }
+  for (const edge of topology.edges) {
+    const sourceOrder = order.get(edge.source);
+    const targetOrder = order.get(edge.target);
+    if (sourceOrder == null || targetOrder == null || sourceOrder <= targetOrder) continue;
+    const continues = (outgoing.get(edge.target) ?? []).some((id) => {
+      const next = order.get(id);
+      return next != null && next > sourceOrder && id !== edge.source;
+    });
+    if (continues) off.add(edge.source);
+  }
+  return nodes.filter((node) => !off.has(node.id)).map((node) => node.id);
 }
 
 interface SlotBook {
@@ -215,6 +253,9 @@ function claimSlot(map: Map<string, Set<number>>, key: string, preferred: number
 
 const SPREAD = 8;
 
+/** A drawn edge stays at most this far below the lowest card. */
+export const EDGE_BELOW_CARD = 24;
+
 function slotOffset(slot: number): number {
   if (slot === 0) return 0;
   return SPREAD * Math.ceil(slot / 2) * (slot % 2 === 1 ? 1 : -1);
@@ -234,8 +275,12 @@ function shiftedGap(trunk: number, preferred: number, slots: SlotBook): number {
 }
 
 function busY(height: number, slots: SlotBook): number {
+  const cardBottom = height - PAD_BOTTOM;
   const slot = claimSlot(slots.buses, "bottom", 0);
-  return height - 12 - slot * SPREAD;
+  const step = 4;
+  const room = Math.floor(EDGE_BELOW_CARD / step);
+  const used = Math.min(slot, room);
+  return cardBottom + EDGE_BELOW_CARD - used * step;
 }
 
 function isSpine(source: PlacedNode, target: PlacedNode, placed: PlacedNode[], lanes: LaneBand[]): boolean {

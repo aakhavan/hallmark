@@ -44,7 +44,7 @@ export function ResultPanel({
         ))}
       </div>
       <div className="result-body" role="tabpanel">
-        {active === "summary" ? <SummaryView view={view} artifacts={artifacts} /> : null}
+        {active === "summary" ? <SummaryView view={view} artifacts={artifacts} events={events} /> : null}
         {active === "lineage" ? <LineageView artifacts={artifacts} /> : null}
         {active === "funnel" ? <FunnelView artifacts={artifacts} /> : null}
         {active === "kpi" ? <KpiEvidenceView artifacts={artifacts} /> : null}

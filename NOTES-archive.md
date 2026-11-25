@@ -1945,3 +1945,41 @@ Review: Record script copies a run under a new name, re-checks every event again
 
 For Amir: Pass. One cosmetic nit in plan/accept/accept_w4.py: the detail strings for 'record script' and 'docs' are failure messages, so the acceptance JSON shows 'missing' and 'section missing' even when the checks pass. Consider a one-word hardening in the record script: serialise artifacts with ensure_ascii=False so accented deny values are matched inside the artifacts file too.
 
+## W5 result
+*Screenshots with layout checks, docs (showcase), 22 Nov 2026 20:16.*
+
+Implementer `cursor-grok`; reviewers `claude-tc-fable`: pass; 2 fix loop(s); branch `factory/W5`.
+
+| check | ok | detail |
+|---|---|---|
+| compose console service | yes | missing console service on 8080 |
+| compose keeps console closed by default | yes | open mode set by default |
+| console Dockerfile | yes | missing |
+| nginx config | yes | missing |
+| docs/console.md | yes | missing or incomplete |
+| README run console section | yes | missing |
+| screenshot script | yes | missing |
+| required console tests present | yes | 3 found |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m52 passed[39m[22m[90m (52)[39m | [2m   Start at [22m 20:03:35 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+| API up in open mode | yes | port 56254 |
+| build against the test API | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+| vite preview up | yes | http://127.0.0.1:56255 |
+| playwright chromium | yes |  |
+| screenshots | yes | > governor-console@0.0.0 screenshots | > node scripts/screenshots.mjs --url http://127.0.0.1:56255 --out C:\Users\amir0\ |
+| screenshot console-runs.png | yes | 56083 bytes |
+| screenshot console-build-live.png | yes | 205415 bytes |
+| screenshot console-build-lineage.png | yes | 196690 bytes |
+| screenshot console-ask-guard.png | yes | 174925 bytes |
+| screenshot console-ask-run.png | yes | 171949 bytes |
+| pytest tests | yes | 802 passed, 33 skipped in 196.32s (0:03:16) |
+| pytest tests/build | yes | 208 passed, 12 skipped in 80.61s (0:01:20) |
+
+Review: Screenshots match the batch-5 mockups: six Design cards, Record first in Silver, live frame on Build silver attempt 2 with the Now card filled, lineage with all edges and dashed gaps, guard path complete. Layout checks are real DOM measurements (bounding rects, computed font size times viewport zoom, scrollWidth, console listeners). Docs short and accurate. Suite 802 passed, console lint/typecheck/52 tests/build green. Cosmetic gaps for Amir: vertical blank band around the live graph, lineage/guard shots taken mid-replay, no selected KPI in lineage.
+
+For Amir: Pass. For the gate: the live shot has dotted space above and below the graph because the canvas stretches to the Steps panel height; the lineage and guard shots were taken mid-replay (header says Running, guard shot has Record still working); the lineage shot has no KPI selected, unlike the mockup. STATUS.md still shows W5 as stopped; the factory will rewrite it.
+

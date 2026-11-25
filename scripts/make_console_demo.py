@@ -150,13 +150,38 @@ def _events(path: Path) -> int:
     return sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
 
 
+_FAKE_METRIC_KEYS = ("tokens_in", "tokens_out", "cost_usd")
+
+
+def _drop_fake_metrics(text: str) -> str:
+    """Generated logs use a fake model, so token and cost figures are not real.
+
+    ``llm_calls`` stays. Recorded logs never pass through here.
+    """
+    kept: list[str] = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        metrics = row.get("metrics")
+        if isinstance(metrics, dict):
+            for key in _FAKE_METRIC_KEYS:
+                metrics.pop(key, None)
+            if metrics:
+                row["metrics"] = metrics
+            else:
+                row.pop("metrics", None)
+        kept.append(json.dumps(row, ensure_ascii=False, separators=(", ", ": ")))
+    return ("\n".join(kept) + "\n") if kept else ""
+
+
 def _copy_log(state: Path, graph: str, run_id: str, dest: Path) -> None:
     source = state / "runs" / graph / f"{run_id}.jsonl"
     target = dest / graph / f"{run_id}.jsonl"
     target.parent.mkdir(parents=True, exist_ok=True)
     # The trace log is opened in text mode, so Windows writes CRLF. The shipped
     # files stay LF so two machines produce the same bytes.
-    text = source.read_text(encoding="utf-8")
+    text = _drop_fake_metrics(source.read_text(encoding="utf-8"))
     target.write_bytes(text.encode("utf-8"))
     print(f"demo {run_id} events {_events(target)}")
 

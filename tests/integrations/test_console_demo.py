@@ -49,6 +49,34 @@ def _owns(generated: Path, shipped: Path) -> None:
     assert _generated_entries(shipped / "index.json") == _generated_entries(generated / "index.json")
 
 
+def test_generated_demos_carry_no_token_or_cost_metrics():
+    banned = {"tokens_in", "tokens_out", "cost_usd"}
+    index = json.loads((DEMO / "index.json").read_text(encoding="utf-8"))
+    saw_calls = False
+    generated = 0
+    for name, entry in index.items():
+        if not isinstance(entry, dict) or entry.get("source_kind") != "generated":
+            continue
+        generated += 1
+        for line in (DEMO / entry["graph"] / f"{name}.jsonl").read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            metrics = json.loads(line).get("metrics") or {}
+            assert banned.isdisjoint(metrics)
+            if "llm_calls" in metrics:
+                saw_calls = True
+    assert generated >= 4
+    assert saw_calls
+
+
+def test_demo_generation_is_deterministic(tmp_path):
+    script = _script()
+    first, second = tmp_path / "a", tmp_path / "b"
+    script.generate(first)
+    script.generate(second)
+    assert _files(first) == _files(second)
+
+
 def test_demo_runs_deterministic(tmp_path):
     script = _script()
     first, second = tmp_path / "a", tmp_path / "b"

@@ -3,7 +3,7 @@
 Rules: under 150 lines. Current state, open questions, last two steps' result + additions. Older sections go to `NOTES-archive.md` (the factory rotates).
 
 ## Current state
-X1 done: cards are 184x80 with a two-line status clamped by line-clamp, mono 11.5/15, and the full text in the tooltip. Icons are per role through nodeIcon(graph, nodeId, kind) in icons.tsx with eight original line glyphs coloured by card state. Long demo summaries were shortened in the ask/build graph summary builders and the shipped demo logs regenerated to match. Console lint, typecheck, 57 Vitest tests and the build pass. Real-DOM screenshot checks for these rules come in a later step (X3).
+X2 done: the graph panel height comes from graph height x fitted zoom (floor 420) and is top-aligned; the side panel copies that height via onPanelHeight. Edge roles (main/loop/branch) come from edgeRole in edges.ts, which shares sidePartners/mainPathIds with laneLayout. Run pages hide untaken branch edges behind an 'All paths' toggle; Graph pages draw all edges. The run heading comes from runHeading (target, or local date/time of the first event). Generated demos no longer carry tokens_in/tokens_out/cost_usd (llm_calls kept); the header shows dashes and the Summary Cost tile says 'not measured in generated demos'. Recorded demos are unchanged. Next: X3 screenshots, layout checks and the human gate.
 
 ## Open questions
 - G2b gate review (claude.ai, 22 Oct): golden set fine; but `fixture/build_green.py` stamps as_of from the wall clock (Sprint 4 behaviour), so a rebuild on another day shifts days_outstanding/overdue answers and breaks the golden as_of check. Spec change for G3 (item 0 + locked check): pin as_of in `fixture/AS_OF` = 2026-10-22T14:11:26+00:00. Needs `factory relock` before `approve G2b`.
@@ -20,44 +20,6 @@ X1 done: cards are 184x80 with a two-line status clamped by line-clamp, mono 11.
 - G3: dbt `source freshness` measures `_loaded_at` against the wall clock (DuckDB now()), and `_loaded_at` is now the pinned as_of, so green sources report warn after 12 h and error after 24 h. build_green.py accepts that (status pass/warn/error, 2 results) instead of failing. Side effect: green sources.json / meta.freshness are not "pass", so `lineage.failing_nodes` on the green build would flag the two sources. Clean fix (outside G3 paths): a project macro overriding `collect_freshness` to use `var('as_of')` as snapshotted_at, or `loaded_at_query` in _sources.yml. Amir decides.
 - G3: the prompt gave AS_OF as `2026-10-22T14:11:26+00:00`, but the locked check compares against `str()` of the YAML datetime, so fixture/AS_OF and as_of.txt use `2026-10-22 14:11:26+00:00` (same instant; fromisoformat reads both).
 - G3: `--llm` defaults to `fake` so nothing spends money by accident; G10 must pass `--llm openrouter`. The report records `llm`.
-
-## W5 result
-*Screenshots with layout checks, docs (showcase), 22 Nov 2026 20:16.*
-
-Implementer `cursor-grok`; reviewers `claude-tc-fable`: pass; 2 fix loop(s); branch `factory/W5`.
-
-| check | ok | detail |
-|---|---|---|
-| compose console service | yes | missing console service on 8080 |
-| compose keeps console closed by default | yes | open mode set by default |
-| console Dockerfile | yes | missing |
-| nginx config | yes | missing |
-| docs/console.md | yes | missing or incomplete |
-| README run console section | yes | missing |
-| screenshot script | yes | missing |
-| required console tests present | yes | 3 found |
-| node 20+ on PATH | yes | v24.22.0 |
-| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
-| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
-| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
-| npm test | yes | [2m      Tests [22m [1m[32m52 passed[39m[22m[90m (52)[39m | [2m   Start at [22m 20:03:35 | [2m   Duration [2 |
-| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-| API up in open mode | yes | port 56254 |
-| build against the test API | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-| vite preview up | yes | http://127.0.0.1:56255 |
-| playwright chromium | yes |  |
-| screenshots | yes | > governor-console@0.0.0 screenshots | > node scripts/screenshots.mjs --url http://127.0.0.1:56255 --out C:\Users\amir0\ |
-| screenshot console-runs.png | yes | 56083 bytes |
-| screenshot console-build-live.png | yes | 205415 bytes |
-| screenshot console-build-lineage.png | yes | 196690 bytes |
-| screenshot console-ask-guard.png | yes | 174925 bytes |
-| screenshot console-ask-run.png | yes | 171949 bytes |
-| pytest tests | yes | 802 passed, 33 skipped in 196.32s (0:03:16) |
-| pytest tests/build | yes | 208 passed, 12 skipped in 80.61s (0:01:20) |
-
-Review: Screenshots match the batch-5 mockups: six Design cards, Record first in Silver, live frame on Build silver attempt 2 with the Now card filled, lineage with all edges and dashed gaps, guard path complete. Layout checks are real DOM measurements (bounding rects, computed font size times viewport zoom, scrollWidth, console listeners). Docs short and accurate. Suite 802 passed, console lint/typecheck/52 tests/build green. Cosmetic gaps for Amir: vertical blank band around the live graph, lineage/guard shots taken mid-replay, no selected KPI in lineage.
-
-For Amir: Pass. For the gate: the live shot has dotted space above and below the graph because the canvas stretches to the Steps panel height; the lineage and guard shots were taken mid-replay (header says Running, guard shot has Record still working); the lineage shot has no KPI selected, unlike the mockup. STATUS.md still shows W5 as stopped; the factory will rewrite it.
 
 ## X1 result
 *Cards with a two-line status and distinct icons, 25 Nov 2026 14:36.*
@@ -89,5 +51,41 @@ For Amir: The reviewer's offline run of the Python tests (tests/ask/test_ask_run
 ## Additions for the next plan
 Canvas constants live in followViewport.ts (MIN_ZOOM 0.85, CANVAS_FLOOR 560, canvasStageWidth assumes nav 212, page padding 24, side panel 320, gap 12, border 2); keep CSS and those constants in sync. The screenshot script holds the live frame by wrapping EventSource on the live page only (globalThis.__governorHoldLive); the other shots use an unheld page and may land mid-replay. askRunShot's finished-run wait reads the header chip, which already shows the demo's final status before replay events arrive, so it can pass early; a wait on run_finished or on all nodes done would make it deterministic. Lineage shot takes no KPI selection; the mockup shows one selected. Follow-ups still open from W4: record_console_demo._json_bytes uses ensure_ascii=True so non-ASCII deny values can slip past _denied; make_console_demo._assert_clean scans recorded logs too.
 
-## Additions for X2
-CARD_H=80 is the new constant; laneLayout tests read CARD_H rather than a literal. GovernorData now has nodeId and graph, used by NodeIcon. Summary builders changed: build profile says 'cols'; build validate returns a single code if it is at most 18 chars, else 'N finding(s)'; repair_silver returns '<model> · repair N'; ask guard returns 'blocked: N rules' or 'blocked: <code>' for one code of at most 8 chars; ask validate returns the bare code if it is at most 18 chars. The demo jsonl files match. X3's screenshots.mjs should add the real-DOM checks: the status is at most 2 lines at 15 px line height, and there are at least 7/5 distinct icon markups on the live build and ask runs.
+## X2 result
+*Tight canvas, quiet branch edges, heading, honest demo metrics, 25 Nov 2026 15:23.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/X2`.
+
+| check | ok | detail |
+|---|---|---|
+| capstone ground truth unchanged | yes | capstone ground truth unchanged |
+| canvas floor is 420 | yes | CANVAS_FLOOR = 420 |
+| edgeRole in edges.ts | yes | ok |
+| console source has runHeading | yes | ok |
+| console source has data-edge-role | yes | ok |
+| console source has data-edge-visual | yes | ok |
+| console source has data-edge-target | yes | ok |
+| console source has aria-pressed | yes | ok |
+| copy: All paths | yes | ok |
+| copy: not measured in generated demos | yes | ok |
+| required console tests present | yes | 7 found |
+| generated demos present | yes | 4 generated |
+| generated demos carry no token or cost metrics | yes | ok |
+| committed generated demos match a fresh generation | yes | 6 files |
+| pytest tests/integrations | yes | 63 passed in 26.80s |
+| required tests present | yes | 2 found |
+| pytest tests | yes | 804 passed, 33 skipped in 243.73s (0:04:03) |
+| pytest tests/build | yes | 208 passed, 12 skipped in 96.57s (0:01:36) |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m65 passed[39m[22m[90m (65)[39m | [2m   Start at [22m 15:22:01 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+
+Review: X2 matches section 49. Panel height = ceil(graph x fitted zoom) + 24 + 24 + toolbar, floor 420; top-aligned, horizontally centred fit; panel align-self:start and the side panel is pinned to the same height with internal scroll. edgeRole shares sidePartners with laneLayout; drawEdge hides untaken branches on run pages; the All paths aria-pressed toggle and Graph pages draw everything; data-edge-* attributes are rendered. runHeading falls back to a local timestamp. The generator drops tokens/cost and keeps llm_calls; only generated logs changed and regeneration is deterministic.
+
+For Amir: Small items, none blocking: test_demo_generation_is_deterministic nearly duplicates the existing test_demo_runs_deterministic. runHeading shows a dash if the first event's ts cannot be parsed (an edge case beyond the spec). The zoom-button overlap rule (item 5.4) can only be confirmed by the X3 real-DOM check.
+
+## Additions for X3
+X3: check in screenshots.mjs that (a) .canvas-frame and aside.panel have equal inline heights and the frame height is at least 420 and follows the graph; (b) on run pages no [data-edge-role=branch] edge has data-edge-visual=dim unless All paths is pressed; (c) every edge path stays at most 24 px below the lowest card (EDGE_BELOW_CARD); (d) the zoom controls (horizontal, 22px buttons, bottom:1px in the 24px CANVAS_PAD) do not overlap any card at zoom 0.85 and width 1440; (e) the ask heading reads 'Ask · d Mon, HH:MM'. jsdom measures frame width 0, so the zoom falls back to 1 there; only the real-DOM screenshot pass exercises the 0.85 path.

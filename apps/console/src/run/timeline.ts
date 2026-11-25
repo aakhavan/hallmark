@@ -1,4 +1,31 @@
+import { copy, graphText } from "../copy";
 import type { RunEvent } from "./types";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+/** "<Graph> · <target>", or "<Graph> · <d Mon, HH:MM>" from the first event. A dash only with no event at all. */
+export function runHeading(
+  graph: string | null | undefined,
+  targetName: string | null | undefined,
+  startedTs: string | null | undefined,
+): string {
+  if (graph !== "build" && graph !== "ask") return copy.emdash;
+  const label = graphText(graph);
+  if (targetName) return `${label} · ${targetName}`;
+  if (startedTs) {
+    const when = formatRunWhen(startedTs);
+    if (when) return `${label} · ${when}`;
+  }
+  return copy.emdash;
+}
+
+function formatRunWhen(ts: string): string | null {
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime())) return null;
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${date.getDate()} ${MONTHS[date.getMonth()]}, ${hours}:${minutes}`;
+}
 
 export interface StepRow {
   key: string;

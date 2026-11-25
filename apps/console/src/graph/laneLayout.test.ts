@@ -4,9 +4,9 @@ import { fileURLToPath } from "node:url";
 import { getViewportForBounds } from "@xyflow/react";
 import { describe, expect, it } from "vitest";
 import type { Topology } from "../api/types";
-import { compareEdgePaint, pairKey, edgeVisuals, type EdgeVisual } from "./edges";
-import { CANVAS_FLOOR, FIT_PADDING, MAX_ZOOM, MIN_ZOOM, canvasPanelHeight, canvasStageHeight, canvasStageWidth, followViewport } from "./followViewport";
-import { CARD_H, CARD_W, LANE_GAP, SIDE_GAP, V_GAP, laneLayout, type PlacedNode, type RoutePoint } from "./laneLayout";
+import { compareEdgePaint, edgeRole, pairKey, edgeVisuals, type EdgeVisual } from "./edges";
+import { CANVAS_FLOOR, CANVAS_PAD, FIT_PADDING, MAX_ZOOM, MIN_ZOOM, canvasPanelHeight, canvasStageHeight, canvasStageWidth, fittedViewport, fittedZoom, followViewport } from "./followViewport";
+import { CARD_H, CARD_W, EDGE_BELOW_CARD, LANE_GAP, SIDE_GAP, V_GAP, laneLayout, mainPathIds, sidePartners, type PlacedNode, type RoutePoint } from "./laneLayout";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const build = JSON.parse(readFileSync(resolve(root, "tests/fixtures/console/topology_build.json"), "utf8")) as Topology;
@@ -262,15 +262,25 @@ describe("lane layout", () => {
     expect(silverNodes[0]?.id).toBe("record_decisions");
   });
 
-  it("canvas height follows the graph", () => {
-    expect(canvasPanelHeight(100, 40)).toBe(CANVAS_FLOOR);
-    expect(canvasPanelHeight(800, 40)).toBe(Math.ceil(800 * (1 + FIT_PADDING)) + 40);
+  it("canvas height follows the graph and the zoom", () => {
+    expect(CANVAS_FLOOR).toBe(420);
+    expect(canvasPanelHeight(100, 1, 40)).toBe(CANVAS_FLOOR);
+    expect(canvasPanelHeight(800, 1, 40)).toBe(Math.ceil(800) + CANVAS_PAD * 2 + 40);
+    expect(canvasPanelHeight(800, 0.85, 40)).toBe(Math.ceil(800 * 0.85) + CANVAS_PAD * 2 + 40);
     const toolbar = 55;
     for (const topology of [build, ask]) {
       const laid = laneLayout(topology);
-      const height = canvasPanelHeight(laid.bounds.height, toolbar);
-      expect(height).toBeGreaterThanOrEqual(CANVAS_FLOOR);
-      expect(canvasStageHeight(laid.bounds.height, toolbar)).toBeGreaterThanOrEqual(Math.ceil(laid.bounds.height * (1 + FIT_PADDING)));
+      const width = canvasStageWidth(1440);
+      const zoom = fittedZoom(laid.bounds.width, width);
+      expect(zoom).toBeGreaterThanOrEqual(MIN_ZOOM);
+      expect(zoom).toBeLessThanOrEqual(1);
+      const height = canvasPanelHeight(laid.bounds.height, zoom, toolbar);
+      expect(height).toBe(Math.max(CANVAS_FLOOR, Math.ceil(laid.bounds.height * zoom) + CANVAS_PAD * 2 + toolbar));
+      expect(canvasStageHeight(laid.bounds.height, zoom, toolbar)).toBe(height - toolbar);
+      const fitted = fittedViewport(laid.bounds, { width, height: height - toolbar });
+      expect(fitted.y).toBeCloseTo(CANVAS_PAD - laid.bounds.y * fitted.zoom);
+      const centred = (width - laid.bounds.width * fitted.zoom) / 2 - laid.bounds.x * fitted.zoom;
+      expect(fitted.x).toBeCloseTo(centred);
     }
   });
 
@@ -288,11 +298,70 @@ describe("lane layout", () => {
     const width = canvasStageWidth(1440);
     for (const [name, topology] of [["build", build], ["ask", ask]] as const) {
       const laid = laneLayout(topology);
-      const stage = canvasStageHeight(laid.bounds.height, 55);
-      const fitted = getViewportForBounds(laid.bounds, width, stage, MIN_ZOOM, MAX_ZOOM, FIT_PADDING);
-      const open = getViewportForBounds(laid.bounds, width, stage, 0.01, MAX_ZOOM, FIT_PADDING);
+      const zoom = fittedZoom(laid.bounds.width, width);
+      const stage = canvasStageHeight(laid.bounds.height, zoom, 55);
+      const fitted = fittedViewport(laid.bounds, { width, height: stage });
       expect(fitted.zoom, name).toBeGreaterThanOrEqual(MIN_ZOOM);
-      expect(open.zoom, name).toBeGreaterThanOrEqual(MIN_ZOOM);
+      expect(fitted.y, name).toBeCloseTo(CANVAS_PAD);
     }
+  });
+
+  it("edge roles split main loop and branch", () => {
+    expect(mainPathIds(build)).toEqual([
+      "profile",
+      "compare",
+      "propose",
+      "validate",
+      "write_report",
+      "design_gate",
+      "record_decisions",
+      "write_silver",
+      "dbt_build_silver",
+      "silver_done",
+      "write_gold",
+      "dbt_build_gold",
+      "summarise",
+    ]);
+    expect(mainPathIds(ask)).toEqual([
+      "guard",
+      "retrieve_context",
+      "plan",
+      "draft_sql",
+      "validate",
+      "dry_run",
+      "execute",
+      "answer",
+      "record_trace",
+    ]);
+    for (const topology of [build, ask]) {
+      const laid = laneLayout(topology);
+      const partners = sidePartners(topology);
+      for (const node of laid.nodes) {
+        expect(partners.has(node.id), node.id).toBe(node.role === "side");
+      }
+      const lowest = laid.nodes.reduce((max, node) => Math.max(max, node.y + node.height), 0);
+      const seen = new Set<string>();
+      for (const edge of topology.edges) {
+        const role = edgeRole(topology, edge);
+        expect(["main", "loop", "branch"]).toContain(role);
+        seen.add(role);
+      }
+      expect(seen).toEqual(new Set(["main", "loop", "branch"]));
+      for (const edge of laid.edges) {
+        for (const point of edge.points) {
+          expect(point.y, `${edge.source}->${edge.target}`).toBeLessThanOrEqual(lowest + EDGE_BELOW_CARD);
+        }
+      }
+    }
+    expect(edgeRole(build, { source: "profile", target: "compare" })).toBe("main");
+    expect(edgeRole(build, { source: "dbt_build_silver", target: "repair_silver" })).toBe("loop");
+    expect(edgeRole(build, { source: "repair_silver", target: "dbt_build_silver" })).toBe("loop");
+    expect(edgeRole(build, { source: "validate", target: "propose" })).toBe("branch");
+    expect(edgeRole(build, { source: "write_silver", target: "silver_done" })).toBe("branch");
+    expect(edgeRole(ask, { source: "plan", target: "draft_sql" })).toBe("main");
+    expect(edgeRole(ask, { source: "validate", target: "repair" })).toBe("loop");
+    expect(edgeRole(ask, { source: "plan", target: "clarify" })).toBe("branch");
+    expect(edgeRole(ask, { source: "guard", target: "record_trace" })).toBe("branch");
+    expect(edgeRole(ask, { source: "clarify", target: "plan" })).toBe("branch");
   });
 });

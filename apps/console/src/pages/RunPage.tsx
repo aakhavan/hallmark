@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getArtifacts, getTopology, listRuns } from "../api/client";
 import type { Artifacts, RunSummary, Topology, TopologyNode } from "../api/types";
 import { useRunEvents } from "../api/useRunEvents";
-import { attemptBadge, copy, graphText, nowSentence, runLabel, statusText } from "../copy";
+import { attemptBadge, copy, nowSentence, runLabel, statusText } from "../copy";
 import { stateLabel } from "../graph/nodeState";
 import { RunCanvas } from "../graph/RunCanvas";
 import { fold } from "../run/fold";
 import { formatClock, formatCost, formatCount, formatDuration, formatElapsed, formatTokens, statusTone } from "../run/format";
-import { latestAttempt, metricFlags, stepRows, targetName } from "../run/timeline";
+import { latestAttempt, metricFlags, runHeading, stepRows, targetName } from "../run/timeline";
 import type { RunEvent, RunView } from "../run/types";
 import { GuardPathView } from "../views/GuardPathView";
 import { ResultPanel } from "../views/ResultPanel";
@@ -58,6 +58,10 @@ export function RunPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<SideTab>("steps");
   const [artifacts, setArtifacts] = useState<Artifacts | null>(null);
+  const [panelHeight, setPanelHeight] = useState<number | null>(null);
+  const onPanelHeight = useCallback((height: number | null) => {
+    setPanelHeight((current) => (current === height ? current : height));
+  }, []);
   const stepsRef = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
 
@@ -130,7 +134,8 @@ export function RunPage() {
   const chipStatus = shown ? runLabel(labelState, labelStatus) : meta ? statusText(meta.status) : copy.emdash;
   const tone = statusTone(shown ? (labelState === "failed" ? "failed" : labelStatus ?? labelState) : meta?.status);
   const target = targetName(stream.events);
-  const heading = graph === "build" || graph === "ask" ? `${graphText(graph)} · ${target ?? copy.emdash}` : copy.emdash;
+  const startedTs = stream.events[0]?.ts ?? null;
+  const heading = runHeading(graph, target, startedTs);
   const crumb = graph === "ask" ? copy.breadcrumbAsk : graph === "build" ? copy.breadcrumbBuild : copy.emdash;
   const sideTabs: SideTab[] = graph === "ask" ? ["guard", "steps", "node"] : ["steps", "node"];
   const sideTab = sideTabs.includes(tab) ? tab : sideTabs[0];
@@ -198,12 +203,13 @@ export function RunPage() {
                   onSelect={select}
                   replay={replay === true}
                   speed={speed}
+                  onPanelHeight={onPanelHeight}
                 />
               ) : (
                 <p className="empty canvas-loading">{copy.loading}</p>
               )}
             </div>
-            <aside className="panel" aria-label={copy.runDetails}>
+            <aside className="panel" aria-label={copy.runDetails} style={panelHeight ? { height: panelHeight } : undefined}>
               <div className="tabs" role="tablist" aria-label={copy.runDetails}>
                 {sideTabs.map((item) => (
                   <button key={item} type="button" role="tab" aria-selected={sideTab === item} onClick={() => setTab(item)}>

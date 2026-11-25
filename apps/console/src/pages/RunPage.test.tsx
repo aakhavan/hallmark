@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunSummary, Topology } from "../api/types";
 import { copy } from "../copy";
+import { runHeading } from "../run/timeline";
 import type { RunEvent } from "../run/types";
+import { canvasPanelHeight, fittedZoom } from "../graph/followViewport";
+import { laneLayout } from "../graph/laneLayout";
 import { RunPage } from "./RunPage";
 
 vi.mock("../api/client", () => ({
@@ -119,7 +122,10 @@ describe("RunPage renders demo run", () => {
 
   it("shows the demo run from the fixtures", async () => {
     renderRun(demo.run_id);
-    expect(await screen.findByRole("heading", { name: "Build · —" })).toBeInTheDocument();
+    expect(await screen.findByText("2 tables · 3 columns · 1 PII")).toBeInTheDocument();
+    const heading = runHeading("build", null, demo.events[0]?.ts);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(heading);
+    expect(heading).not.toMatch(/·\s*—/);
     expect(screen.getByRole("link", { name: copy.navRuns })).toBeInTheDocument();
     expect(await screen.findByText("Up to date")).toBeInTheDocument();
     expect(screen.getAllByText("Profile").length).toBeGreaterThan(0);
@@ -221,5 +227,68 @@ describe("RunPage renders demo run", () => {
     expect(within(panel).getByRole("tab", { name: "Node" })).toBeInTheDocument();
     expect(await within(panel).findByText(/before it touches the warehouse/)).toBeInTheDocument();
     expect(within(panel).getByText(/A refusal sends the SQL back for one repair/)).toBeInTheDocument();
+  });
+
+  it("side panel never makes the canvas taller", async () => {
+    renderRun(demo.run_id);
+    expect(await screen.findByText("Up to date")).toBeInTheDocument();
+    await waitFor(() => {
+      const frame = document.querySelector(".canvas-frame");
+      const panel = document.querySelector("aside.panel");
+      if (!(frame instanceof HTMLElement) || !(panel instanceof HTMLElement)) throw new Error("canvas");
+      expect(frame.style.height).toMatch(/^\d+(\.\d+)?px$/);
+      expect(panel.style.height).toBe(frame.style.height);
+    });
+    const frame = document.querySelector(".canvas-frame");
+    const panel = document.querySelector("aside.panel");
+    if (!(frame instanceof HTMLElement) || !(panel instanceof HTMLElement)) throw new Error("canvas");
+    const laid = laneLayout(topology);
+    const zoom = fittedZoom(laid.bounds.width, 0);
+    expect(Number.parseFloat(frame.style.height)).toBe(canvasPanelHeight(laid.bounds.height, zoom, 55));
+    expect(panel.style.height).toBe(frame.style.height);
+  });
+
+  it("generated demo shows a dash for tokens and cost", async () => {
+    scripted = [
+      { seq: 1, type: "run_started", graph: "build", ts: "2026-01-15T12:00:00+00:00" },
+      { seq: 2, type: "node_started", node: "profile", graph: "build", ts: "2026-01-15T12:00:00.250+00:00", attempt: 1 },
+      {
+        seq: 3,
+        type: "node_finished",
+        node: "profile",
+        graph: "build",
+        ts: "2026-01-15T12:00:00.500+00:00",
+        summary: "2 tables",
+        metrics: { llm_calls: 1 },
+      },
+      { seq: 4, type: "run_finished", graph: "build", ts: "2026-01-15T12:00:01+00:00", status: "built", metrics: { llm_calls: 1 } },
+    ];
+    vi.mocked(listRuns).mockResolvedValue([
+      summaryOf({
+        run_id: "build-full",
+        graph: "build",
+        status: "built",
+        source: "demo",
+        source_kind: "generated",
+        elapsed_ms: 1000,
+        cost_usd: 0,
+        llm_calls: 1,
+      }),
+    ]);
+    renderRun("build-full");
+    expect(await screen.findByText("Finished: Built")).toBeInTheDocument();
+    expect(chip("Tokens")).toHaveTextContent(copy.emdash);
+    expect(chip("Tokens")).not.toHaveTextContent("0");
+    expect(chip("Cost")).toHaveTextContent(copy.emdash);
+    expect(chip("Cost")).not.toHaveTextContent("$0.00");
+    expect(chip("LLM calls")).toHaveTextContent("1");
+    const tile = screen
+      .getAllByText(copy.cost)
+      .map((node) => node.closest(".tile"))
+      .find((node): node is HTMLElement => node instanceof HTMLElement);
+    if (!tile) throw new Error("cost tile");
+    expect(tile).toHaveTextContent(copy.emdash);
+    expect(tile).toHaveTextContent(copy.costNotMeasured);
+    expect(tile).not.toHaveTextContent("$0.00");
   });
 });

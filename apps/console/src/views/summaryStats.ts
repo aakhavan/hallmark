@@ -36,7 +36,11 @@ function ofCount(done: number | null, total: number | null): string {
   return shown(done ?? total);
 }
 
-export function summaryTiles(view: RunView | null, artifacts: Artifacts | null): SummaryTile[] | null {
+export function summaryTiles(
+  view: RunView | null,
+  artifacts: Artifacts | null,
+  measured: { cost: boolean } = { cost: true },
+): SummaryTile[] | null {
   if (!artifacts && !hasRunSignal(view)) return null;
 
   const profileSummary = view?.nodes.profile?.summary;
@@ -113,8 +117,8 @@ export function summaryTiles(view: RunView | null, artifacts: Artifacts | null):
     {
       key: "cost",
       label: copy.cost,
-      value: view ? formatCost(view.run.cost_usd) : copy.emdash,
-      detail: view ? `${formatCount(view.run.llm_calls)} ${copy.views.modelCalls}` : copy.emdash,
+      value: view && measured.cost ? formatCost(view.run.cost_usd) : copy.emdash,
+      detail: view ? (measured.cost ? `${formatCount(view.run.llm_calls)} ${copy.views.modelCalls}` : copy.costNotMeasured) : copy.emdash,
     },
   ];
 }

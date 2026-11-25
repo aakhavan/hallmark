@@ -30,6 +30,8 @@ export const copy = {
   askLead: "Every step a question can take.",
   followLive: "Follow live",
   fitGraph: "Fit graph",
+  allPaths: "All paths",
+  costNotMeasured: "not measured in generated demos",
   stepsAsList: "Steps as list",
   legendDone: "Done",
   legendRunning: "Running",

@@ -1,7 +1,9 @@
+import type { Topology } from "../api/types";
 import type { RunEvent } from "../run/types";
-import type { EdgeKind, RoutePoint } from "./laneLayout";
+import { mainPathIds, sidePartners, type EdgeKind, type RoutePoint } from "./laneLayout";
 
 export type EdgeVisual = "dim" | "traversed" | "active" | "loop" | "map";
+export type EdgeRole = "main" | "loop" | "branch";
 
 const PAINT_RANK: Record<EdgeVisual, number> = {
   dim: 0,
@@ -22,8 +24,45 @@ export function compareEdgePaint(left: EdgeVisual, right: EdgeVisual): number {
 
 export interface LaneEdgeData extends Record<string, unknown> {
   state: EdgeVisual;
+  role: EdgeRole;
+  target: string;
   points: RoutePoint[];
   caption: { x: number; y: number; text: string } | null;
+}
+
+/**
+ * `main`: consecutive nodes on the registry path, skipping side and rarely-taken nodes.
+ * `loop`: a node and its side branch (either direction), including that pair's self-edges.
+ * `branch`: exits, refusals, skips, and edges into a detour such as `clarify`.
+ */
+export function edgeRole(
+  topology: Pick<Topology, "nodes" | "edges">,
+  edge: { source: string; target: string },
+): EdgeRole {
+  const partners = sidePartners(topology);
+  if (partners.get(edge.source) === edge.target || partners.get(edge.target) === edge.source) return "loop";
+  if (edge.source === edge.target) {
+    if (partners.has(edge.source)) return "loop";
+    for (const partner of partners.values()) {
+      if (partner === edge.source) return "loop";
+    }
+  }
+  const path = mainPathIds(topology);
+  const index = path.indexOf(edge.source);
+  if (index >= 0 && path[index + 1] === edge.target) return "main";
+  return "branch";
+}
+
+/** Run pages draw main and loop always. A branch is drawn only when traversed or active, unless All paths is on. */
+export function drawEdge(
+  role: EdgeRole,
+  visual: EdgeVisual,
+  mode: "run" | "topology",
+  allPaths: boolean,
+): boolean {
+  if (mode === "topology" || allPaths) return true;
+  if (role === "main" || role === "loop") return true;
+  return visual === "traversed" || visual === "active" || visual === "loop";
 }
 
 export function pairKey(source: string, target: string): string {

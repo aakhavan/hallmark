@@ -393,7 +393,8 @@ button[aria-pressed="true"] {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 560px;
+  align-self: start;
+  min-height: 420px;
   height: auto;
   overflow: hidden;
   background: var(--panel);
@@ -401,14 +402,14 @@ button[aria-pressed="true"] {
   border-radius: var(--radius-panel);
 }
 
-.graph-canvas { flex: none; height: auto; min-height: 560px; }
+.graph-canvas { flex: none; height: auto; min-height: 420px; }
 
 .canvas-frame {
   position: relative;
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  min-height: 560px;
+  min-height: 420px;
   width: 100%;
 }
 
@@ -794,6 +795,18 @@ button[aria-pressed="true"] {
   fill: var(--text);
 }
 
+/* Sit in the 24px pad under the graph (CANVAS_PAD) so zoom buttons miss the cards. */
+.canvas-stage .react-flow__controls.react-flow__panel {
+  margin: 0;
+  bottom: 1px;
+  left: 8px;
+}
+
+.canvas-stage .react-flow__controls-button {
+  width: 22px;
+  height: 22px;
+}
+
 .react-flow__attribution { display: none; }
 
 @keyframes glow {
@@ -832,7 +845,9 @@ body:has(.graph-canvas),
 
 .run-page { height: auto; overflow: visible; padding-left: 12px; padding-right: 12px; }
 
-.run-page .run-body { flex: none; height: auto; align-items: stretch; }
+.run-page .run-body { flex: none; height: auto; align-items: start; }
+
+.run-page .panel { align-self: start; }
 
 .result-views {
   flex: none;
@@ -1222,7 +1237,8 @@ button.lineage-node.is-gap .lineage-id { color: var(--pending-text); }
   .app { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); }
   .nav { grid-row: auto; flex-direction: row; align-items: center; border-right: none; border-bottom: 1px solid var(--line); }
   .nav nav { flex-direction: row; }
-  .run-body { grid-template-columns: 1fr; grid-template-rows: minmax(480px, 1fr) 280px; }
+  .run-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 280px); }
+  .run-page .panel { height: auto !important; max-height: 280px; }
   .run-page .run-body { height: auto; }
   .evidence { grid-template-columns: 1fr; }
 }

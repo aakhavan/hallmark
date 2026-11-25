@@ -1,4 +1,4 @@
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   Controls,
   MarkerType,
@@ -14,8 +14,8 @@ import type { Topology, TopologyNode } from "../api/types";
 import { copy, groupText } from "../copy";
 import type { RunEvent, RunView } from "../run/types";
 import { useTheme } from "../theme";
-import { compareEdgePaint, edgePaintRank, pairKey, edgeVisuals, type EdgeVisual, type LaneEdgeData } from "./edges";
-import { FIT_PADDING, MAX_ZOOM, MIN_ZOOM, canvasPanelHeight, canvasStageHeight, followViewport, type Rect } from "./followViewport";
+import { compareEdgePaint, drawEdge, edgePaintRank, edgeRole, pairKey, edgeVisuals, type EdgeVisual, type LaneEdgeData } from "./edges";
+import { MAX_ZOOM, MIN_ZOOM, canvasPanelHeight, canvasStageHeight, fittedViewport, fittedZoom, followViewport, type Rect } from "./followViewport";
 import { GovernorCard, GovernorNode, type GovernorFlowNode } from "./GovernorNode";
 import { LaneEdge } from "./LaneEdge";
 import { CARD_H, CARD_W, laneLayout, shownOnCanvas } from "./laneLayout";
@@ -114,14 +114,14 @@ function CanvasEffects({
   nodeId: string | null;
   bounds: Rect;
 }) {
-  const { fitView, getViewport, setViewport, getNode } = useReactFlow();
+  const { getViewport, setViewport, getNode } = useReactFlow();
   const width = useStore((state) => state.width);
   const height = useStore((state) => state.height);
 
   useEffect(() => {
     if (width === 0 || height === 0) return;
-    void fitView({ padding: FIT_PADDING, minZoom: MIN_ZOOM, duration: 0 });
-  }, [layoutKey, width, height, fitView]);
+    void setViewport(fittedViewport(bounds, { width, height }), { duration: 0 });
+  }, [layoutKey, width, height, bounds, setViewport]);
 
   useEffect(() => {
     if (!follow || !nodeId || width === 0 || height === 0) return;
@@ -170,6 +170,7 @@ export interface RunCanvasProps {
   onSelect: (id: string) => void;
   replay?: boolean;
   speed?: number;
+  onPanelHeight?: (height: number | null) => void;
 }
 
 export function RunCanvas(props: RunCanvasProps) {
@@ -191,6 +192,7 @@ export function RunCanvas(props: RunCanvasProps) {
     if (!el) return undefined;
     const measure = () => {
       const next = el.offsetHeight;
+      if (next <= 0) return;
       setToolbarHeight((current) => (current === next ? current : next));
     };
     measure();
@@ -198,8 +200,29 @@ export function RunCanvas(props: RunCanvasProps) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const panelHeight = canvasPanelHeight(layout.bounds.height, toolbarHeight);
-  const stageHeight = canvasStageHeight(layout.bounds.height, toolbarHeight);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [frameWidth, setFrameWidth] = useState(0);
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const next = el.clientWidth;
+      if (next <= 0) return;
+      setFrameWidth((current) => (current === next ? current : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const [allPaths, setAllPaths] = useState(false);
+  const zoom = fittedZoom(layout.bounds.width, frameWidth);
+  const panelHeight = canvasPanelHeight(layout.bounds.height, zoom, toolbarHeight);
+  const stageHeight = canvasStageHeight(layout.bounds.height, zoom, toolbarHeight);
+  const onPanelHeight = props.onPanelHeight;
+  useEffect(() => {
+    onPanelHeight?.(props.listMode ? null : panelHeight);
+  }, [onPanelHeight, panelHeight, props.listMode]);
   const currentId = props.view.run.current_node;
   const currentRunning = props.mode === "run" && currentId != null && props.view.nodes[currentId]?.state === "running";
   const elapsed = useLiveElapsed(props.events, currentId, currentRunning, props.replay ?? false, props.speed ?? 1);
@@ -285,6 +308,8 @@ export function RunCanvas(props: RunCanvasProps) {
     const drawn = layout.edges.flatMap((edge, index) => {
       if (edge.kind === "self" || edge.points.length < 2) return [];
       const state: EdgeVisual = props.mode === "topology" ? "map" : (visuals.get(pairKey(edge.source, edge.target)) ?? "dim");
+      const role = edgeRole(props.topology, edge);
+      if (!drawEdge(role, state, props.mode, allPaths)) return [];
       const attempts = props.view.nodes[edge.target]?.attempts ?? 0;
       const showCaption = edge.caption != null && (props.mode === "topology" || state !== "dim");
       const caption = showCaption && edge.caption
@@ -295,7 +320,7 @@ export function RunCanvas(props: RunCanvasProps) {
           }
         : null;
       const stroke = strokeFor(state);
-      const data: LaneEdgeData = { state, points: edge.points, caption };
+      const data: LaneEdgeData = { state, role, target: edge.target, points: edge.points, caption };
       return [
         {
           id: `${edge.source}-${edge.target}-${index}`,
@@ -316,22 +341,26 @@ export function RunCanvas(props: RunCanvasProps) {
     });
     drawn.sort((left, right) => compareEdgePaint(left.data.state, right.data.state));
     return drawn;
-  }, [layout.edges, props.mode, props.view.nodes, visuals]);
+  }, [allPaths, layout.edges, props.mode, props.topology, props.view.nodes, visuals]);
 
   const onNodeClick: NodeMouseHandler = (_event, node) => {
     if (node.type === "governor") props.onSelect(node.id);
   };
 
   return (
-    <div className="canvas-frame" style={props.listMode ? undefined : { minHeight: panelHeight }}>
+    <div className="canvas-frame" ref={frameRef} data-drawn-edges={flowEdges.length} style={props.listMode ? undefined : { height: panelHeight }}>
       <ReactFlowProvider>
         <CanvasToolbar
           toolbarRef={toolbarRef}
+          bounds={layout.bounds}
           follow={props.follow}
           onFollow={props.onFollow}
           showFollow={props.showFollow}
           listMode={props.listMode}
           onListMode={props.onListMode}
+          showAllPaths={props.mode === "run"}
+          allPaths={allPaths}
+          onAllPaths={setAllPaths}
         />
         {props.listMode ? (
           <ol className="node-list">
@@ -347,7 +376,7 @@ export function RunCanvas(props: RunCanvasProps) {
             })}
           </ol>
         ) : (
-          <div className="canvas-stage" style={{ minHeight: stageHeight }}>
+          <div className="canvas-stage" style={{ height: stageHeight }}>
             <CanvasBoundary>
               <ReactFlow
                 nodes={flowNodes}
@@ -355,8 +384,6 @@ export function RunCanvas(props: RunCanvasProps) {
                 nodeTypes={nodeTypes}
                 edgeTypes={edgeTypes}
                 onNodeClick={onNodeClick}
-                fitView
-                fitViewOptions={{ padding: FIT_PADDING, minZoom: MIN_ZOOM }}
                 minZoom={MIN_ZOOM}
                 maxZoom={MAX_ZOOM}
                 nodesDraggable={false}
@@ -372,7 +399,7 @@ export function RunCanvas(props: RunCanvasProps) {
                   nodeId={props.view.run.current_node}
                   bounds={layout.bounds}
                 />
-                <Controls showInteractive={false} position="bottom-left" />
+                <Controls showInteractive={false} position="bottom-left" orientation="horizontal" />
               </ReactFlow>
             </CanvasBoundary>
           </div>
@@ -384,20 +411,34 @@ export function RunCanvas(props: RunCanvasProps) {
 
 function CanvasToolbar({
   toolbarRef,
+  bounds,
   follow,
   onFollow,
   showFollow,
   listMode,
   onListMode,
+  showAllPaths,
+  allPaths,
+  onAllPaths,
 }: {
   toolbarRef: RefObject<HTMLDivElement>;
+  bounds: Rect;
   follow: boolean;
   onFollow: (follow: boolean) => void;
   showFollow: boolean;
   listMode: boolean;
   onListMode: (listMode: boolean) => void;
+  showAllPaths: boolean;
+  allPaths: boolean;
+  onAllPaths: (allPaths: boolean) => void;
 }) {
-  const { fitView } = useReactFlow();
+  const { setViewport } = useReactFlow();
+  const width = useStore((state) => state.width);
+  const height = useStore((state) => state.height);
+  const fit = useCallback(() => {
+    if (width === 0 || height === 0) return;
+    void setViewport(fittedViewport(bounds, { width, height }), { duration: 200 });
+  }, [bounds, height, setViewport, width]);
   return (
     <div className="canvas-toolbar" ref={toolbarRef}>
       <button
@@ -405,11 +446,16 @@ function CanvasToolbar({
         className="is-primary"
         onClick={() => {
           if (listMode) onListMode(false);
-          else void fitView({ padding: FIT_PADDING, minZoom: MIN_ZOOM, duration: 200 });
+          else fit();
         }}
       >
         {copy.fitGraph}
       </button>
+      {showAllPaths ? (
+        <button type="button" aria-pressed={allPaths} onClick={() => onAllPaths(!allPaths)}>
+          {copy.allPaths}
+        </button>
+      ) : null}
       {showFollow ? (
         <button type="button" aria-pressed={follow} onClick={() => onFollow(!follow)}>
           {follow ? `${copy.followLive} ✓` : copy.followLive}
