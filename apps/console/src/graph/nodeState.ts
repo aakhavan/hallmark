@@ -17,6 +17,10 @@ export interface GovernorData extends Record<string, unknown> {
   pauseStatus: string | null;
   mode: "run" | "topology";
   liveElapsedMs?: number;
+  /** Public node id. Icon choice uses this before kind. */
+  nodeId?: string;
+  /** Topology graph. Icon choice is per graph. */
+  graph?: string;
 }
 
 export function nodeStatusText(data: GovernorData): string {

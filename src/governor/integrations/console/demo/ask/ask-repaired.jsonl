@@ -8,7 +8,7 @@
 {"v": 1, "ts": "2026-01-15T12:00:13.000+00:00", "run_id": "ask-repaired", "graph": "ask", "seq": 8, "type": "node_started", "node": "draft_sql", "attempt": 1}
 {"v": 1, "ts": "2026-01-15T12:00:13.250+00:00", "run_id": "ask-repaired", "graph": "ask", "seq": 9, "type": "node_finished", "node": "draft_sql", "attempt": 1, "duration_ms": 40, "summary": "drafted", "metrics": {"llm_calls": 1, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0}}
 {"v": 1, "ts": "2026-01-15T12:00:13.500+00:00", "run_id": "ask-repaired", "graph": "ask", "seq": 10, "type": "node_started", "node": "validate", "attempt": 1}
-{"v": 1, "ts": "2026-01-15T12:00:13.750+00:00", "run_id": "ask-repaired", "graph": "ask", "seq": 11, "type": "node_finished", "node": "validate", "attempt": 1, "duration_ms": 40, "summary": "refused: COLUMN_UNKNOWN"}
+{"v": 1, "ts": "2026-01-15T12:00:13.750+00:00", "run_id": "ask-repaired", "graph": "ask", "seq": 11, "type": "node_finished", "node": "validate", "attempt": 1, "duration_ms": 40, "summary": "COLUMN_UNKNOWN"}
 {"v": 1, "ts": "2026-01-15T12:00:14.000+00:00", "run_id": "ask-repaired", "graph": "ask", "seq": 12, "type": "node_started", "node": "repair", "attempt": 1}
 {"v": 1, "ts": "2026-01-15T12:00:14.250+00:00", "run_id": "ask-repaired", "graph": "ask", "seq": 13, "type": "node_finished", "node": "repair", "attempt": 1, "duration_ms": 40, "summary": "repair 1", "metrics": {"llm_calls": 1, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0}}
 {"v": 1, "ts": "2026-01-15T12:00:14.500+00:00", "run_id": "ask-repaired", "graph": "ask", "seq": 14, "type": "node_started", "node": "validate", "attempt": 2}

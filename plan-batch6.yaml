@@ -20,7 +20,9 @@ steps:
     tier: design
     prompt: plan/prompts/X1.md
     accept: plan/accept/accept_x1.py
-    allowed_paths: [apps/console/, tests/fixtures/console/]
+    # Widened 25 Nov (Claude): section 48 says to shorten long summaries at their source, which lives in the graph
+    # summary builders, and the shipped demo logs must match them. The first X1 run stopped on scope for exactly that.
+    allowed_paths: [apps/console/, tests/fixtures/console/, src/governor/ask/graph.py, src/governor/build/graph.py, src/governor/integrations/console/demo/, tests/ask/, tests/build/, tests/integrations/]
     human_gate: false
     review_focus: "card height 80 and width 184 unchanged; status line wraps to two lines with line-clamp and keeps the tooltip; nodeIcon table matches section 48 (node id first, kind fallback); icons are original line glyphs, state-coloured, no shared robot body; no hard-coded colours; the four Vitest titles are present and actually assert what they name"
   - id: X2

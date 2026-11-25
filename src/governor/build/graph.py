@@ -282,7 +282,7 @@ def _sum_profile(update: dict, state: BuildState) -> str:
             columns += 1
             if isinstance(column, dict) and column.get("pii"):
                 pii += 1
-    return f"{len(tables)} tables · {columns} columns · {pii} PII"
+    return f"{len(tables)} tables · {columns} cols · {pii} PII"
 
 
 def _sum_compare(update: dict, state: BuildState) -> str:
@@ -307,7 +307,12 @@ def _sum_validate(update: dict, state: BuildState) -> str:
     if not findings:
         return "ok"
     codes = sorted({str(item.get("code")) for item in findings if isinstance(item, dict) and item.get("code")})
-    return f"{len(findings)} findings: {', '.join(codes)}"
+    count = len(findings)
+    word = "finding" if count == 1 else "findings"
+    # A code longer than one card line (18 mono cells) cannot sit beside the duration.
+    if len(codes) == 1 and len(codes[0]) <= 18:
+        return codes[0]
+    return f"{count} {word}"
 
 
 def _sum_write_report(update: dict, state: BuildState) -> str:
@@ -348,8 +353,8 @@ def _sum_repair_silver(update: dict, state: BuildState) -> str:
     attempts = silver_state.get("attempts") or {}
     names = [name for name in attempts if isinstance(name, str)]
     model = max(names, key=lambda name: attempts.get(name) or 0) if names else ""
-    if model:
-        return f"repair {repairs} for {model}"
+    if model and len(model) <= 18:
+        return f"{model} · repair {repairs}"
     return f"repair {repairs}"
 
 

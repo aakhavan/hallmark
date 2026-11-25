@@ -1,12 +1,12 @@
 {"v": 1, "ts": "2026-01-15T12:00:00.000+00:00", "run_id": "build-full", "graph": "build", "seq": 1, "type": "run_started", "target_name": "shop"}
 {"v": 1, "ts": "2026-01-15T12:00:00.250+00:00", "run_id": "build-full", "graph": "build", "seq": 2, "type": "node_started", "node": "profile", "attempt": 1}
-{"v": 1, "ts": "2026-01-15T12:00:00.500+00:00", "run_id": "build-full", "graph": "build", "seq": 3, "type": "node_finished", "node": "profile", "attempt": 1, "duration_ms": 40, "summary": "9 tables · 52 columns · 12 PII"}
+{"v": 1, "ts": "2026-01-15T12:00:00.500+00:00", "run_id": "build-full", "graph": "build", "seq": 3, "type": "node_finished", "node": "profile", "attempt": 1, "duration_ms": 40, "summary": "9 tables · 52 cols · 12 PII"}
 {"v": 1, "ts": "2026-01-15T12:00:00.750+00:00", "run_id": "build-full", "graph": "build", "seq": 4, "type": "node_started", "node": "compare", "attempt": 1}
 {"v": 1, "ts": "2026-01-15T12:00:01.000+00:00", "run_id": "build-full", "graph": "build", "seq": 5, "type": "node_finished", "node": "compare", "attempt": 1, "duration_ms": 40, "summary": "no fingerprint"}
 {"v": 1, "ts": "2026-01-15T12:00:01.250+00:00", "run_id": "build-full", "graph": "build", "seq": 6, "type": "node_started", "node": "propose", "attempt": 1}
 {"v": 1, "ts": "2026-01-15T12:00:01.500+00:00", "run_id": "build-full", "graph": "build", "seq": 7, "type": "node_finished", "node": "propose", "attempt": 1, "duration_ms": 40, "summary": "8 KPIs · 7 models", "metrics": {"llm_calls": 1, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0}}
 {"v": 1, "ts": "2026-01-15T12:00:01.750+00:00", "run_id": "build-full", "graph": "build", "seq": 8, "type": "node_started", "node": "validate", "attempt": 1}
-{"v": 1, "ts": "2026-01-15T12:00:02.000+00:00", "run_id": "build-full", "graph": "build", "seq": 9, "type": "node_finished", "node": "validate", "attempt": 1, "duration_ms": 40, "summary": "1 findings: MAPPING_UNKNOWN_COLUMN"}
+{"v": 1, "ts": "2026-01-15T12:00:02.000+00:00", "run_id": "build-full", "graph": "build", "seq": 9, "type": "node_finished", "node": "validate", "attempt": 1, "duration_ms": 40, "summary": "1 finding"}
 {"v": 1, "ts": "2026-01-15T12:00:02.250+00:00", "run_id": "build-full", "graph": "build", "seq": 10, "type": "node_started", "node": "propose", "attempt": 2}
 {"v": 1, "ts": "2026-01-15T12:00:02.500+00:00", "run_id": "build-full", "graph": "build", "seq": 11, "type": "node_finished", "node": "propose", "attempt": 2, "duration_ms": 40, "summary": "8 KPIs · 7 models", "metrics": {"llm_calls": 1, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0}}
 {"v": 1, "ts": "2026-01-15T12:00:02.750+00:00", "run_id": "build-full", "graph": "build", "seq": 12, "type": "node_started", "node": "validate", "attempt": 2}
@@ -25,7 +25,7 @@
 {"v": 1, "ts": "2026-01-15T12:00:06.000+00:00", "run_id": "build-full", "graph": "build", "seq": 25, "type": "node_started", "node": "dbt_build_silver", "attempt": 1}
 {"v": 1, "ts": "2026-01-15T12:00:06.250+00:00", "run_id": "build-full", "graph": "build", "seq": 26, "type": "node_finished", "node": "dbt_build_silver", "attempt": 1, "duration_ms": 40, "summary": "6 tests passed · 1 failed", "metrics": {"llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0}}
 {"v": 1, "ts": "2026-01-15T12:00:06.500+00:00", "run_id": "build-full", "graph": "build", "seq": 27, "type": "node_started", "node": "repair_silver", "attempt": 1}
-{"v": 1, "ts": "2026-01-15T12:00:06.750+00:00", "run_id": "build-full", "graph": "build", "seq": 28, "type": "node_finished", "node": "repair_silver", "attempt": 1, "duration_ms": 40, "summary": "repair 1 for int_order_lines", "metrics": {"llm_calls": 1, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0}}
+{"v": 1, "ts": "2026-01-15T12:00:06.750+00:00", "run_id": "build-full", "graph": "build", "seq": 28, "type": "node_finished", "node": "repair_silver", "attempt": 1, "duration_ms": 40, "summary": "int_order_lines · repair 1", "metrics": {"llm_calls": 1, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0}}
 {"v": 1, "ts": "2026-01-15T12:00:07.000+00:00", "run_id": "build-full", "graph": "build", "seq": 29, "type": "node_started", "node": "dbt_build_silver", "attempt": 2}
 {"v": 1, "ts": "2026-01-15T12:00:07.250+00:00", "run_id": "build-full", "graph": "build", "seq": 30, "type": "node_finished", "node": "dbt_build_silver", "attempt": 2, "duration_ms": 40, "summary": "7 tests passed", "metrics": {"llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0}}
 {"v": 1, "ts": "2026-01-15T12:00:07.500+00:00", "run_id": "build-full", "graph": "build", "seq": 31, "type": "node_started", "node": "silver_done", "attempt": 1}

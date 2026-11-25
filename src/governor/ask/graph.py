@@ -300,7 +300,11 @@ def _sum_guard(update: dict, state: AskState) -> str:
         code = rule.split(":", 1)[-1]
         if code:
             codes.append(code)
-    return "blocked: " + " ".join(codes) if codes else "blocked"
+    if len(codes) > 1:
+        return f"blocked: {len(codes)} rules"
+    if len(codes) == 1 and len(codes[0]) <= 8:
+        return "blocked: " + codes[0]
+    return "blocked"
 
 
 def _sum_retrieve(update: dict, state: AskState) -> str:
@@ -330,7 +334,11 @@ def _sum_draft(update: dict, state: AskState) -> str:
 
 def _sum_validate(update: dict, state: AskState) -> str:
     codes = _codes(update)
-    return "refused: " + " ".join(codes) if codes else "ok"
+    if not codes:
+        return "ok"
+    if len(codes) == 1 and len(codes[0]) <= 18:
+        return codes[0]
+    return "refused" if len(codes) == 1 else f"refused: {len(codes)}"
 
 
 def _sum_dry_run(update: dict, state: AskState) -> str:

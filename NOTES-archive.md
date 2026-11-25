@@ -1916,3 +1916,32 @@ For Amir: The lineage view now reproduces mockup-lineage.png row for row on the 
 ## Additions for W4
 Lineage layout lives in views/lineageLayout.ts (pure, testable: lineageLayout(nodes, edges, kpiOrder)); LineageView only renders it. Node ids are KPI ids (gmv), not model names; node.model holds kpi_gmv. Selected card copy is built from names in SelectedCard. Gap note is positioned at bands[3].x+16 below the last KPI. Polish left for W5: canvas padding outside the board does not clear selection; PlacedEdge.trunk is non-empty for bent single edges despite the comment; dead .layer-* CSS and --gold tokens remain; Recharts fill="var(--done)" should be eyeballed in the W5 screenshots. W2 polish items (refused guard card repeats code, paused rows lack summary, ask runs have no target_name) still open.
 
+## Relocks
+- 25 Nov 2026 11:39: batch 6 spec (console polish round 2), written by Claude (changed: plan-batch5.yaml, plan-batch6.yaml, plan/accept/accept_x1.py, plan/accept/accept_x2.py, plan/accept/accept_x3.py, plan/prompts/W1.md, plan/prompts/W2.md, plan/prompts/W3.md, plan/prompts/W4.md, plan/prompts/W5.md, plan/prompts/X1.md, plan/prompts/X2.md, plan/prompts/X3.md)
+- 25 Nov 2026 13:02: X1 scope widened: section 48 shortens summaries at their source (via supervise, by human) (changed: plan-batch6.yaml)
+
+## W4 result
+*Recorded demo runs, 22 Nov 2026 02:43.*
+
+Implementer `cursor-grok`; reviewers `claude-tc-fable`: pass; 2 fix loop(s); branch `factory/W4`.
+
+| check | ok | detail |
+|---|---|---|
+| capstone ground truth unchanged | yes | capstone ground truth unchanged |
+| record script | yes | missing |
+| docs: record a real run | yes | section missing in docs/console.md |
+| pytest tests/integrations | yes | 61 passed in 17.01s |
+| required tests present | yes | 4 found |
+| pytest tests | yes | 801 passed, 33 skipped in 174.13s (0:02:54) |
+| pytest tests/build | yes | 207 passed, 12 skipped in 71.89s (0:01:11) |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m49 passed[39m[22m[90m (49)[39m | [2m   Start at [22m 21:20:10 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+
+Review: Record script copies a run under a new name, re-checks every event against rules that match the RunLog writer, builds artifacts via the same from_target/resolve_target chain the router uses, and refuses before any write when a field is unknown or a deny value appears in the source log or any output file. Recorded demos lead the listing and get a second badge; docs give the five steps correctly. Validated on synthetic logs only; no live logs exist on disk.
+
+For Amir: Pass. One cosmetic nit in plan/accept/accept_w4.py: the detail strings for 'record script' and 'docs' are failure messages, so the acceptance JSON shows 'missing' and 'section missing' even when the checks pass. Consider a one-word hardening in the record script: serialise artifacts with ensure_ascii=False so accented deny values are matched inside the artifacts file too.
+

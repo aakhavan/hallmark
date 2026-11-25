@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Topology } from "../api/types";
 import { compareEdgePaint, pairKey, edgeVisuals, type EdgeVisual } from "./edges";
 import { CANVAS_FLOOR, FIT_PADDING, MAX_ZOOM, MIN_ZOOM, canvasPanelHeight, canvasStageHeight, canvasStageWidth, followViewport } from "./followViewport";
-import { CARD_H, CARD_W, SIDE_GAP, V_GAP, laneLayout, type PlacedNode, type RoutePoint } from "./laneLayout";
+import { CARD_H, CARD_W, LANE_GAP, SIDE_GAP, V_GAP, laneLayout, type PlacedNode, type RoutePoint } from "./laneLayout";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const build = JSON.parse(readFileSync(resolve(root, "tests/fixtures/console/topology_build.json"), "utf8")) as Topology;
@@ -105,6 +105,20 @@ describe("lane layout", () => {
     expect(clarify!.x).toBe(plan!.x);
     expect(clarify!.y - (plan!.y + CARD_H)).toBe(V_GAP);
     expect(clarify!.role).toBe("main");
+  });
+
+  it("card height is 80", () => {
+    expect(CARD_H).toBe(80);
+    expect(CARD_W).toBe(184);
+    expect(V_GAP).toBe(36);
+    expect(LANE_GAP).toBe(56);
+    expect(SIDE_GAP).toBe(40);
+    for (const topology of [build, ask]) {
+      for (const node of laneLayout(topology).nodes) {
+        expect(node.height).toBe(80);
+        expect(node.width).toBe(184);
+      }
+    }
   });
 
   it("lane layout has no overlapping cards", () => {

@@ -1,7 +1,7 @@
 import type { Topology, TopologyEdge, TopologyNode } from "../api/types";
 
 export const CARD_W = 184;
-export const CARD_H = 64;
+export const CARD_H = 80;
 export const V_GAP = 36;
 export const LANE_GAP = 56;
 export const SIDE_GAP = 40;

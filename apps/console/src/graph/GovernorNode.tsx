@@ -1,6 +1,6 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { attemptBadge } from "../copy";
-import { KindIcon } from "./icons";
+import { NodeIcon } from "./icons";
 import { nodeClass, nodeLabel, statusLine, type GovernorData } from "./nodeState";
 
 export type GovernorFlowNode = Node<GovernorData, "governor">;
@@ -15,7 +15,7 @@ export function GovernorCard({ data, selected, labelled = true }: { data: Govern
       aria-label={labelled ? nodeLabel(data) : undefined}
       aria-hidden={labelled ? undefined : true}
     >
-      <KindIcon kind={data.kind} />
+      <NodeIcon graph={data.graph ?? ""} nodeId={data.nodeId ?? ""} kind={data.kind} />
       <span className="node-copy">
         <span className="node-label">
           <span className="node-label-text">{data.label}</span>

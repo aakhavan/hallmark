@@ -220,6 +220,8 @@ export function RunCanvas(props: RunCanvasProps) {
       pauseStatus: props.view.run.status,
       mode: props.mode,
       liveElapsedMs: spec.id === currentId ? elapsed : 0,
+      nodeId: spec.id,
+      graph: props.topology.graph,
     };
   };
 
@@ -266,11 +268,13 @@ export function RunCanvas(props: RunCanvasProps) {
           pauseStatus: props.view.run.status,
           mode: props.mode,
           liveElapsedMs: spec.id === currentId ? elapsed : 0,
+          nodeId: spec.id,
+          graph: props.topology.graph,
         },
       };
     });
     return [...bands, ...cards];
-  }, [currentId, elapsed, layout.lanes, ordered, placed, props.mode, props.selectedId, props.view]);
+  }, [currentId, elapsed, layout.lanes, ordered, placed, props.mode, props.selectedId, props.topology.graph, props.view]);
 
   const visuals = useMemo(
     () => edgeVisuals(props.events, props.view.run.current_node, layout.edges),

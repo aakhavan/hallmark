@@ -1,15 +1,13 @@
 # STATUS: governor
 
-Updated 22 Nov 2026 20:16. Run `20261122-201618`.
+Updated 25 Nov 2026 14:36. Run `20261125-143421`.
 
 | step | title | tier | gate | state | loops | reason | implementer | verdicts | updated |
 |---|---|---|---|---|---|---|---|---|---|
-| W1 | Lane layout and the live canvas | design | - | done | 1/2 |  | cursor-grok | claude-tc-fable: pass | 2026-11-21T18:52:29 |
-| W2 | Run page chrome, Now card, steps timeline and guard path | design | - | done | 0/2 |  | cursor-grok | claude-tc-fable: pass | 2026-11-21T19:18:30 |
-| W3 | Lineage with edges (staging layer, gap KPIs, selection) | design | - | done | 0/2 |  | cursor-grok | claude-tc-fable: pass | 2026-11-21T19:59:29 |
-| W4 | Recorded demo runs | design | - | done | 2/2 |  | cursor-grok | claude-tc-fable: pass | 2026-11-22T02:43:08 |
-| W5 | Screenshots with layout checks, docs (showcase) | design | yes | approved | 2/2 |  | cursor-grok | claude-tc-fable: pass | 2026-11-22T20:16:18 |
+| X1 | Cards with a two-line status and distinct icons | design | - | passed | 0/2 |  | cursor-grok | claude-me-opus: pass | 2026-11-25T14:36:28 |
+| X2 | Tight canvas, quiet branch edges, heading, honest demo metrics | design | - | pending | 0/2 |  | - | - | - |
+| X3 | Screenshots with the batch-6 checks, docs (gate) | design | yes | pending | 0/2 |  | - | - | - |
 
-Cost so far (reported + notional): $174.46 of $120.00 run budget; 196 agent call(s).
+Cost so far (reported + notional): $175.34 of $150.00 run budget; 198 agent call(s).
 
-Next: W5 is approved: `factory resume`.
+Next: X1 is passed: `factory resume`.
