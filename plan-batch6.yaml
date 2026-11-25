@@ -1,0 +1,41 @@
+# governor batch 6 (X1-X3): console polish, round 2 (the six items from the W5 gate review).
+# Contract: docs/capstone/batch6.md sections 47-50. Runs on branch batch6 from main (batch 5 merged), never on main.
+# Ids are X1-X3 because .factory/state.json already holds W1-W5 as done.
+# Run: _launch_batch6.ps1 (lock + supervise --start, i.e. run --until-gate). Only X3 has a human gate.
+# Reviewer: the Turing Claude profiles expired 23 Nov 2026; Amir's own Claude (claude-me-opus) reviews, Grok implements.
+project: governor
+notes: NOTES.md
+agents: AGENTS.md
+defaults:
+  max_fix_loops: 2
+  timeout_min: 75
+  run_budget_usd: 150
+  step_budget_usd: 45
+  review_budget_usd: {design: 6.0, mechanical: 1.0}
+roles:
+  design: {implementer: [cursor-grok], reviewer: [claude-me-opus, claude-me-sonnet, cursor-composer]}
+steps:
+  - id: X1
+    title: Cards with a two-line status and distinct icons
+    tier: design
+    prompt: plan/prompts/X1.md
+    accept: plan/accept/accept_x1.py
+    allowed_paths: [apps/console/, tests/fixtures/console/]
+    human_gate: false
+    review_focus: "card height 80 and width 184 unchanged; status line wraps to two lines with line-clamp and keeps the tooltip; nodeIcon table matches section 48 (node id first, kind fallback); icons are original line glyphs, state-coloured, no shared robot body; no hard-coded colours; the four Vitest titles are present and actually assert what they name"
+  - id: X2
+    title: Tight canvas, quiet branch edges, heading, honest demo metrics
+    tier: design
+    prompt: plan/prompts/X2.md
+    accept: plan/accept/accept_x2.py
+    allowed_paths: [apps/console/, scripts/make_console_demo.py, src/governor/integrations/console/, tests/integrations/, tests/api/, tests/fixtures/console/]
+    human_gate: false
+    review_focus: "panel height from graph x zoom (floor 420), no stretch to the side panel, top-aligned fit; edgeRole shares the side-node rule with laneLayout; branch edges hidden on run pages unless traversed/active, All paths toggle works, Graph pages show all; runHeading never shows a lone dash; generated demos drop tokens/cost but keep llm_calls, recorded demos untouched, regeneration deterministic; no data values anywhere"
+  - id: X3
+    title: Screenshots with the batch-6 checks, docs (gate)
+    tier: design
+    prompt: plan/prompts/X3.md
+    accept: plan/accept/accept_x3.py
+    allowed_paths: [apps/console/, docs/showcase/, docs/console.md, README.md, tests/fixtures/console/, docs/capstone/batch6.md]
+    human_gate: true
+    review_focus: "every check in the section 50 table exists in screenshots.mjs as a real DOM measurement and would fail on the batch-5 shots (top/bottom gap, clipped status, branch edges under the lanes, lone dash, same icons); lineage/guard/ask-run shots wait for data-run-state=finished and the lineage shot has a KPI selected; open the five PNGs and compare with docs/design/batch5/; docs short and accurate"

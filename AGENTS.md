@@ -60,3 +60,8 @@ This repo is **governor** (core + ask modules), built step by step by the code f
 
 - Contract: `docs/capstone/batch5.md` (sections 40-45). Target: the mockups in `docs/design/batch5/` (PNG + static HTML with the exact styles). Open them before writing UI code; they are reference files, never edit them.
 - All batch-4 rules hold. Design tokens live as CSS variables in `apps/console/src/styles.css`; components use the variables, not hard-coded colours.
+
+## Capstone batch 6 (X1 onwards): console polish, round 2
+
+- Contract: `docs/capstone/batch6.md` (sections 47-50). Targets stay the mockups in `docs/design/batch5/` (reference files, never edit them). Section 46 still holds.
+- Do not widen cards or lanes (1440 px width budget at zoom 0.85); grow height instead. Every new layout rule gets a real-DOM check in `apps/console/scripts/screenshots.mjs`.
