@@ -273,6 +273,10 @@ export function RunCanvas(props: RunCanvasProps) {
         position: { x: at?.x ?? 0, y: at?.y ?? 0 },
         width: CARD_W,
         height: CARD_H,
+        // Controlled nodes are replaced on every view update, including run_finished.
+        // React Flow clears handle bounds when the replacement omits `measured`, and
+        // the card box does not resize, so the edges never come back.
+        measured: { width: CARD_W, height: CARD_H },
         style: { width: CARD_W, height: CARD_H },
         draggable: false,
         connectable: false,

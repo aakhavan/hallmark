@@ -1983,3 +1983,33 @@ Review: Screenshots match the batch-5 mockups: six Design cards, Record first in
 
 For Amir: Pass. For the gate: the live shot has dotted space above and below the graph because the canvas stretches to the Steps panel height; the lineage and guard shots were taken mid-replay (header says Running, guard shot has Record still working); the lineage shot has no KPI selected, unlike the mockup. STATUS.md still shows W5 as stopped; the factory will rewrite it.
 
+## X1 result
+*Cards with a two-line status and distinct icons, 25 Nov 2026 14:36.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/X1`.
+
+| check | ok | detail |
+|---|---|---|
+| reference docs/design/batch5/mockup-main.png | yes | ok |
+| reference docs/design/batch5/mockup-askrun.png | yes | ok |
+| CARD_H is 80 | yes | CARD_H = 80 |
+| CARD_W stays 184 | yes | CARD_W = 184 |
+| nodeIcon in icons.tsx | yes | ok |
+| robot body removed | yes | ok |
+| status line clamps at two lines | yes | ok |
+| no hard-coded colours in graph components | yes | ok |
+| required console tests present | yes | 4 found |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m57 passed[39m[22m[90m (57)[39m | [2m   Start at [22m 14:34:48 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+
+Review: X1 meets section 48. Card height is 80 and width stays 184 (gaps unchanged). The status line clamps at two lines (mono 11.5/15) and keeps the tooltip; the label stays one line with an ellipsis. nodeIcon in icons.tsx matches the table: node id first, then kind, then document. Eight original line glyphs are coloured by card state through CSS variables, and the robot body is gone. All four Vitest titles exist and assert what they name. Demo summaries were shortened at their source (Python builders) and the demo logs match. The reviewer could not run the Python tests.
+
+For Amir: The reviewer's offline run of the Python tests (tests/ask/test_ask_runtrace.py, tests/build/test_build_runtrace.py, tests/integrations/test_console_demo.py) was not approved. Their assertions still look compatible with the new summaries (they check for COLUMN_UNKNOWN, 'ok' and summaries starting with 'blocked'), but run uv run pytest -q on them before merging.
+
+## Additions for the next plan
+Batch 6 done; next is Amir's human gate. Open items: in the live shot the Steps panel's Now card covers the first row of the steps list; guard and ask-run shots use the same run (no recorded ask), so the guard shot shows a repaired ask, not a guard block. A real recorded Olist run (outside the factory) would replace the dash metrics.
+

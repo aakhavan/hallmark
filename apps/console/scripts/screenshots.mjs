@@ -1,4 +1,4 @@
-/* global console, document, getComputedStyle, process, URL, window */
+/* global HTMLElement, console, document, getComputedStyle, process, URL, window */
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
@@ -228,6 +228,241 @@ async function assertLayout(page, options) {
   return report;
 }
 
+// Section 50, measured on the rendered page. `canvas` is the live-build and ask-run set.
+// The function runs in the browser, so every constant it needs lives inside it.
+function measureBatch6(options) {
+  const EDGE_BELOW_CARD = 24;
+  const CANVAS_FLOOR = 420;
+  const CANVAS_PAD = 24;
+  const TOP_GAP_MAX = 40;
+  const BOTTOM_GAP_MAX = 56;
+  const MIN_ZOOM = 0.85;
+  const ZOOM_BUTTON = 22;
+  const ASK_WHEN = /^Ask · \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec), \d{2}:\d{2}$/;
+  const DASH = "\u2014";
+  const shot = options.shot;
+  const readZoom = (viewport) => {
+    if (!viewport) return 1;
+    const transform = getComputedStyle(viewport).transform;
+    const parts = transform && transform.startsWith("matrix(") ? transform.slice(7, -1).split(",") : null;
+    const parsed = parts ? Number.parseFloat(parts[0]) : Number.NaN;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+  };
+  const boxesOverlap = (a, b) => {
+    const overlapW = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const overlapH = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return overlapW > 0.5 && overlapH > 0.5;
+  };
+  const chipValue = (label) => {
+    for (const chip of document.querySelectorAll(".run-head .chip")) {
+      const key = chip.querySelector(".chip-k");
+      if (!key || (key.textContent || "").trim() !== label) continue;
+      return (chip.querySelector(".mono")?.textContent || "").trim();
+    }
+    return null;
+  };
+  const problems = [];
+  const say = (element, message) => problems.push(`${shot}: ${element}: ${message}`);
+  const heading = document.querySelector(".run-page h1");
+  const title = (heading?.textContent || "").replace(/\s+/g, " ").trim();
+  if (!heading) say("h1", "missing");
+  else if (title.endsWith(DASH) || title.endsWith("-")) say("h1", `ends with a dash (${title})`);
+  else if (options.askDate && !ASK_WHEN.test(title)) say("h1", `expected Ask · d Mon, HH:MM, saw ${title}`);
+
+  // Every run-page shot, including lineage and guard where the other canvas checks are off.
+  // A path with no box is React Flow before handle measurement, not a drawn arrow.
+  const drawnMain = [...document.querySelectorAll('.canvas-wrap [data-edge-role="main"]')].filter((edge) => {
+    const box = edge.getBoundingClientRect();
+    return box.width > 0.5 || box.height > 0.5;
+  });
+  if (drawnMain.length === 0) say('[data-edge-role="main"]', "edges not drawn");
+
+  if (!options.canvas) return problems;
+
+  const frame = document.querySelector(".canvas-frame");
+  const panel = document.querySelector("aside.panel");
+  const stage = document.querySelector(".canvas-stage");
+  const toolbar = document.querySelector(".canvas-toolbar");
+  const viewport = document.querySelector(".canvas-wrap .react-flow__viewport");
+  const bands = [...document.querySelectorAll(".canvas-stage .lane-band")];
+  const cards = [...document.querySelectorAll(".canvas-wrap .react-flow__node-governor .node")];
+  if (!(frame instanceof HTMLElement)) say(".canvas-frame", "missing");
+  if (!(panel instanceof HTMLElement)) say("aside.panel", "missing");
+  if (!(stage instanceof HTMLElement) || !(toolbar instanceof HTMLElement)) say(".canvas-stage", "missing");
+  if (bands.length === 0) say(".lane-band", "missing");
+  if (cards.length === 0) say(".node", "missing");
+
+  for (const status of document.querySelectorAll(".canvas-wrap .node-status")) {
+    const heightClipped = status.scrollHeight > status.clientHeight + 1;
+    const widthClipped = status.scrollWidth > status.clientWidth + 1;
+    if (!heightClipped && !widthClipped) continue;
+    const parts = [];
+    if (heightClipped) parts.push(`scrollHeight ${status.scrollHeight} > clientHeight ${status.clientHeight}`);
+    if (widthClipped) parts.push(`scrollWidth ${status.scrollWidth} > clientWidth ${status.clientWidth}`);
+    say(".node-status", `clipped ${parts.join(", ")}`);
+    break;
+  }
+
+  if (frame instanceof HTMLElement && panel instanceof HTMLElement) {
+    const frameH = Number.parseFloat(frame.style.height);
+    if (!(frameH >= CANVAS_FLOOR)) say(".canvas-frame", `inline height ${frame.style.height || "unset"} is under ${CANVAS_FLOOR}`);
+    if (frame.style.height !== panel.style.height) {
+      say("aside.panel", `inline height ${panel.style.height || "unset"} != .canvas-frame ${frame.style.height || "unset"}`);
+    }
+    const frameBox = frame.getBoundingClientRect();
+    const panelBox = panel.getBoundingClientRect();
+    if (panelBox.bottom > frameBox.bottom + 1) {
+      say("aside.panel", `bottom is ${Math.round(panelBox.bottom - frameBox.bottom)}px below .canvas-frame`);
+    }
+    if (stage instanceof HTMLElement && toolbar instanceof HTMLElement && bands.length > 0) {
+      const zoom = readZoom(viewport);
+      let layoutH = 0;
+      for (const band of bands) layoutH = Math.max(layoutH, band.getBoundingClientRect().height / zoom);
+      const expected = Math.max(CANVAS_FLOOR, Math.ceil(layoutH * zoom) + CANVAS_PAD + CANVAS_PAD + toolbar.offsetHeight);
+      if (Math.abs(frameH - expected) > 2) {
+        say(".canvas-frame", `height ${frameH}px does not follow the graph (expected ${expected}px at zoom ${zoom.toFixed(3)})`);
+      }
+    }
+  }
+
+  if (stage instanceof HTMLElement && bands.length > 0) {
+    const stageBox = stage.getBoundingClientRect();
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const band of bands) {
+      const box = band.getBoundingClientRect();
+      top = Math.min(top, box.top);
+      bottom = Math.max(bottom, box.bottom);
+    }
+    const topGap = top - stageBox.top;
+    const bottomGap = stageBox.bottom - bottom;
+    if (topGap > TOP_GAP_MAX) say(".lane-band", `top gap ${Math.round(topGap)}px`);
+    if (bottomGap > BOTTOM_GAP_MAX) say(".lane-band", `bottom gap ${Math.round(bottomGap)}px`);
+  }
+
+  const roleCount = document.querySelectorAll(".canvas-wrap [data-edge-role]").length;
+  const mainCount = document.querySelectorAll('.canvas-wrap [data-edge-role="main"]').length;
+  if (roleCount === 0 || mainCount === 0) say("[data-edge-role]", "missing");
+
+  const allPaths = [...document.querySelectorAll(".canvas-toolbar button")].find((button) => (button.textContent || "").trim() === "All paths");
+  const pressed = allPaths?.getAttribute("aria-pressed") === "true";
+  if (!pressed) {
+    for (const edge of document.querySelectorAll('.canvas-wrap [data-edge-role="branch"][data-edge-visual="dim"]')) {
+      const target = edge.getAttribute("data-edge-target") || "edge";
+      say(`[data-edge-role=branch][data-edge-target=${target}]`, "data-edge-visual=dim while All paths is off");
+      break;
+    }
+  }
+
+  if (cards.length > 0) {
+    let lowest = -Infinity;
+    for (const card of cards) lowest = Math.max(lowest, card.getBoundingClientRect().bottom);
+    for (const edge of document.querySelectorAll(".canvas-wrap [data-edge-role]")) {
+      const box = edge.getBoundingClientRect();
+      if (box.width < 0.5 && box.height < 0.5) continue;
+      const below = box.bottom - lowest;
+      if (below > EDGE_BELOW_CARD + 0.5) {
+        const role = edge.getAttribute("data-edge-role") || "edge";
+        const target = edge.getAttribute("data-edge-target") || "edge";
+        say(`[data-edge-role=${role}][data-edge-target=${target}]`, `extends ${Math.round(below)}px below the lowest card`);
+        break;
+      }
+    }
+  }
+
+  const controls = document.querySelector(".canvas-stage .react-flow__controls");
+  if (!(controls instanceof HTMLElement)) {
+    say(".react-flow__controls", "missing");
+  } else {
+    const style = getComputedStyle(controls);
+    const zoom = readZoom(viewport);
+    if (style.flexDirection !== "row") say(".react-flow__controls", `flex-direction ${style.flexDirection}`);
+    if (style.bottom !== "1px") say(".react-flow__controls", `bottom ${style.bottom}`);
+    if (zoom < MIN_ZOOM - 0.001) say(".react-flow__viewport", `zoom ${zoom.toFixed(3)} is under ${MIN_ZOOM}`);
+    const buttons = [...controls.querySelectorAll("button")];
+    if (buttons.length < 2) say(".react-flow__controls-button", "missing");
+    buttons.forEach((button, index) => {
+      const box = getComputedStyle(button);
+      const width = Number.parseFloat(box.width);
+      const height = Number.parseFloat(box.height);
+      if (Math.abs(width - ZOOM_BUTTON) > 0.6 || Math.abs(height - ZOOM_BUTTON) > 0.6) {
+        say(".react-flow__controls-button", `button ${index + 1} is ${width}x${height}`);
+      }
+    });
+    if (stage instanceof HTMLElement) {
+      const stageBox = stage.getBoundingClientRect();
+      const box = controls.getBoundingClientRect();
+      if (stageBox.bottom - box.top > CANVAS_PAD + 1.5) {
+        say(".react-flow__controls", `extends ${Math.round(stageBox.bottom - box.top)}px into the canvas, past the ${CANVAS_PAD}px pad`);
+      }
+    }
+    const box = controls.getBoundingClientRect();
+    for (const card of cards) {
+      if (!boxesOverlap(box, card.getBoundingClientRect())) continue;
+      say(".react-flow__controls", "overlaps a card");
+      break;
+    }
+  }
+
+  const marks = new Set();
+  for (const icon of document.querySelectorAll(".canvas-wrap .kind-icon")) {
+    marks.add((icon.innerHTML || "").replace(/\s+/g, ""));
+  }
+  if (marks.size < options.minIcons) say(".kind-icon", `${marks.size} distinct icon markups, need ${options.minIcons}`);
+
+  if (options.generated) {
+    const tokens = chipValue("Tokens");
+    const cost = chipValue("Cost");
+    if (tokens !== DASH) say(".run-head Tokens", `expected ${DASH} on a generated demo, saw ${tokens ?? "missing"}`);
+    if (cost !== DASH) say(".run-head Cost", `expected ${DASH} on a generated demo, saw ${cost ?? "missing"}`);
+  }
+  return problems;
+}
+
+async function assertBatch6(page, shot, options) {
+  const viewport = page.viewportSize();
+  if (!viewport || viewport.width !== WIDTH) {
+    throw new Error(`${shot}: viewport: width ${viewport ? viewport.width : "unset"}`);
+  }
+  const deadline = Date.now() + (options.settle || 0);
+  const args = { shot, canvas: options.canvas, minIcons: options.minIcons, generated: options.generated, askDate: options.askDate };
+  let problems = await page.evaluate(measureBatch6, args);
+  while (problems.length > 0 && Date.now() < deadline) {
+    await page.waitForTimeout(100);
+    problems = await page.evaluate(measureBatch6, args);
+  }
+  if (problems.length > 0) throw new Error(problems.join("\n"));
+}
+
+async function waitEdgesDrawn(page, shot) {
+  try {
+    await page.waitForFunction(
+      () => [...document.querySelectorAll('.canvas-wrap [data-edge-role="main"]')].some((edge) => {
+        const box = edge.getBoundingClientRect();
+        return box.width > 0.5 || box.height > 0.5;
+      }),
+      null,
+      { timeout: 15000 },
+    );
+  } catch {
+    const count = await page.evaluate(() => document.querySelectorAll('.canvas-wrap [data-edge-role="main"]').length);
+    throw new Error(`${shot}: [data-edge-role="main"]: edges not drawn (${count} in the DOM)`);
+  }
+}
+
+async function waitRunState(page, state) {
+  try {
+    await page.waitForFunction(
+      (expected) => document.querySelector(".run-page")?.getAttribute("data-run-state") === expected,
+      state,
+      { timeout: 45000 },
+    );
+  } catch {
+    const actual = await page.evaluate(() => document.querySelector(".run-page")?.getAttribute("data-run-state") || "missing");
+    throw new Error(`data-run-state ${actual}, expected ${state}`);
+  }
+}
+
 async function save(page, file) {
   await page.screenshot({ path: file, type: "png", fullPage: true });
 }
@@ -352,9 +587,34 @@ async function toggleTheme(page) {
   await page.waitForFunction(() => document.documentElement.dataset.theme === "dark", null, { timeout: 5000 });
 }
 
+async function selectBuiltKpi(page) {
+  // Same rule as lineageShotSelection: the first KPI node, in order, whose status is not gap.
+  const id = await page.evaluate(() => {
+    const nodes = [...document.querySelectorAll(".lineage-canvas button.lineage-node")];
+    const kpi = nodes.find((node) => node.getAttribute("data-layer") === "kpi" && !node.classList.contains("is-gap"));
+    if (!(kpi instanceof HTMLElement)) return "";
+    kpi.click();
+    return (kpi.querySelector(".lineage-id")?.textContent || "").trim();
+  });
+  if (!id) throw new Error("lineage: button.lineage-node: no built KPI");
+  try {
+    await page.waitForFunction(
+      (name) => [...document.querySelectorAll(".lineage-canvas button.lineage-node")].some((node) => {
+        return node.getAttribute("aria-pressed") === "true" && (node.querySelector(".lineage-id")?.textContent || "").trim() === name;
+      }),
+      id,
+      { timeout: 5000 },
+    );
+  } catch {
+    throw new Error(`lineage: button.lineage-node: ${id} stayed unselected`);
+  }
+}
+
 async function lineageShot(page, base, runId) {
   await page.goto(pageUrl(base, runPath(runId)), { waitUntil: "domcontentloaded" });
   await page.locator(".canvas-wrap .react-flow__node-governor").nth(LIVE_NODES - 1).waitFor();
+  await waitRunState(page, "finished");
+  await waitEdgesDrawn(page, "lineage");
   await page.getByRole("tab", { name: "Lineage" }).click();
   try {
     await page.waitForFunction(
@@ -367,6 +627,7 @@ async function lineageShot(page, base, runId) {
     throw new Error(`lineage edges ${count}`);
   }
   await toggleTheme(page);
+  await selectBuiltKpi(page);
   const board = page.locator(".lineage-canvas");
   await page.evaluate(() => {
     const scroller = document.querySelector(".run-page");
@@ -384,6 +645,8 @@ async function lineageShot(page, base, runId) {
 async function guardShot(page, base) {
   await page.goto(pageUrl(base, runPath(FALLBACK_ASK)), { waitUntil: "domcontentloaded" });
   await page.locator(".canvas-wrap .react-flow__node-governor").nth(9).waitFor();
+  await waitRunState(page, "finished");
+  await waitEdgesDrawn(page, "guard path");
   await page.waitForFunction(() => {
     const steps = Array.from(document.querySelectorAll(".waterfall-step"));
     const repair = steps.some((el) => el.classList.contains("outcome-repair"));
@@ -397,13 +660,7 @@ async function askRunShot(page, base, runId) {
   await page.goto(pageUrl(base, runPath(runId)), { waitUntil: "domcontentloaded" });
   await page.locator(".canvas-wrap .react-flow__node-governor").first().waitFor();
   await page.getByRole("tab", { name: "Guard path" }).click();
-  // The Now card lives on the Steps tab. Ask opens on Guard path, so finish is the header chip.
-  await page.waitForFunction(() => {
-    const nodes = document.querySelectorAll(".canvas-wrap .react-flow__node-governor").length;
-    const running = document.querySelector(".canvas-wrap .node-running");
-    const chip = document.querySelector(".run-head .chip")?.textContent || "";
-    return nodes >= 10 && !running && !/running/i.test(chip);
-  }, null, { timeout: 30000 });
+  await waitRunState(page, "finished");
   await page.getByRole("button", { name: "Fit graph" }).click();
   await page.evaluate(() => {
     document.querySelector(".run-page")?.scrollTo(0, 0);
@@ -447,11 +704,19 @@ async function main() {
       buildId = FALLBACK_BUILD;
     }
     if (!live) throw new Error("live frame missing");
+    await assertBatch6(live, "live build", {
+      canvas: true,
+      minIcons: 7,
+      generated: buildId !== recorded.build,
+      askDate: false,
+      settle: 1000,
+    });
     await save(live, path.join(out, "console-build-live.png"));
     await live.close();
 
     await lineageShot(page, base, buildId);
     await assertPage(page, errors);
+    await assertBatch6(page, "lineage", { canvas: false, minIcons: 0, generated: false, askDate: false, settle: 0 });
     const edges = await page.locator(".lineage-canvas .lineage-edge").count();
     if (edges < LINEAGE_EDGES) throw new Error(`lineage edges ${edges}`);
     await assertLayout(page, {
@@ -468,18 +733,28 @@ async function main() {
     await guardShot(page, base);
     await assertPage(page, errors);
     await assertLayout(page, NODE_LAYOUT);
+    await assertBatch6(page, "guard path", { canvas: false, minIcons: 0, generated: true, askDate: true, settle: 0 });
     await save(page, path.join(out, "console-ask-guard.png"));
     errors.length = 0;
 
     const askChoice = recorded.ask || FALLBACK_ASK;
+    let askId = askChoice;
     try {
       await askRunShot(page, base, askChoice);
     } catch (error) {
       if (!recorded.ask) throw error;
+      askId = FALLBACK_ASK;
       await askRunShot(page, base, FALLBACK_ASK);
     }
     await assertPage(page, errors);
     await assertLayout(page, NODE_LAYOUT);
+    await assertBatch6(page, "ask run", {
+      canvas: true,
+      minIcons: 5,
+      generated: askId !== recorded.ask,
+      askDate: true,
+      settle: 1500,
+    });
     await save(page, path.join(out, "console-ask-run.png"));
   } finally {
     await browser.close();

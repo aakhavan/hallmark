@@ -29,6 +29,10 @@ Vite serves the UI at `http://localhost:5173` and proxies `/v1/` to `http://loca
 
 A demo run is a shipped log. Opening one starts a replay: the original gaps, sped up, with no model call. The speeds are 1×, 4× and 16×. A run that is still going stays live; Replay switches a finished run back through the log.
 
+On a run, the canvas draws the main path and any loop the run took. Branch edges the run did not take stay hidden. All paths draws every edge, including those branches. The Graph pages always draw every edge.
+
+Generated demos show "—" for tokens and cost because the model is fake.
+
 The shipped demos are a full build (one design repair and one silver repair), an up-to-date build, an ask that was repaired, and an ask the guard blocked.
 
 ## Record a real run as a demo

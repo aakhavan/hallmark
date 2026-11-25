@@ -152,7 +152,7 @@ export function RunPage() {
   };
 
   return (
-    <div className="page run-page">
+    <div className="page run-page" data-run-state={view.run.state}>
       <header className="run-head">
         <div className="run-title">
           <div className="crumb">

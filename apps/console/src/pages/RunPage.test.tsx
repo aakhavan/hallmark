@@ -248,6 +248,38 @@ describe("RunPage renders demo run", () => {
     expect(panel.style.height).toBe(frame.style.height);
   });
 
+  it("run page exposes the run state", async () => {
+    scripted = [
+      { seq: 1, type: "run_started", graph: "build", ts: "2026-01-15T12:00:00+00:00" },
+      { seq: 2, type: "node_started", node: "profile", attempt: 1, graph: "build", ts: "2026-01-15T12:00:01+00:00" },
+    ];
+    vi.mocked(listRuns).mockResolvedValue([
+      summaryOf({ run_id: "build-live", graph: "build", status: "running", source: "live" }),
+    ]);
+    const running = renderRun("build-live");
+    expect(await screen.findByRole("region", { name: "Now" })).toBeInTheDocument();
+    expect(document.querySelector(".run-page")).toHaveAttribute("data-run-state", "running");
+    running.unmount();
+
+    scripted = demo.events;
+    vi.mocked(listRuns).mockResolvedValue([
+      summaryOf({
+        run_id: demo.run_id,
+        graph: demo.graph,
+        started: demo.started,
+        last_event: demo.last_event,
+        status: demo.status,
+        elapsed_ms: demo.elapsed_ms,
+        cost_usd: demo.cost_usd,
+        llm_calls: demo.llm_calls,
+        source: demo.source,
+      }),
+    ]);
+    renderRun(demo.run_id);
+    expect(await screen.findByText("Finished: Up to date")).toBeInTheDocument();
+    expect(document.querySelector(".run-page")).toHaveAttribute("data-run-state", "finished");
+  });
+
   it("generated demo shows a dash for tokens and cost", async () => {
     scripted = [
       { seq: 1, type: "run_started", graph: "build", ts: "2026-01-15T12:00:00+00:00" },
