@@ -65,3 +65,9 @@ This repo is **governor** (core + ask modules), built step by step by the code f
 
 - Contract: `docs/capstone/batch6.md` (sections 47-50). Targets stay the mockups in `docs/design/batch5/` (reference files, never edit them). Section 46 still holds.
 - Do not widen cards or lanes (1440 px width budget at zoom 0.85); grow height instead. Every new layout rule gets a real-DOM check in `apps/console/scripts/screenshots.mjs`.
+
+## Capstone batch 7 (H1 onwards): rename governor → Hallmark
+
+- Contract: `docs/capstone/batch7.md` (sections 51-58). Rename only: no behaviour changes beyond the two named in §54-55.
+- Never edit history files (§51.3) or frozen files (§51.4). DB schemas and roles, Docker data volumes, target repos, persisted names and Windows env vars keep working (§51.5-51.6).
+- Every env var is read through `hallmark.core.env` (new `HALLMARK_*` name first, old `GOVERNOR_*` name with one warning).
