@@ -2013,3 +2013,45 @@ For Amir: The reviewer's offline run of the Python tests (tests/ask/test_ask_run
 ## Additions for the next plan
 Batch 6 done; next is Amir's human gate. Open items: in the live shot the Steps panel's Now card covers the first row of the steps list; guard and ask-run shots use the same run (no recorded ask), so the guard shot shows a repaired ask, not a guard block. A real recorded Olist run (outside the factory) would replace the dash metrics.
 
+## Relocks
+- 27 Nov 2026 19:17: batch 7 spec (rename governor to Hallmark), written by Claude (changed: plan-batch6.yaml, plan-batch7.yaml, plan/accept/_rename.py, plan/accept/accept_h1.py, plan/accept/accept_h2.py, plan/accept/accept_h3.py, plan/accept/accept_h4.py, plan/accept/accept_h5.py, plan/prompts/H1.md, plan/prompts/H2.md, plan/prompts/H3.md, plan/prompts/H4.md, plan/prompts/H5.md, plan/prompts/X1.md, plan/prompts/X2.md, plan/prompts/X3.md)
+
+## X2 result
+*Tight canvas, quiet branch edges, heading, honest demo metrics, 25 Nov 2026 15:23.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/X2`.
+
+| check | ok | detail |
+|---|---|---|
+| capstone ground truth unchanged | yes | capstone ground truth unchanged |
+| canvas floor is 420 | yes | CANVAS_FLOOR = 420 |
+| edgeRole in edges.ts | yes | ok |
+| console source has runHeading | yes | ok |
+| console source has data-edge-role | yes | ok |
+| console source has data-edge-visual | yes | ok |
+| console source has data-edge-target | yes | ok |
+| console source has aria-pressed | yes | ok |
+| copy: All paths | yes | ok |
+| copy: not measured in generated demos | yes | ok |
+| required console tests present | yes | 7 found |
+| generated demos present | yes | 4 generated |
+| generated demos carry no token or cost metrics | yes | ok |
+| committed generated demos match a fresh generation | yes | 6 files |
+| pytest tests/integrations | yes | 63 passed in 26.80s |
+| required tests present | yes | 2 found |
+| pytest tests | yes | 804 passed, 33 skipped in 243.73s (0:04:03) |
+| pytest tests/build | yes | 208 passed, 12 skipped in 96.57s (0:01:36) |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m65 passed[39m[22m[90m (65)[39m | [2m   Start at [22m 15:22:01 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+
+Review: X2 matches section 49. Panel height = ceil(graph x fitted zoom) + 24 + 24 + toolbar, floor 420; top-aligned, horizontally centred fit; panel align-self:start and the side panel is pinned to the same height with internal scroll. edgeRole shares sidePartners with laneLayout; drawEdge hides untaken branches on run pages; the All paths aria-pressed toggle and Graph pages draw everything; data-edge-* attributes are rendered. runHeading falls back to a local timestamp. The generator drops tokens/cost and keeps llm_calls; only generated logs changed and regeneration is deterministic.
+
+For Amir: Small items, none blocking: test_demo_generation_is_deterministic nearly duplicates the existing test_demo_runs_deterministic. runHeading shows a dash if the first event's ts cannot be parsed (an edge case beyond the spec). The zoom-button overlap rule (item 5.4) can only be confirmed by the X3 real-DOM check.
+
+## Additions for X3
+X3: check in screenshots.mjs that (a) .canvas-frame and aside.panel have equal inline heights and the frame height is at least 420 and follows the graph; (b) on run pages no [data-edge-role=branch] edge has data-edge-visual=dim unless All paths is pressed; (c) every edge path stays at most 24 px below the lowest card (EDGE_BELOW_CARD); (d) the zoom controls (horizontal, 22px buttons, bottom:1px in the 24px CANVAS_PAD) do not overlap any card at zoom 0.85 and width 1440; (e) the ask heading reads 'Ask · d Mon, HH:MM'. jsdom measures frame width 0, so the zoom falls back to 1 there; only the real-DOM screenshot pass exercises the 0.85 path.
+

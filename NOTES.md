@@ -3,7 +3,7 @@
 Rules: under 150 lines. Current state, open questions, last two steps' result + additions. Older sections go to `NOTES-archive.md` (the factory rotates).
 
 ## Current state
-X3 done: screenshots.mjs measures every section-50 rule on the rendered page (status clip, lane top/bottom gaps, panel heights, no dim branch edges unless All paths, edge depth, zoom controls, icon variety, heading, generated-demo dashes) and fails the run on any violation. The run page exposes data-run-state; lineage/guard/ask shots wait for finished and drawn edges; the lineage shot selects the first built KPI. RunCanvas keeps measured sizes on controlled cards so edges stay drawn after run_finished. Five shots regenerated in docs/showcase; docs/console.md covers All paths and the generated-demo dashes. Awaiting Amir's human gate.
+H1 done: docs/rename/inventory.csv (1869 rows; 2849 hits: rename 1425, history 1144, manual 280), inventory.md with the counts line, per-folder table and a complete ## Manual section, baseline.json (tests 804, tests/build 208, tests/integrations 63, Vitest 67, no failures) and notes.md (no unrelated issues). No code changed. Next: H2 moves the package and imports.
 
 ## Open questions
 - G2b gate review (claude.ai, 22 Oct): golden set fine; but `fixture/build_green.py` stamps as_of from the wall clock (Sprint 4 behaviour), so a rebuild on another day shifts days_outstanding/overdue answers and breaks the golden as_of check. Spec change for G3 (item 0 + locked check): pin as_of in `fixture/AS_OF` = 2026-10-22T14:11:26+00:00. Needs `factory relock` before `approve G2b`.
@@ -20,45 +20,6 @@ X3 done: screenshots.mjs measures every section-50 rule on the rendered page (st
 - G3: dbt `source freshness` measures `_loaded_at` against the wall clock (DuckDB now()), and `_loaded_at` is now the pinned as_of, so green sources report warn after 12 h and error after 24 h. build_green.py accepts that (status pass/warn/error, 2 results) instead of failing. Side effect: green sources.json / meta.freshness are not "pass", so `lineage.failing_nodes` on the green build would flag the two sources. Clean fix (outside G3 paths): a project macro overriding `collect_freshness` to use `var('as_of')` as snapshotted_at, or `loaded_at_query` in _sources.yml. Amir decides.
 - G3: the prompt gave AS_OF as `2026-10-22T14:11:26+00:00`, but the locked check compares against `str()` of the YAML datetime, so fixture/AS_OF and as_of.txt use `2026-10-22 14:11:26+00:00` (same instant; fromisoformat reads both).
 - G3: `--llm` defaults to `fake` so nothing spends money by accident; G10 must pass `--llm openrouter`. The report records `llm`.
-
-## X2 result
-*Tight canvas, quiet branch edges, heading, honest demo metrics, 25 Nov 2026 15:23.*
-
-Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/X2`.
-
-| check | ok | detail |
-|---|---|---|
-| capstone ground truth unchanged | yes | capstone ground truth unchanged |
-| canvas floor is 420 | yes | CANVAS_FLOOR = 420 |
-| edgeRole in edges.ts | yes | ok |
-| console source has runHeading | yes | ok |
-| console source has data-edge-role | yes | ok |
-| console source has data-edge-visual | yes | ok |
-| console source has data-edge-target | yes | ok |
-| console source has aria-pressed | yes | ok |
-| copy: All paths | yes | ok |
-| copy: not measured in generated demos | yes | ok |
-| required console tests present | yes | 7 found |
-| generated demos present | yes | 4 generated |
-| generated demos carry no token or cost metrics | yes | ok |
-| committed generated demos match a fresh generation | yes | 6 files |
-| pytest tests/integrations | yes | 63 passed in 26.80s |
-| required tests present | yes | 2 found |
-| pytest tests | yes | 804 passed, 33 skipped in 243.73s (0:04:03) |
-| pytest tests/build | yes | 208 passed, 12 skipped in 96.57s (0:01:36) |
-| node 20+ on PATH | yes | v24.22.0 |
-| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
-| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
-| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
-| npm test | yes | [2m      Tests [22m [1m[32m65 passed[39m[22m[90m (65)[39m | [2m   Start at [22m 15:22:01 | [2m   Duration [2 |
-| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-
-Review: X2 matches section 49. Panel height = ceil(graph x fitted zoom) + 24 + 24 + toolbar, floor 420; top-aligned, horizontally centred fit; panel align-self:start and the side panel is pinned to the same height with internal scroll. edgeRole shares sidePartners with laneLayout; drawEdge hides untaken branches on run pages; the All paths aria-pressed toggle and Graph pages draw everything; data-edge-* attributes are rendered. runHeading falls back to a local timestamp. The generator drops tokens/cost and keeps llm_calls; only generated logs changed and regeneration is deterministic.
-
-For Amir: Small items, none blocking: test_demo_generation_is_deterministic nearly duplicates the existing test_demo_runs_deterministic. runHeading shows a dash if the first event's ts cannot be parsed (an edge case beyond the spec). The zoom-button overlap rule (item 5.4) can only be confirmed by the X3 real-DOM check.
-
-## Additions for X3
-X3: check in screenshots.mjs that (a) .canvas-frame and aside.panel have equal inline heights and the frame height is at least 420 and follows the graph; (b) on run pages no [data-edge-role=branch] edge has data-edge-visual=dim unless All paths is pressed; (c) every edge path stays at most 24 px below the lowest card (EDGE_BELOW_CARD); (d) the zoom controls (horizontal, 22px buttons, bottom:1px in the 24px CANVAS_PAD) do not overlap any card at zoom 0.85 and width 1440; (e) the ask heading reads 'Ask · d Mon, HH:MM'. jsdom measures frame width 0, so the zoom falls back to 1 there; only the real-DOM screenshot pass exercises the 0.85 path.
 
 ## X3 result
 *Screenshots with the batch-6 checks, docs (gate), 25 Nov 2026 18:20.*
@@ -94,3 +55,38 @@ Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 2 fix loop(s); bran
 Review: All ten section-50 checks are in screenshots.mjs and measure the rendered page; each would fail on the batch-5 shots (icon markup does not change with card state, so the icon count is honest). Lineage, guard and ask shots wait for data-run-state=finished and for drawn edges; the lineage shot selects the first built KPI (aov), with a Vitest test. RunCanvas now keeps the card sizes when it redraws cards, which fixes arrows disappearing when a run finished. Docs short and accurate. Five PNGs regenerated; I opened the four run-page shots and they match the mockup layout.
 
 For Amir: For the gate: (1) live shot, the Now card covers the first row of the steps list (Profile half hidden); (2) guard and ask-run shots are nearly the same (same fallback ask run, Guard path tab), so the guard shot doesn't show a block; (3) Tokens/Cost show a dash everywhere until a real recorded run exists.
+
+## H1 result
+*Inventory and test baseline (no code changes), 27 Nov 2026 20:09.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/H1`.
+
+| check | ok | detail |
+|---|---|---|
+| no changes outside docs/rename/ | yes | ok |
+| docs/rename/inventory.csv exists | yes | missing |
+| docs/rename/inventory.md exists | yes | missing |
+| docs/rename/baseline.json exists | yes | missing |
+| docs/rename/notes.md exists | yes | missing |
+| inventory.csv columns | yes | got ['class', 'line', 'note', 'path'] |
+| inventory rows well formed | yes | 1869 rows |
+| NOTES.md is one * row | yes | NOTES.md must be listed as NOTES.md,*,history,… |
+| every fresh hit is listed | yes | 2849 hits |
+| no rows for non-hits | yes | ok |
+| classes follow section 53 | yes | ok |
+| counts line matches the CSV | yes | line (1425, 1144, 280, 2849), CSV (1425, 1144, 280, 2849) |
+| ## Manual section covers the external items | yes | missing mentions: [] |
+| baseline.json readable | yes | missing or invalid |
+| baseline has no failures | yes | {} |
+| baseline has vitest titles | yes | empty |
+| baseline tests matches a fresh run | yes | 804 ids |
+| baseline tests/build matches a fresh run | yes | 208 ids |
+| baseline tests/integrations matches a fresh run | yes | 63 ids |
+| baseline vitest matches a fresh run | yes | 67 titles |
+
+Review: H1 inventory follows section 53: history rows only on history paths (* rows), DB roles/schemas, target repos, Slack action_ids, volumes, Airflow vars/DAG id and persisted names are manual, mixed lines are rename+partial. ## Manual is complete and plain English. Demo JSONL fixtures hit only by path, so no persisted event fields. baseline.json has 0 failures and matches fresh runs. Only docs/rename/ and NOTES.md changed. Minor: a few Slack mixed lines lack a partial: note; 8 rows use 'partial: no DB object stays' only to satisfy the acceptance regex.
+
+For Amir: The acceptance regex makes code-internal governor_* names (contextvar, cursor name, temp prefix, governor_dir) carry a 'partial:' note even though nothing on the line is kept. This is documented in docs/rename/notes.md. Consider loosening the regex in a later batch.
+
+## Additions for H2
+Use docs/rename/inventory.csv as the checklist. Manual rows keep their literal values: DB roles/schemas/*_local passwords, target-folder governor/ paths and governor/build-<id8> branches, Slack action_ids and /governor registration (slack/app.py:535), default channel 'governor' (slack/config.py:32), volumes governor-data/governor_pgdata, Airflow vars and DAG id governor_profile_raw, SQLite governor_finished_threads, localStorage governor-console-theme, .git/governor_published.json. Partial rows: rename only the non-kept part. slack/config.py:4 states the kept default channel 'governor'; keep that word. /governor in Slack docstrings (config.py:6-14, app.py:1/103/141) is still accepted. 'partial: no DB object stays' rows are plain renames. Every passing baseline id must survive under governor->hallmark.
