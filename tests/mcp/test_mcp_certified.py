@@ -14,7 +14,7 @@ import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from governor.ask import mcp_certified as m
+from hallmark.ask import mcp_certified as m
 
 TOOLS = ["describe_kpi", "gap_report", "list_certified_kpis", "query_kpi"]
 MARKER = "postgresql://governor_ask:s3cret-marker@db.example:5432/governor"
@@ -42,7 +42,7 @@ class FakeAdapter:
         self.calls: list[tuple[str, str | None]] = []
 
     def run(self, sql_text, *, timeout_s, row_cap, native=False, role=None):
-        from governor.core.adapters.base import QueryError
+        from hallmark.core.adapters.base import QueryError
 
         self.calls.append((sql_text, role))
         if self.fail:
@@ -83,7 +83,7 @@ def _stdio(calls, env_extra=None):
     env = {k: v for k, v in os.environ.items()
            if k not in ("GOVERNOR_MCP_ROLE", "GOVERNOR_PG_DSN", "GOVERNOR_PG_ADMIN_DSN")}
     env.update(env_extra or {})
-    params = StdioServerParameters(command=sys.executable, args=["-m", "governor.ask.mcp_certified"], env=env)
+    params = StdioServerParameters(command=sys.executable, args=["-m", "hallmark.ask.mcp_certified"], env=env)
 
     async def run():
         async with stdio_client(params) as (read, write):
@@ -195,6 +195,6 @@ def test_role_must_be_a_reader_role(monkeypatch):
     monkeypatch.delenv("GOVERNOR_MCP_ROLE")
     assert m.server_role() == "analyst"
     env = {**os.environ, "GOVERNOR_MCP_ROLE": "superuser"}
-    proc = subprocess.run([sys.executable, "-m", "governor.ask.mcp_certified"], env=env, capture_output=True,
+    proc = subprocess.run([sys.executable, "-m", "hallmark.ask.mcp_certified"], env=env, capture_output=True,
                           text=True, timeout=60, stdin=subprocess.DEVNULL)
     assert proc.returncode == 2 and "GOVERNOR_MCP_ROLE" in proc.stderr

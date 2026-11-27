@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from governor.ask import service
-from governor.ask.llm_testing import scripted
-from governor.core import paths
+from hallmark.ask import service
+from hallmark.ask.llm_testing import scripted
+from hallmark.core import paths
 
 ANALYST = {"Authorization": "Bearer test-analyst-token"}
 MARKER = "qqmarkerzz"
@@ -105,7 +105,7 @@ def test_stale_paused_thread_pruned_at_next_ask(make_client, monkeypatch):
 
 
 def test_secure_delete_is_on():
-    from governor.ask import checkpoints
+    from hallmark.ask import checkpoints
 
     con = checkpoints.connect(paths.CHECKPOINTS)
     try:

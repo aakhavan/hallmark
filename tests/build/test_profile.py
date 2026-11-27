@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from governor.build import __main__ as build_cli
-from governor.build.models import ColumnProfile, Profile
-from governor.build.profile import PATTERNS, TYPE_ORDER, infer_type, load_policy, profile_schema
-from governor.build.workspace import build_dsn
+from hallmark.build import __main__ as build_cli
+from hallmark.build.models import ColumnProfile, Profile
+from hallmark.build.profile import PATTERNS, TYPE_ORDER, infer_type, load_policy, profile_schema
+from hallmark.build.workspace import build_dsn
 
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / "knowledge" / "shop" / "policy.yaml"
@@ -161,7 +161,7 @@ def test_live_cli_out(tmp_path, capsys):
 
 def _fake_db(monkeypatch, data):
     """Column names stand in for SQL expressions; distinct counts come from ``data`` (a list of dicts)."""
-    from governor.build import profile as prof
+    from hallmark.build import profile as prof
 
     monkeypatch.setattr(prof, "_value", lambda col: col)
     monkeypatch.setattr(prof, "_distinct", lambda conn, rel, exprs, limit=None:

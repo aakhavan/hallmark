@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from governor.build.models import Profile
-from governor.build.profile import infer_type, load_policy
+from hallmark.build.models import Profile
+from hallmark.build.profile import infer_type, load_policy
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLE = ROOT / "testbed" / "sample"

@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from governor.integrations.console.artifacts import empty, from_target
-from governor.integrations.console.runs import list_runs
+from hallmark.integrations.console.artifacts import empty, from_target
+from hallmark.integrations.console.runs import list_runs
 
 ROOT = Path(__file__).resolve().parents[2]
 

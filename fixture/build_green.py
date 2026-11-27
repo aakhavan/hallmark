@@ -20,7 +20,7 @@ import duckdb
 
 import generate_raw
 import load_raw
-from governor.core import paths
+from hallmark.core import paths
 
 DBT_DIR = paths.DBT_PROJECT
 TARGET_DIR = DBT_DIR / "target"

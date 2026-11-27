@@ -8,8 +8,8 @@ import duckdb
 import pytest
 import yaml
 
-from governor.ask.catalog import build_cards, sql_tables
-from governor.ask.retrieval import HashEmbedder, fuse, search, tokens
+from hallmark.ask.catalog import build_cards, sql_tables
+from hallmark.ask.retrieval import HashEmbedder, fuse, search, tokens
 
 METRICS = {
     "version": 1,

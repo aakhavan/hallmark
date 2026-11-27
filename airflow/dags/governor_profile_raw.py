@@ -1,6 +1,6 @@
 """Profile governor's raw schema as a container workload (airflow-platform spec section 8, ADR 0001).
 
-Manual only. The task runs ``python -m governor.build profile`` inside the existing ``governor:local``
+Manual only. The task runs ``python -m hallmark.build profile`` inside the existing ``governor:local``
 image and writes ``/data/profiles/<run id>.json`` to the governor data volume, where the governor API
 serves it at ``GET /profiles/{run_id}``. Every connection value comes from an Airflow Variable rendered
 at run time (see docs/airflow.md); this file holds no credentials and imports only Airflow, the docker
@@ -34,7 +34,7 @@ with DAG(
         task_id="profile",
         image="governor:local",
         command=(
-            "python -m governor.build profile --schema raw --policy knowledge/shop/policy.yaml "
+            "python -m hallmark.build profile --schema raw --policy knowledge/shop/policy.yaml "
             "--out /data/profiles/{{ run_id | replace(':', '_') }}.json"
         ),
         mounts=[

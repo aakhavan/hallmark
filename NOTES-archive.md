@@ -2055,3 +2055,38 @@ For Amir: Small items, none blocking: test_demo_generation_is_deterministic near
 ## Additions for X3
 X3: check in screenshots.mjs that (a) .canvas-frame and aside.panel have equal inline heights and the frame height is at least 420 and follows the graph; (b) on run pages no [data-edge-role=branch] edge has data-edge-visual=dim unless All paths is pressed; (c) every edge path stays at most 24 px below the lowest card (EDGE_BELOW_CARD); (d) the zoom controls (horizontal, 22px buttons, bottom:1px in the 24px CANVAS_PAD) do not overlap any card at zoom 0.85 and width 1440; (e) the ask heading reads 'Ask · d Mon, HH:MM'. jsdom measures frame width 0, so the zoom falls back to 1 there; only the real-DOM screenshot pass exercises the 0.85 path.
 
+## X3 result
+*Screenshots with the batch-6 checks, docs (gate), 25 Nov 2026 18:20.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 2 fix loop(s); branch `factory/X3`.
+
+| check | ok | detail |
+|---|---|---|
+| docs/console.md: All paths | yes | ok |
+| docs/console.md: generated demo dash | yes | ok |
+| README run console section | yes | ok |
+| screenshot script has the batch-6 checks | yes | ok |
+| required console tests present | yes | 5 found |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m67 passed[39m[22m[90m (67)[39m | [2m   Start at [22m 16:37:39 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+| API up in open mode | yes | port 63235 |
+| build against the test API | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+| vite preview up | yes | http://127.0.0.1:63236 |
+| playwright chromium | yes |  |
+| screenshots | yes | > governor-console@0.0.0 screenshots | > node scripts/screenshots.mjs --url http://127.0.0.1:63236 --out C:\Users\amir0\ |
+| screenshot console-runs.png | yes | 56083 bytes |
+| screenshot console-build-live.png | yes | 206809 bytes |
+| screenshot console-build-lineage.png | yes | 256533 bytes |
+| screenshot console-ask-guard.png | yes | 142833 bytes |
+| screenshot console-ask-run.png | yes | 148657 bytes |
+| pytest tests | yes | 804 passed, 33 skipped in 239.17s (0:03:59) |
+| pytest tests/build | yes | 208 passed, 12 skipped in 97.19s (0:01:37) |
+
+Review: All ten section-50 checks are in screenshots.mjs and measure the rendered page; each would fail on the batch-5 shots (icon markup does not change with card state, so the icon count is honest). Lineage, guard and ask shots wait for data-run-state=finished and for drawn edges; the lineage shot selects the first built KPI (aov), with a Vitest test. RunCanvas now keeps the card sizes when it redraws cards, which fixes arrows disappearing when a run finished. Docs short and accurate. Five PNGs regenerated; I opened the four run-page shots and they match the mockup layout.
+
+For Amir: For the gate: (1) live shot, the Now card covers the first row of the steps list (Profile half hidden); (2) guard and ask-run shots are nearly the same (same fallback ask run, Guard path tab), so the guard shot doesn't show a block; (3) Tokens/Cost show a dash everywhere until a real recorded run exists.
+

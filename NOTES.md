@@ -3,7 +3,7 @@
 Rules: under 150 lines. Current state, open questions, last two steps' result + additions. Older sections go to `NOTES-archive.md` (the factory rotates).
 
 ## Current state
-H1 done: docs/rename/inventory.csv (1869 rows; 2849 hits: rename 1425, history 1144, manual 280), inventory.md with the counts line, per-folder table and a complete ## Manual section, baseline.json (tests 804, tests/build 208, tests/integrations 63, Vitest 67, no failures) and notes.md (no unrelated issues). No code changed. Next: H2 moves the package and imports.
+H2 done and reviewed (pass). The package now lives in src/hallmark (single git mv, no governor shim). All imports, module path strings and -m commands in src/, tests/, scripts/, fixture/, apps/streamlit/, airflow/, Dockerfile and langgraph.json use hallmark. pyproject is name hallmark with the one-line description, packages src/hallmark and script hallmark = hallmark.__main__:main; uv.lock regenerated with no dependency drift. python -m hallmark --help lists 17 real entry points; an unknown module exits 2. Suites match the baseline (tests 805/804 +1 new CLI test, build 208, integrations 63). Env vars, Slack, Docker image/user, DB names, README and docs are unchanged for H3/H4.
 
 ## Open questions
 - G2b gate review (claude.ai, 22 Oct): golden set fine; but `fixture/build_green.py` stamps as_of from the wall clock (Sprint 4 behaviour), so a rebuild on another day shifts days_outstanding/overdue answers and breaks the golden as_of check. Spec change for G3 (item 0 + locked check): pin as_of in `fixture/AS_OF` = 2026-10-22T14:11:26+00:00. Needs `factory relock` before `approve G2b`.
@@ -20,41 +20,6 @@ H1 done: docs/rename/inventory.csv (1869 rows; 2849 hits: rename 1425, history 1
 - G3: dbt `source freshness` measures `_loaded_at` against the wall clock (DuckDB now()), and `_loaded_at` is now the pinned as_of, so green sources report warn after 12 h and error after 24 h. build_green.py accepts that (status pass/warn/error, 2 results) instead of failing. Side effect: green sources.json / meta.freshness are not "pass", so `lineage.failing_nodes` on the green build would flag the two sources. Clean fix (outside G3 paths): a project macro overriding `collect_freshness` to use `var('as_of')` as snapshotted_at, or `loaded_at_query` in _sources.yml. Amir decides.
 - G3: the prompt gave AS_OF as `2026-10-22T14:11:26+00:00`, but the locked check compares against `str()` of the YAML datetime, so fixture/AS_OF and as_of.txt use `2026-10-22 14:11:26+00:00` (same instant; fromisoformat reads both).
 - G3: `--llm` defaults to `fake` so nothing spends money by accident; G10 must pass `--llm openrouter`. The report records `llm`.
-
-## X3 result
-*Screenshots with the batch-6 checks, docs (gate), 25 Nov 2026 18:20.*
-
-Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 2 fix loop(s); branch `factory/X3`.
-
-| check | ok | detail |
-|---|---|---|
-| docs/console.md: All paths | yes | ok |
-| docs/console.md: generated demo dash | yes | ok |
-| README run console section | yes | ok |
-| screenshot script has the batch-6 checks | yes | ok |
-| required console tests present | yes | 5 found |
-| node 20+ on PATH | yes | v24.22.0 |
-| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
-| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
-| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
-| npm test | yes | [2m      Tests [22m [1m[32m67 passed[39m[22m[90m (67)[39m | [2m   Start at [22m 16:37:39 | [2m   Duration [2 |
-| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-| API up in open mode | yes | port 63235 |
-| build against the test API | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-| vite preview up | yes | http://127.0.0.1:63236 |
-| playwright chromium | yes |  |
-| screenshots | yes | > governor-console@0.0.0 screenshots | > node scripts/screenshots.mjs --url http://127.0.0.1:63236 --out C:\Users\amir0\ |
-| screenshot console-runs.png | yes | 56083 bytes |
-| screenshot console-build-live.png | yes | 206809 bytes |
-| screenshot console-build-lineage.png | yes | 256533 bytes |
-| screenshot console-ask-guard.png | yes | 142833 bytes |
-| screenshot console-ask-run.png | yes | 148657 bytes |
-| pytest tests | yes | 804 passed, 33 skipped in 239.17s (0:03:59) |
-| pytest tests/build | yes | 208 passed, 12 skipped in 97.19s (0:01:37) |
-
-Review: All ten section-50 checks are in screenshots.mjs and measure the rendered page; each would fail on the batch-5 shots (icon markup does not change with card state, so the icon count is honest). Lineage, guard and ask shots wait for data-run-state=finished and for drawn edges; the lineage shot selects the first built KPI (aov), with a Vitest test. RunCanvas now keeps the card sizes when it redraws cards, which fixes arrows disappearing when a run finished. Docs short and accurate. Five PNGs regenerated; I opened the four run-page shots and they match the mockup layout.
-
-For Amir: For the gate: (1) live shot, the Now card covers the first row of the steps list (Profile half hidden); (2) guard and ask-run shots are nearly the same (same fallback ask run, Guard path tab), so the guard shot doesn't show a block; (3) Tokens/Cost show a dash everywhere until a real recorded run exists.
 
 ## H1 result
 *Inventory and test baseline (no code changes), 27 Nov 2026 20:09.*
@@ -88,5 +53,39 @@ Review: H1 inventory follows section 53: history rows only on history paths (* r
 
 For Amir: The acceptance regex makes code-internal governor_* names (contextvar, cursor name, temp prefix, governor_dir) carry a 'partial:' note even though nothing on the line is kept. This is documented in docs/rename/notes.md. Consider loosening the regex in a later batch.
 
-## Additions for H2
-Use docs/rename/inventory.csv as the checklist. Manual rows keep their literal values: DB roles/schemas/*_local passwords, target-folder governor/ paths and governor/build-<id8> branches, Slack action_ids and /governor registration (slack/app.py:535), default channel 'governor' (slack/config.py:32), volumes governor-data/governor_pgdata, Airflow vars and DAG id governor_profile_raw, SQLite governor_finished_threads, localStorage governor-console-theme, .git/governor_published.json. Partial rows: rename only the non-kept part. slack/config.py:4 states the kept default channel 'governor'; keep that word. /governor in Slack docstrings (config.py:6-14, app.py:1/103/141) is still accepted. 'partial: no DB object stays' rows are plain renames. Every passing baseline id must survive under governor->hallmark.
+## H2 result
+*Package and imports, 27 Nov 2026 20:43.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/H2`.
+
+| check | ok | detail |
+|---|---|---|
+| src/governor is gone | yes | src/governor still exists |
+| src/hallmark/__init__.py | yes | missing |
+| src/hallmark/__main__.py | yes | missing |
+| distribution name hallmark | yes | name = 'hallmark' |
+| pyproject description is the one-liner | yes | 'Hallmark — an agentic data platform: agents build a governed medallion warehouse from raw tables, people approve each s |
+| wheel packages src/hallmark | yes | ['src/hallmark'] |
+| script hallmark | yes | {'hallmark': 'hallmark.__main__:main'} |
+| uv.lock names hallmark | yes | run `uv lock` |
+| python -m hallmark --help | yes | rc 0: Hallmark � an agentic data platform: agents build a governed medallion warehouse from raw tables, people approve e |
+| hallmark --help (script) | yes | rc 0 |
+| unknown module exits 2 | yes | rc 2 |
+| no old package references in code | yes | ok |
+| test_cli_help_lists_entry_points present | yes | missing |
+| history files untouched | yes | ok |
+| evaluation/ byte-identical | yes | ok |
+| prompt files found in base | yes | none |
+| prompt files byte-identical | yes | 11 identical |
+| knowledge YAML parses identical | yes | ok |
+| baseline.json readable | yes | docs/rename/baseline.json missing or invalid |
+| pytest tests vs baseline | yes | 805 passed (baseline 804), 33 skipped |
+| pytest tests/build vs baseline | yes | 208 passed (baseline 208), 12 skipped |
+| pytest tests/integrations vs baseline | yes | 63 passed (baseline 63), 0 skipped |
+
+Review: H2 moves src/governor to src/hallmark in one git mv (renames in status) and has no import shim. Imports, module strings, -m commands, langgraph.json, Dockerfile RUN/CMD, airflow command and scripts all use hallmark. pyproject name/description/packages/script are exact; uv.lock only renames and reorders, no dependency drift. __main__.py scans for real entry points and uses runpy; an unknown module exits 2. Prompts and evaluation/ are byte-identical. 805 vs 804 baseline passed, renamed ids follow the substitution. Env, Slack, Docker image and DB names are untouched.
+
+For Amir: The acceptance JSON prints each check's failure text even when it passes (e.g. 'src/governor still exists' with ok:true); the real state was confirmed. Worth fixing the script's detail strings before H5 so the gate output isn't misleading.
+
+## Additions for H3
+H3: identifiers still to rename: class GovernorSlack (slack/app.py:185, imported by 6 integration tests), FastMCP names 'governor-ask'/'governor-certified' (mcp_server.py:42, mcp_certified.py:29), FastAPI title 'governor-ask' (api/app.py:151), thread name 'governor-slack-work', Slack help text '/governor ...' in blocks.py (show /hallmark), publish.py GOVERNOR author tuple and 'governor: build' messages (check inventory: target-repo branch governor/build-<id8> is manual/persisted). The target folder name 'governor' in graph.py/gold.py/publish.py/artifacts.py/workspace.py and the dev_governor SCHEMA constants in silver.py/build_eval.py go to legacy.py. The Dockerfile still has USER governor and the governor:local image; the airflow DAG still uses image governor:local. tests/integrations/test_slack_ask.py keeps the governor_ask/governor_analyst role values with explicit hallmark_* ids; keep those ids.

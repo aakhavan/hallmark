@@ -10,8 +10,8 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from governor.eval import golden
-from governor.eval.golden import GoldenSet, Question, Split, load_golden, load_split, verify_frozen
+from hallmark.eval import golden
+from hallmark.eval.golden import GoldenSet, Question, Split, load_golden, load_split, verify_frozen
 
 FIXTURE = {
     "as_of": "2030-01-15T09:00:00+00:00",

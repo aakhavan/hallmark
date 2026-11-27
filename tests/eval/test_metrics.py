@@ -9,8 +9,8 @@ import sqlglot
 import yaml
 from sqlglot import exp
 
-from governor.core import paths
-from governor.eval.checker import run_gold
+from hallmark.core import paths
+from hallmark.eval.checker import run_gold
 
 FIELDS = {"id", "label", "definition", "sql", "grain", "time_column", "synonyms", "owner"}
 REQUIRED = {

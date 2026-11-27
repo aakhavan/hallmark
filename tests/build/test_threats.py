@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from governor.build import design, docs, gold, silver
-from governor.build.llm import FakeBuildLLM
-from governor.build.models import Proposal
-from governor.build.redact import redact_error
-from governor.build.workspace import init_target
-from governor.core.catalogue import ApprovedDecisions, load_blueprint, load_kpis
+from hallmark.build import design, docs, gold, silver
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.build.models import Proposal
+from hallmark.build.redact import redact_error
+from hallmark.build.workspace import init_target
+from hallmark.core.catalogue import ApprovedDecisions, load_blueprint, load_kpis
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "build"

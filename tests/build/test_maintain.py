@@ -3,8 +3,8 @@ must never be called."""
 import datetime as dt
 import json
 
-from governor.build import design, events, graph
-from governor.build.llm import FakeBuildLLM
+from hallmark.build import design, events, graph
+from hallmark.build.llm import FakeBuildLLM
 
 APPROVED_ON = dt.date(2026, 11, 17)
 

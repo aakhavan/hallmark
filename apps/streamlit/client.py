@@ -3,7 +3,7 @@
 ``GOVERNOR_API_URL`` is the API base URL (``http://api:8000`` in compose). The
 special value ``asgi`` serves the API in-process through
 ``httpx.ASGITransport`` (tests and single-process demos); this module is the
-only place in the UI that imports ``governor.api``.
+only place in the UI that imports ``hallmark.api``.
 
 The caller's role comes from the bearer token alone; the client never sends a
 role. Tokens are not logged and never appear in error messages.
@@ -69,7 +69,7 @@ class ApiClient:
         raise ApiError(response.status_code, error, code)
 
     async def _asgi_request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
-        from governor.api import app as api_app  # in-process mode only
+        from hallmark.api import app as api_app  # in-process mode only
 
         transport = httpx.ASGITransport(app=api_app.app)
         async with httpx.AsyncClient(transport=transport, base_url="http://governor", timeout=self.timeout) as http:

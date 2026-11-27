@@ -8,12 +8,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from governor.build import events, graph
-from governor.build.llm import FakeBuildLLM
-from governor.core.catalogue import load_approved
-from governor.integrations.slack import blocks, notifier
-from governor.integrations.slack.app import GovernorSlack, UsageError, parse_command
-from governor.integrations.slack.config import NOTIFIER_SPEC, SlackConfig
+from hallmark.build import events, graph
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.core.catalogue import load_approved
+from hallmark.integrations.slack import blocks, notifier
+from hallmark.integrations.slack.app import GovernorSlack, UsageError, parse_command
+from hallmark.integrations.slack.config import NOTIFIER_SPEC, SlackConfig
 
 APPROVER, OTHER = "U_AMIR", "U_GUEST"
 TID = "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b"

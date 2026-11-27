@@ -7,11 +7,11 @@ import json
 import shutil
 from pathlib import Path
 
-from governor.core.runtrace.fold import fold
-from governor.core.runtrace.registry import ASK_NODES, BUILD_NODES
+from hallmark.core.runtrace.fold import fold
+from hallmark.core.runtrace.registry import ASK_NODES, BUILD_NODES
 
 ROOT = Path(__file__).resolve().parents[2]
-DEMO = ROOT / "src" / "governor" / "integrations" / "console" / "demo"
+DEMO = ROOT / "src" / "hallmark" / "integrations" / "console" / "demo"
 
 
 def _script():
@@ -183,7 +183,7 @@ def test_demo_artifacts_have_staging_and_gaps():
 
 def test_studio_graphs_compile_offline(monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-    from governor.integrations import studio
+    from hallmark.integrations import studio
 
     built = studio.build()
     asked = studio.ask()

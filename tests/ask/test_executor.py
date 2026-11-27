@@ -8,8 +8,8 @@ import time
 import duckdb
 import pytest
 
-from governor.ask import executor
-from governor.ask.executor import QueryError, QueryTimeout, dry_run, execute, run_readonly
+from hallmark.ask import executor
+from hallmark.ask.executor import QueryError, QueryTimeout, dry_run, execute, run_readonly
 
 ACCESS = """
 version: 1

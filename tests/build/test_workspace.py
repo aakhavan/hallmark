@@ -7,9 +7,9 @@ import sys
 import pytest
 import yaml
 
-from governor.build import __main__ as build_cli
-from governor.build.dbt import run_dbt
-from governor.build.workspace import build_dsn, init_target, sync_sources, write_sources
+from hallmark.build import __main__ as build_cli
+from hallmark.build.dbt import run_dbt
+from hallmark.build.workspace import build_dsn, init_target, sync_sources, write_sources
 
 TABLES = {"orders": ["order_id", "status"], "items": ["order_id", "price"]}
 

@@ -27,8 +27,8 @@ RUN uv sync --frozen --no-dev
 # at build time, so the image carries a fixed, read-only warehouse (as_of is
 # pinned in fixture/AS_OF).
 RUN python fixture/build_green.py \
- && python -m governor.core.harvest artifacts/green --out artifacts/meta.duckdb \
- && python -m governor.ask.catalog build \
+ && python -m hallmark.core.harvest artifacts/green --out artifacts/meta.duckdb \
+ && python -m hallmark.ask.catalog build \
  && rm -rf fixture/billing_mart/target fixture/billing_mart/logs fixture/billing_mart/warehouse.duckdb logs
 
 # Writable run state (decision traces, checkpoints) lives only in /data.
@@ -42,4 +42,4 @@ USER governor
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"
-CMD ["uvicorn", "governor.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "hallmark.api.app:app", "--host", "0.0.0.0", "--port", "8000"]

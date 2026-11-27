@@ -15,9 +15,9 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 foreach ($p in $Planners) {
     $tag = ($p -replace "[^A-Za-z0-9]", "_")
     Write-Host "== planner $p, $Runs runs"
-    uv run python -m governor.eval.build_eval --system agent --runs $Runs --gold evaluation/build_gold/olist_gold.yaml `
+    uv run python -m hallmark.eval.build_eval --system agent --runs $Runs --gold evaluation/build_gold/olist_gold.yaml `
         --out "$out/build_agent_$tag.json" --plan-model $p --write-model $WriteModel --max-cost-usd $MaxCostUsd
     if ($LASTEXITCODE -ne 0) { Write-Host "   planner $p failed (exit $LASTEXITCODE); continuing" }
 }
 uv run python scripts/sweep_csv.py $out
-uv run python -m governor.eval.capstone_report --reports $out --out evaluation/sweep_report.md
+uv run python -m hallmark.eval.capstone_report --reports $out --out evaluation/sweep_report.md

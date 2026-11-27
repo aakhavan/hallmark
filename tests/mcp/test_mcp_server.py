@@ -26,7 +26,7 @@ def _session(calls: list[tuple[str, dict]], role: str | None = None) -> tuple[di
     env = {k: v for k, v in os.environ.items() if k != "GOVERNOR_MCP_ROLE"}
     if role:
         env["GOVERNOR_MCP_ROLE"] = role
-    params = StdioServerParameters(command=sys.executable, args=["-m", "governor.ask.mcp_server"], env=env)
+    params = StdioServerParameters(command=sys.executable, args=["-m", "hallmark.ask.mcp_server"], env=env)
 
     async def run() -> tuple[dict, list]:
         async with stdio_client(params) as (read, write):
@@ -92,7 +92,7 @@ def test_role_comes_from_the_environment():
 def test_unknown_role_refuses_to_start():
     env = {**os.environ, "GOVERNOR_MCP_ROLE": "superuser"}
     proc = subprocess.run(
-        [sys.executable, "-m", "governor.ask.mcp_server"], env=env, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL
+        [sys.executable, "-m", "hallmark.ask.mcp_server"], env=env, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL
     )
     assert proc.returncode == 2
     assert "GOVERNOR_MCP_ROLE" in proc.stderr

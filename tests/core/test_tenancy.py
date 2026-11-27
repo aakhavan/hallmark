@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from psycopg.conninfo import conninfo_to_dict
 
-from governor.core import tenancy
-from governor.core.tenancy import TenantError, load_tenants, tenants_path
+from hallmark.core import tenancy
+from hallmark.core.tenancy import TenantError, load_tenants, tenants_path
 
 
 def _root(path: Path, kpis: bool = True, blueprint: bool = True) -> Path:

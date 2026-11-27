@@ -5,10 +5,10 @@ from pathlib import Path
 
 from langgraph.types import Command
 
-from governor.ask.checkpoints import invoke, open_saver
-from governor.ask.graph import build_graph
-from governor.core.runtrace import RunLog, fold, topology
-from governor.core.runtrace.registry import ASK_NODES
+from hallmark.ask.checkpoints import invoke, open_saver
+from hallmark.ask.graph import build_graph
+from hallmark.core.runtrace import RunLog, fold, topology
+from hallmark.core.runtrace.registry import ASK_NODES
 from test_graph import VALID_SUM, Script, answer_json, env, plan_json, sql_json  # noqa: F401
 
 MARKER = "ZZMARKER_7781"

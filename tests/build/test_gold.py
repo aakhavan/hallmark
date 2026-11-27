@@ -12,12 +12,12 @@ import sqlglot
 import yaml
 from sqlglot import exp
 
-from governor.build import gold, graph, silver
-from governor.build.dbt import DbtResult
-from governor.build.llm import FakeBuildLLM
-from governor.build.models import Proposal
-from governor.build.workspace import init_target
-from governor.core.catalogue import BlueprintException, load_blueprint, load_kpis
+from hallmark.build import gold, graph, silver
+from hallmark.build.dbt import DbtResult
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.build.models import Proposal
+from hallmark.build.workspace import init_target
+from hallmark.core.catalogue import BlueprintException, load_blueprint, load_kpis
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "build"
@@ -393,7 +393,7 @@ def _raw_ready() -> bool:
     try:
         import psycopg
 
-        from governor.build.workspace import build_dsn
+        from hallmark.build.workspace import build_dsn
 
         with psycopg.connect(build_dsn(), connect_timeout=3) as c:
             if c.execute("select count(*) from information_schema.tables where table_schema = 'raw'").fetchone()[0] < 9:
@@ -468,8 +468,8 @@ def expected_values():
 def test_live_sample_build_matches_independent_values(tmp_path, profile, good):
     import psycopg
 
-    from governor.build.__main__ import raw_tables
-    from governor.build.workspace import build_dsn, write_sources
+    from hallmark.build.__main__ import raw_tables
+    from hallmark.build.workspace import build_dsn, write_sources
 
     t = tmp_path / "t"
     init_target(t, "shop")

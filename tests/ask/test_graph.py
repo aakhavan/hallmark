@@ -11,9 +11,9 @@ import duckdb
 import pytest
 from langgraph.types import Command
 
-from governor.ask import executor
-from governor.ask.graph import MSG_FALLBACK, MSG_GUARD, build_graph, fill_answer, format_value
-from governor.ask.llm_testing import FakeLLM
+from hallmark.ask import executor
+from hallmark.ask.graph import MSG_FALLBACK, MSG_GUARD, build_graph, fill_answer, format_value
+from hallmark.ask.llm_testing import FakeLLM
 
 AS_OF = datetime.fromisoformat("2025-03-15 09:00:00+00:00")
 

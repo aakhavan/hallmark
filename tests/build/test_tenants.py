@@ -9,13 +9,13 @@ from pathlib import Path
 import pytest
 from psycopg.conninfo import conninfo_to_dict
 
-from governor.build import __main__ as cli
-from governor.build import certify as cert
-from governor.build import graph
-from governor.build.llm import FakeBuildLLM
-from governor.core import paths
-from governor.core.catalogue import load_kpis
-from governor.core.tenancy import load_tenants
+from hallmark.build import __main__ as cli
+from hallmark.build import certify as cert
+from hallmark.build import graph
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.core import paths
+from hallmark.core.catalogue import load_kpis
+from hallmark.core.tenancy import load_tenants
 
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = {"alpha": "aaa_", "beta": "bbb_"}
@@ -80,7 +80,7 @@ def test_run_for_tenant_uses_only_its_knowledge(tenants, tmp_path, profile, good
 
 
 def test_run_for_tenant_profiles_its_own_database(tenants, profile, good, monkeypatch):
-    from governor.build import profile as profiling
+    from hallmark.build import profile as profiling
 
     seen: list[tuple[str, str, dict]] = []
 
@@ -186,7 +186,7 @@ def test_cli_tenant_fills_target_and_refuses_mismatch(tenants, tmp_path, profile
         published.append(Path(target))
         return {"status": "nothing_to_publish", "reason": "the build matches main"}
 
-    monkeypatch.setattr("governor.build.publish.publish", fake_publish)
+    monkeypatch.setattr("hallmark.build.publish.publish", fake_publish)
     assert cli.main(["publish", "--tenant", "beta"]) == 0
     assert published == [b.target]
     assert cli.main(["publish", "--tenant", "beta", "--target", str(a.target)]) == 2

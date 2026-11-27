@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from governor.eval import run
+from hallmark.eval import run
 
 QUESTIONS = {
     "as_of": "2026-10-22T14:11:26+00:00",

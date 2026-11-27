@@ -2,12 +2,12 @@
 import json
 from pathlib import Path
 
-from governor.build import graph, gold
-from governor.build.dbt import DbtResult
-from governor.build.llm import FakeBuildLLM
-from governor.build.models import Proposal
-from governor.core.runtrace import RunLog, topology
-from governor.core.runtrace.registry import BUILD_NODES
+from hallmark.build import graph, gold
+from hallmark.build.dbt import DbtResult
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.build.models import Proposal
+from hallmark.core.runtrace import RunLog, topology
+from hallmark.core.runtrace.registry import BUILD_NODES
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "build"

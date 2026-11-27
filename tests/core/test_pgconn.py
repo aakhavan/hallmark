@@ -6,8 +6,8 @@ import pytest
 import yaml
 from psycopg.conninfo import conninfo_to_dict
 
-from governor.build.workspace import build_address, build_dsn, init_target
-from governor.core.pgconn import connect_timeout_s, with_timeout
+from hallmark.build.workspace import build_address, build_dsn, init_target
+from hallmark.core.pgconn import connect_timeout_s, with_timeout
 
 
 def test_with_timeout_adds_connect_timeout_once(monkeypatch):
@@ -56,7 +56,7 @@ def test_build_address_has_no_secrets(monkeypatch):
 
 def test_unreachable_database_fails_within_timeout(monkeypatch):
     """17 Nov: a container up without its port; profiling waited forever. A socket that listens but never answers."""
-    from governor.build.profile import profile_schema
+    from hallmark.build.profile import profile_schema
 
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.bind(("127.0.0.1", 0))

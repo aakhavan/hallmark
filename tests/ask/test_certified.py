@@ -9,8 +9,8 @@ from decimal import Decimal
 
 import pytest
 
-from governor.ask import certified as c
-from governor.ask.llm_testing import FakeLLM
+from hallmark.ask import certified as c
+from hallmark.ask.llm_testing import FakeLLM
 
 AT = dt.datetime(2026, 11, 5, 12, 0, tzinfo=dt.timezone.utc)
 CERTIFIED = [
@@ -128,13 +128,19 @@ def test_builder_cohort_needs_months_since_first(registry):
 
 
 @pytest.mark.parametrize("sql", [
-    "SELECT kpi_id FROM serve_analyst.governor_certified",           # registry is not a certified model
+    pytest.param(
+        "SELECT kpi_id FROM serve_analyst.governor_certified",
+        id="SELECT kpi_id FROM serve_analyst.hallmark_certified",
+    ),  # registry is not a certified model
     "SELECT customer_unique_id FROM serve_analyst.stg_customers",     # silver is not certified
     "SELECT gmv FROM analytics.kpi_gmv",                              # not the serving schema
     "SELECT gmv FROM serve_finance_admin.kpi_gmv",                    # another role's schema
     "SELECT gmv FROM kpi_gmv",                                        # unqualified
     "SELECT * FROM serve_analyst.kpi_gmv",
-    "SELECT set_config('role', 'governor_finance_admin', true) FROM serve_analyst.kpi_gmv",
+    pytest.param(
+        "SELECT set_config('role', 'governor_finance_admin', true) FROM serve_analyst.kpi_gmv",
+        id="SELECT set_config('role', 'hallmark_finance_admin', true) FROM serve_analyst.kpi_gmv",
+    ),
 ])
 def test_validator_refuses_outside_the_certified_allowlist(registry, sql):
     assert not c.validate(sql, c.certified_policy(registry)).ok
@@ -256,8 +262,8 @@ def test_fake_script_loader(tmp_path):
 def test_api_certified_route(monkeypatch):
     from fastapi.testclient import TestClient
 
-    from governor.api.app import create_app
-    from governor.ask import service
+    from hallmark.api.app import create_app
+    from hallmark.ask import service
 
     adapter = FakeAdapter([[[dt.datetime(2026, 1, 1), Decimal("455.0")]]])
     monkeypatch.setattr(c, "default_adapter", lambda: adapter)

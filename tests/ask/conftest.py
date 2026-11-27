@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from governor.core import paths
+from hallmark.core import paths
 
 
 @pytest.fixture(autouse=True)

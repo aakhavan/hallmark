@@ -3,10 +3,10 @@ escalation reason, the runner allowlist, design.md without mappings and the PR l
 import json
 from types import SimpleNamespace
 
-from governor.build import graph
-from governor.build.llm import FakeBuildLLM
-from governor.integrations.slack import blocks, notifier
-from governor.integrations.slack.app import RUN_REFUSAL, GovernorSlack
+from hallmark.build import graph
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.integrations.slack import blocks, notifier
+from hallmark.integrations.slack.app import RUN_REFUSAL, GovernorSlack
 from test_slack import APPROVER, OTHER, Responder, _config, _inline, _no_dbt, _to_gate, _wire
 
 TA, TB, TC, TD = (f"{c * 8}-0000-4000-8000-000000000000" for c in "abcd")

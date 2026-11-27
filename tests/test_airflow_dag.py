@@ -21,7 +21,7 @@ def _call_kwargs(name: str) -> dict[str, ast.expr]:
     raise AssertionError(f"no {name}(...) call")
 
 
-def test_dag_imports_no_governor():
+def test_dag_imports_no_hallmark():
     mods = set()
     for node in ast.walk(_tree()):
         if isinstance(node, ast.Import):
@@ -29,7 +29,7 @@ def test_dag_imports_no_governor():
         elif isinstance(node, ast.ImportFrom):
             assert node.level == 0, "no relative imports"
             mods.add((node.module or "").split(".")[0])
-    assert "governor" not in mods
+    assert "hallmark" not in mods
     assert mods <= ALLOWED, mods - ALLOWED
 
 

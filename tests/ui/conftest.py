@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from governor.ask import service
-from governor.core import paths
+from hallmark.ask import service
+from hallmark.core import paths
 
 ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "apps" / "streamlit"
@@ -38,7 +38,7 @@ def _state_dir(tmp_path_factory, monkeypatch):
 @pytest.fixture
 def use_api(monkeypatch):
     """Serve a fresh API app (env tokens; ``llm=`` scripts the model) to the asgi client."""
-    from governor.api import app as api_app
+    from hallmark.api import app as api_app
 
     def use(**kwargs):
         monkeypatch.setattr(api_app, "app", api_app.create_app(**kwargs))

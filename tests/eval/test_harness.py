@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from governor.eval.golden import Question
-from governor.eval.harness import SUMMARY_KEYS, score_item, summarize
-from governor.eval.systems import SystemOutput, available, get_system
+from hallmark.eval.golden import Question
+from hallmark.eval.harness import SUMMARY_KEYS, score_item, summarize
+from hallmark.eval.systems import SystemOutput, available, get_system
 
 
 def item(expect: str, behaviour: str, correct: bool, *, category: str = "simple", sql: str | None = None,

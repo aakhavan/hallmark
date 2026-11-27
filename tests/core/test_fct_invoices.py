@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import timezone
 
-from governor.core import paths
-from governor.core.warehouse import connect
+from hallmark.core import paths
+from hallmark.core.warehouse import connect
 
 SQL = paths.DBT_PROJECT / "models" / "marts" / "fct_invoices.sql"
 

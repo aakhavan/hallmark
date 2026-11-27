@@ -5,10 +5,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from governor.build import graph
-from governor.build.llm import FakeBuildLLM
-from governor.integrations.slack import blocks, notifier
-from governor.integrations.slack.app import GovernorSlack
+from hallmark.build import graph
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.integrations.slack import blocks, notifier
+from hallmark.integrations.slack.app import GovernorSlack
 from test_slack import APPROVER, OTHER, Responder, _config, _inline, _no_dbt, _to_gate, _wire
 
 TA = "aaaaaaaa-0000-4000-8000-000000000000"
@@ -26,7 +26,7 @@ def _built(fake, tmp_path) -> notifier.Notifier:
 
 
 def _certify(tmp_path) -> str:
-    return f'python -m governor.build certify --target {_config(tmp_path).targets["olist"]} --by "Amir Akhavan"'
+    return f'python -m hallmark.build certify --target {_config(tmp_path).targets["olist"]} --by "Amir Akhavan"'
 
 
 def _progress(fake, n) -> list[dict]:

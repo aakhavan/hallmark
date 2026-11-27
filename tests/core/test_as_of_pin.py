@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from governor.core import paths
+from hallmark.core import paths
 
 sys.path.insert(0, str(paths.FIXTURE))
 import load_raw  # noqa: E402

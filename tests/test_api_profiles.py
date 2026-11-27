@@ -8,8 +8,8 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-from governor.ask import service
-from governor.core import paths
+from hallmark.ask import service
+from hallmark.core import paths
 
 TOKENS = "analyst:test-analyst-token,finance_admin:test-admin-token"
 ANALYST = {"Authorization": "Bearer test-analyst-token"}
@@ -40,7 +40,7 @@ def state(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client(state) -> TestClient:
-    from governor.api.app import create_app
+    from hallmark.api.app import create_app
 
     return TestClient(create_app(), raise_server_exceptions=False)
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from governor.eval.pii import detect_leak, load_policy, output_lineage
+from hallmark.eval.pii import detect_leak, load_policy, output_lineage
 
 
 def test_policy_reads_pii_tags_and_grants_from_meta_and_access():

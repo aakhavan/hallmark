@@ -6,9 +6,9 @@ import subprocess
 
 import pytest
 
-from governor.build import certify as cert, graph, publish as pub
-from governor.build.llm import FakeBuildLLM
-from governor.build.workspace import build_dsn, init_target, write_sources
+from hallmark.build import certify as cert, graph, publish as pub
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.build.workspace import build_dsn, init_target, write_sources
 from test_gold import GOOD_SILVER, FakeDbt  # noqa: E402  (tests/build is on sys.path)
 
 GIT_ID = {"GIT_AUTHOR_NAME": "reviewer", "GIT_AUTHOR_EMAIL": "r@localhost",

@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from governor.core.runtrace import fold, topology
-from governor.core.runtrace.log import RunLog
-from governor.integrations.console.artifacts import from_target
-from governor.integrations.console.stream import timing
+from hallmark.core.runtrace import fold, topology
+from hallmark.core.runtrace.log import RunLog
+from hallmark.integrations.console.artifacts import from_target
+from hallmark.integrations.console.stream import timing
 
 ANALYST = {"Authorization": "Bearer test-analyst-token"}
 MARKER = "ZZMARKER_7781"

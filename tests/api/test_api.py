@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from governor.ask import service
-from governor.ask.llm_testing import scripted
+from hallmark.ask import service
+from hallmark.ask.llm_testing import scripted
 
 ANALYST = {"Authorization": "Bearer test-analyst-token"}
 ADMIN = {"Authorization": "Bearer test-admin-token"}
@@ -133,7 +133,7 @@ def test_errors_have_no_traceback(client, monkeypatch):
 
 
 def test_unknown_role_in_tokens_is_a_startup_error():
-    from governor.api.app import ConfigError, create_app
+    from hallmark.api.app import ConfigError, create_app
 
     with pytest.raises(ConfigError):
         create_app(tokens="superuser:abc")

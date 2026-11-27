@@ -3,8 +3,8 @@ import json
 import sys
 import types
 
-from governor.build import events, graph
-from governor.build.llm import FakeBuildLLM
+from hallmark.build import events, graph
+from hallmark.build.llm import FakeBuildLLM
 
 CALLS: list[dict] = []
 

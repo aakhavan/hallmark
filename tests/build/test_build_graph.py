@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from governor.build import graph
-from governor.build.llm import FakeBuildLLM
-from governor.core.catalogue import load_approved
+from hallmark.build import graph
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.core.catalogue import load_approved
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILT = {"gmv", "net_revenue", "aov", "on_time_delivery_rate", "avg_review_score", "repeat_purchase_rate",
@@ -114,7 +114,7 @@ def test_unknown_thread(tmp_path):
 # ---- new processes through the CLI ----
 
 def _cli(args, env):
-    r = subprocess.run([sys.executable, "-m", "governor.build", *args], capture_output=True, text=True,
+    r = subprocess.run([sys.executable, "-m", "hallmark.build", *args], capture_output=True, text=True,
                        env=env, cwd=ROOT, timeout=300)
     lines = [ln for ln in r.stdout.splitlines() if ln.strip().startswith("{")]
     assert r.returncode == 0 and lines, r.stderr[-2000:]
@@ -157,7 +157,7 @@ def _raw_ready() -> bool:
     try:
         import psycopg
 
-        from governor.build.workspace import build_dsn
+        from hallmark.build.workspace import build_dsn
 
         with psycopg.connect(build_dsn(), connect_timeout=3) as c:
             n = c.execute("select count(*) from information_schema.tables where table_schema = 'raw' "

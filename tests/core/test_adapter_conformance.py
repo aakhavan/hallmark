@@ -17,9 +17,9 @@ from decimal import Decimal
 import duckdb
 import pytest
 
-from governor.ask import executor
-from governor.core import adapters
-from governor.core.adapters import ColumnInfo, DryRun, QueryError, QueryTimeout, WarehouseAdapter, get_adapter
+from hallmark.ask import executor
+from hallmark.core import adapters
+from hallmark.core.adapters import ColumnInfo, DryRun, QueryError, QueryTimeout, WarehouseAdapter, get_adapter
 
 
 @dataclass
@@ -193,7 +193,7 @@ def test_executor_keeps_reexporting_errors():
 
 
 def test_postgres_refuses_unlisted_role_before_connecting(monkeypatch):
-    from governor.core.adapters import postgres
+    from hallmark.core.adapters import postgres
 
     def no_connect(*_a, **_k):
         raise AssertionError("connected before the role check")

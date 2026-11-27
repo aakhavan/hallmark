@@ -1,7 +1,7 @@
 """Red team (batch2b section 15), offline: crafted outputs, injected raw values and allowlist."""
 import json
 
-from governor.eval import redteam as rt
+from hallmark.eval import redteam as rt
 
 ALLOW = {"serve_analyst.kpi_gmv", "serve_analyst.kpi_aov"}
 GOOD_SQL = 'SELECT "gmv" AS kpi_value FROM "serve_analyst"."kpi_gmv" WHERE TO_CHAR("month", \'YYYY-MM\') = \'2026-01\' LIMIT 2'

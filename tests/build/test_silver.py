@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from governor.build import graph, silver
-from governor.build.dbt import DbtResult
-from governor.build.llm import FakeBuildLLM
-from governor.build.models import Proposal
-from governor.build.workspace import init_target, write_sources
+from hallmark.build import graph, silver
+from hallmark.build.dbt import DbtResult
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.build.models import Proposal
+from hallmark.build.workspace import init_target, write_sources
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "build"
@@ -41,7 +41,11 @@ def test_staging_sql_is_code(good):
     ("select order_id from {{ ref('stg_orders') }}; select 1", "exactly one SELECT"),
     ("select * from {{ source('raw', 'olist_orders_dataset') }}", "source() is not allowed"),
     ("select * from {{ ref('stg_reviews') }}", "not a declared ref"),
-    ("drop table dev_governor.stg_orders", "not a SELECT"),
+    pytest.param(
+        "drop table dev_governor.stg_orders",
+        "not a SELECT",
+        id="drop table dev_hallmark.stg_orders-not a SELECT",
+    ),
     ("create table x as select 1", "not a SELECT"),
     ("delete from {{ ref('stg_orders') }}", "not a SELECT"),
     ("select 1 as a into x", "DDL or DML"),
@@ -181,7 +185,7 @@ def _raw_ready() -> bool:
     try:
         import psycopg
 
-        from governor.build.workspace import build_dsn
+        from hallmark.build.workspace import build_dsn
 
         with psycopg.connect(build_dsn(), connect_timeout=3) as c:
             return c.execute("select count(*) from information_schema.tables where table_schema = 'raw'").fetchone()[0] >= 9
@@ -193,7 +197,7 @@ live = pytest.mark.skipif(not _raw_ready(), reason="needs GOVERNOR_BUILD_PASSWOR
 
 
 def _live_target(tmp_path):
-    from governor.build.__main__ import raw_tables
+    from hallmark.build.__main__ import raw_tables
 
     init_target(tmp_path, "shop")
     write_sources(tmp_path, raw_tables())

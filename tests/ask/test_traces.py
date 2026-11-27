@@ -10,10 +10,10 @@ import sys
 
 import duckdb
 
-from governor.ask import traces
-from governor.ask.agent import to_output
-from governor.ask.graph import build_graph
-from governor.core import paths
+from hallmark.ask import traces
+from hallmark.ask.agent import to_output
+from hallmark.ask.graph import build_graph
+from hallmark.core import paths
 from test_graph import (  # noqa: F401  (env is a fixture)
     ACCOUNTS,
     AS_OF,
@@ -108,7 +108,7 @@ def test_trace_write_failure_keeps_answer(env, tmp_path, caplog):
     )
     broken = tmp_path / "not-a-database"
     broken.mkdir()  # a directory: duckdb cannot open it as the trace store
-    with caplog.at_level(logging.WARNING, logger="governor.ask.graph"):
+    with caplog.at_level(logging.WARNING, logger="hallmark.ask.graph"):
         out = ask(env, script, "Billed amount by region?", trace_path=broken)
     assert out["outcome"] == "answer"
     assert out["answer"]["text"] == "North billed 215.75 euros."
@@ -122,7 +122,7 @@ def _cli(args, state, *, parse=True):
     environment = {**os.environ, "GOVERNOR_STATE_DIR": str(state)}
     environment.pop("GOVERNOR_TRACE_TEXT", None)
     result = subprocess.run(
-        [sys.executable, "-m", "governor.ask.run", *args],
+        [sys.executable, "-m", "hallmark.ask.run", *args],
         capture_output=True,
         text=True,
         encoding="utf-8",

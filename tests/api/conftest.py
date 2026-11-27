@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from governor.ask import service
-from governor.core import paths
+from hallmark.ask import service
+from hallmark.core import paths
 
 TOKENS = "analyst:test-analyst-token,finance_admin:test-admin-token"
 
@@ -27,7 +27,7 @@ def _state_dir(tmp_path_factory, monkeypatch):
 @pytest.fixture
 def make_client():
     """A TestClient on a fresh app; pass ``llm=`` to script the model."""
-    from governor.api.app import create_app
+    from hallmark.api.app import create_app
 
     def make(**kwargs) -> TestClient:
         return TestClient(create_app(**kwargs), raise_server_exceptions=False)

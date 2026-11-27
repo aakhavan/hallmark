@@ -5,7 +5,7 @@ from __future__ import annotations
 import duckdb
 import pytest
 
-from governor.core.warehouse import connect
+from hallmark.core.warehouse import connect
 
 MARTS = ("dim_accounts", "fct_invoices", "fct_revenue_daily", "mrr_monthly")
 

@@ -7,7 +7,7 @@ import pytest
 from langgraph.errors import GraphInterrupt
 from langgraph.types import Interrupt
 
-from governor.core.runtrace import RunLog, fold, traced
+from hallmark.core.runtrace import RunLog, fold, traced
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = ROOT / "tests" / "fixtures" / "console" / "fold_cases.json"
@@ -34,7 +34,7 @@ def test_runlog_appends_and_continues_seq(tmp_path, monkeypatch):
 
 def test_runlog_never_raises(tmp_path, monkeypatch):
     monkeypatch.setenv("GOVERNOR_STATE_DIR", str(tmp_path))
-    import governor.core.runtrace.log as logmod
+    import hallmark.core.runtrace.log as logmod
 
     def boom(*args, **kwargs):
         raise OSError("disk full")
@@ -76,7 +76,7 @@ def test_traced_keeps_return_value(tmp_path, monkeypatch):
     assert wrapped({"n": 1}, {"configurable": {"thread_id": "t-1"}}) == {"n": 2, "thread": "t-1"}
     assert bare({"ok": True}) == {"ok": True, "calls": [{"input_tokens": 3, "output_tokens": 1, "cost_usd": 0.0}]}
     # the state-only node has no config: the entry point's run id is what gets logged
-    from governor.core.runtrace.log import bind_run
+    from hallmark.core.runtrace.log import bind_run
 
     with bind_run("t-ctx"):
         assert bare({"ok": True})["ok"] is True
@@ -112,7 +112,7 @@ def test_failure_records_class_name_only(tmp_path, monkeypatch):
         raise ValueError("SECRET_MESSAGE_marker")
 
     wrapped = traced("build", "propose", broken, lambda update, state: "should not run")
-    from governor.core.runtrace.log import bind_run
+    from hallmark.core.runtrace.log import bind_run
 
     with bind_run("t-fail"):
         with pytest.raises(ValueError, match="SECRET_MESSAGE_marker"):

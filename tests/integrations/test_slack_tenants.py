@@ -6,11 +6,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from governor.build import graph
-from governor.integrations.slack import __main__ as slack_main
-from governor.integrations.slack import blocks
-from governor.integrations.slack.app import GovernorSlack
-from governor.integrations.slack.config import TARGETS_IGNORED, SlackConfig
+from hallmark.build import graph
+from hallmark.integrations.slack import __main__ as slack_main
+from hallmark.integrations.slack import blocks
+from hallmark.integrations.slack.app import GovernorSlack
+from hallmark.integrations.slack.config import TARGETS_IGNORED, SlackConfig
 
 APPROVER = "U_AMIR"
 T_ACME = "aaaa1111-0000-4000-8000-000000000001"

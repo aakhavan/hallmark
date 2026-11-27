@@ -3,10 +3,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from governor.core import paths
-from governor.integrations.slack import __main__ as slack_main
-from governor.integrations.slack.app import GovernorSlack
-from governor.integrations.slack.config import SlackConfig
+from hallmark.core import paths
+from hallmark.integrations.slack import __main__ as slack_main
+from hallmark.integrations.slack.app import GovernorSlack
+from hallmark.integrations.slack.config import SlackConfig
 
 SECRETS = ("s3cret-pw", "governor_build_local", "governor_build", "xoxb-", "xapp-", "password", "user=")
 

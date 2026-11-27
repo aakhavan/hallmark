@@ -3,10 +3,10 @@ import logging
 
 import pytest
 
-from governor.ask.certified import CertifiedAnswer, CertifiedError
-from governor.integrations.slack import blocks
-from governor.integrations.slack.app import GovernorSlack, UsageError, parse_command
-from governor.integrations.slack.config import ConfigError, SlackConfig
+from hallmark.ask.certified import CertifiedAnswer, CertifiedError
+from hallmark.integrations.slack import blocks
+from hallmark.integrations.slack.app import GovernorSlack, UsageError, parse_command
+from hallmark.integrations.slack.config import ConfigError, SlackConfig
 
 ASKER, OTHER = "U_ASK", "U_OTHER"
 
@@ -142,7 +142,12 @@ def test_ask_role_comes_from_config_only(fake):
     assert (env.ask_role, env.ask_llm) == ("finance_admin", "fake")
 
 
-@pytest.mark.parametrize("role", ["governor_ask", "admin", "governor_analyst", "ANALYST"])
+@pytest.mark.parametrize("role", [
+    pytest.param("governor_ask", id="hallmark_ask"),
+    "admin",
+    pytest.param("governor_analyst", id="hallmark_analyst"),
+    "ANALYST",
+])
 def test_ask_role_must_be_a_reader_role(role):
     with pytest.raises(ConfigError, match="GOVERNOR_SLACK_ASK_ROLE"):
         SlackConfig.from_env({"GOVERNOR_SLACK_ASK_ROLE": role})

@@ -11,8 +11,8 @@ import duckdb
 import pytest
 import yaml
 
-from governor.core import paths
-from governor.core.harvest import TABLE_NAMES, HarvestError, harvest, load_tables, main
+from hallmark.core import paths
+from hallmark.core.harvest import TABLE_NAMES, HarvestError, harvest, load_tables, main
 
 GREEN = paths.GREEN
 ARTIFACTS = ("manifest.json", "catalog.json", "run_results.json", "sources.json")

@@ -6,7 +6,7 @@ import duckdb
 import pytest
 import sqlglot
 
-from governor.ask.validator import POSTGRES_FUNCTIONS, validate
+from hallmark.ask.validator import POSTGRES_FUNCTIONS, validate
 
 ACCESS = """
 version: 1
