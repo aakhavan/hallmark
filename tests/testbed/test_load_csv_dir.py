@@ -69,7 +69,7 @@ def test_loader_reads_every_csv_in_the_folder(tmp_path):
 
 
 def test_loader_without_dsn_exits_2(monkeypatch, capsys):
-    monkeypatch.delenv("GOVERNOR_PG_DSN", raising=False)
+    monkeypatch.delenv("HALLMARK_PG_DSN", raising=False)
     assert loader.main(["--source", str(SAMPLE)]) == 2
     captured = capsys.readouterr()
     assert "DSN" in captured.err and captured.out == ""

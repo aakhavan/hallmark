@@ -6,6 +6,8 @@ generated demos, then live runs. Newest first inside each group.
 
 from __future__ import annotations
 
+from hallmark.core import env as core_env
+
 import json
 import os
 import re
@@ -21,13 +23,13 @@ _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
 
 def state_dir() -> Path:
     """The same folder the run log writer uses."""
-    raw = os.environ.get("GOVERNOR_STATE_DIR")
+    raw = core_env.get("STATE_DIR")
     return paths.ROOT / raw if raw else paths.STATE
 
 
 def demo_dir() -> Path:
-    """Shipped and recorded logs. ``GOVERNOR_DEMO_DIR`` overrides the folder for tests."""
-    raw = os.environ.get("GOVERNOR_DEMO_DIR")
+    """Shipped and recorded logs. ``HALLMARK_DEMO_DIR`` overrides the folder for tests."""
+    raw = core_env.get("DEMO_DIR")
     if not raw:
         return paths.ROOT / "src" / "hallmark" / "integrations" / "console" / "demo"
     path = Path(raw)
@@ -35,7 +37,7 @@ def demo_dir() -> Path:
 
 
 def targets_root() -> Path:
-    raw = os.environ.get("GOVERNOR_TARGETS_DIR")
+    raw = core_env.get("TARGETS_DIR")
     if not raw:
         return state_dir() / "targets"
     path = Path(raw)
@@ -132,7 +134,7 @@ def target_name(events: list[dict]) -> str | None:
 
 
 def resolve_target(name: str | None) -> Path | None:
-    """``<GOVERNOR_TARGETS_DIR>/<name>`` when that directory exists. Never a path from the client."""
+    """``<HALLMARK_TARGETS_DIR>/<name>`` when that directory exists. Never a path from the client."""
     if name is None or not _NAME.fullmatch(name):
         return None
     root = targets_root().resolve()

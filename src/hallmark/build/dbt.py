@@ -8,6 +8,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from hallmark.core import env as core_env
+
 
 @dataclass
 class DbtResult:
@@ -53,7 +55,8 @@ def run_dbt(target: Path, args: list[str], timeout_s: int = 600, env: dict[str, 
     ]
     try:
         proc = subprocess.run(
-            command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout_s, env=env
+            command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout_s,
+            env=core_env.child_env(env),
         )
     except subprocess.TimeoutExpired as e:
         out = e.stdout if isinstance(e.stdout, str) else (e.stdout or b"").decode("utf-8", "replace")

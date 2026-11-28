@@ -1,7 +1,7 @@
 """Build events (batch2b section 12): the seam for Slack in D9.
 
-``emit(kind, **data)`` appends one JSON line ``{ts, thread_id, kind, ...}`` to ``GOVERNOR_STATE_DIR/events.jsonl``
-and calls each notifier named in ``GOVERNOR_BUILD_NOTIFIERS`` (comma-separated ``module:function`` paths) with the
+``emit(kind, **data)`` appends one JSON line ``{ts, thread_id, kind, ...}`` to ``HALLMARK_STATE_DIR/events.jsonl``
+and calls each notifier named in ``HALLMARK_BUILD_NOTIFIERS`` (comma-separated ``module:function`` paths) with the
 event dict. A failing notifier, or a log file that cannot be written, is logged and never stops a build.
 
 Events carry counts, names, codes, status, cost and seconds; never data values. Callers pass only those. As a
@@ -9,6 +9,8 @@ guard, values are kept only when they are scalars or flat lists of scalars (nest
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import datetime as dt
 import importlib
@@ -23,7 +25,7 @@ from hallmark.core import paths
 log = logging.getLogger(__name__)
 
 EVENTS_FILE = "events.jsonl"
-NOTIFIERS_ENV = "GOVERNOR_BUILD_NOTIFIERS"
+NOTIFIERS_ENV = "BUILD_NOTIFIERS"
 KINDS = ("run_started", "profiled", "proposed", "validated", "design_gate", "approved", "rejected", "silver_built",
          "repair", "escalated", "gold_built", "built", "published", "certified",
          "up_to_date")
@@ -31,7 +33,7 @@ _MAX_TEXT = 300
 
 
 def events_path() -> Path:
-    raw = os.environ.get("GOVERNOR_STATE_DIR")
+    raw = core_env.get("STATE_DIR")
     return (paths.ROOT / raw if raw else paths.STATE) / EVENTS_FILE
 
 
@@ -61,7 +63,7 @@ def _clean(v: Any) -> Any:
 
 def _notifiers() -> list[tuple[str, Callable[[dict], Any] | None]]:
     out: list[tuple[str, Callable[[dict], Any] | None]] = []
-    for spec in (os.environ.get(NOTIFIERS_ENV) or "").split(","):
+    for spec in (core_env.get(NOTIFIERS_ENV) or "").split(","):
         spec = spec.strip()
         if not spec:
             continue

@@ -45,9 +45,10 @@ from hallmark.build.dbt import DbtResult, run_dbt
 from hallmark.build.llm import BuildLLM, FakeBuildLLM, LLMOutputError, OpenRouterLLM, make_llm
 from hallmark.build.models import Proposal
 from hallmark.core.catalogue import KpiCatalogue, load_blueprint, load_kpis
+from hallmark.core.legacy import DEV_SCHEMA
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
-SCHEMA = "dev_governor"
+SCHEMA = DEV_SCHEMA
 PROJECT = "shop"
 APPROVER = "eval-harness"
 # The expected KPI decisions on the shop data (section 15: 8 build, 2 decline); every other catalogue KPI is built.

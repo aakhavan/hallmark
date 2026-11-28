@@ -127,7 +127,7 @@ def _script(path, *replies):
 
 
 def _env(tmp_path):
-    return {**os.environ, "GOVERNOR_STATE_DIR": str(tmp_path / "state"), "PYTHONIOENCODING": "utf-8"}
+    return {**os.environ, "HALLMARK_STATE_DIR": str(tmp_path / "state"), "PYTHONIOENCODING": "utf-8"}
 
 
 def _gate_cycle(tmp_path, good, run_extra, env):
@@ -152,7 +152,7 @@ def test_cli_gate_across_processes(tmp_path, profile, good):
 
 
 def _raw_ready() -> bool:
-    if not os.environ.get("GOVERNOR_BUILD_PASSWORD"):
+    if not os.environ.get("HALLMARK_BUILD_PASSWORD"):
         return False
     try:
         import psycopg
@@ -167,7 +167,7 @@ def _raw_ready() -> bool:
         return False
 
 
-@pytest.mark.skipif(not _raw_ready(), reason="needs GOVERNOR_BUILD_PASSWORD and Olist tables in raw")
+@pytest.mark.skipif(not _raw_ready(), reason="needs HALLMARK_BUILD_PASSWORD and Olist tables in raw")
 def test_live_gate_across_processes(tmp_path, good):
     _gate_cycle(tmp_path, good, [], _env(tmp_path))
 

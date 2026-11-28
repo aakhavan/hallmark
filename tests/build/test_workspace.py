@@ -32,7 +32,7 @@ def test_no_secret_and_password_has_no_default(tmp_path):
     write_sources(tmp_path, TABLES)
     text = (tmp_path / "profiles" / "profiles.yml").read_text()
     assert "governor_build_local" not in text
-    assert "env_var('GOVERNOR_BUILD_PASSWORD')" in text
+    assert "env_var('HALLMARK_BUILD_PASSWORD')" in text
     for p in tmp_path.rglob("*"):
         if p.is_file():
             assert "governor_build_local" not in p.read_text()
@@ -57,13 +57,13 @@ def test_sources(tmp_path):
 
 
 def test_build_dsn_from_env(monkeypatch):
-    monkeypatch.setenv("GOVERNOR_PG_HOST", "db.example")
-    monkeypatch.setenv("GOVERNOR_PG_PORT", "55433")
-    monkeypatch.setenv("GOVERNOR_BUILD_PASSWORD", "pw")
+    monkeypatch.setenv("HALLMARK_PG_HOST", "db.example")
+    monkeypatch.setenv("HALLMARK_PG_PORT", "55433")
+    monkeypatch.setenv("HALLMARK_BUILD_PASSWORD", "pw")
     dsn = build_dsn()
     for part in ("host=db.example", "port=55433", "dbname=shop", "user=governor_build", "password=pw"):
         assert part in dsn
-    monkeypatch.delenv("GOVERNOR_PG_HOST")
+    monkeypatch.delenv("HALLMARK_PG_HOST")
     assert "host=localhost" in build_dsn()
 
 
@@ -76,7 +76,7 @@ def test_run_dbt_missing_executable(monkeypatch, tmp_path):
 # ---- live ----
 
 def _database_up() -> bool:
-    if not os.environ.get("GOVERNOR_BUILD_PASSWORD"):
+    if not os.environ.get("HALLMARK_BUILD_PASSWORD"):
         return False
     try:
         import psycopg
@@ -87,7 +87,7 @@ def _database_up() -> bool:
         return False
 
 
-live = pytest.mark.skipif(not _database_up(), reason="needs GOVERNOR_BUILD_PASSWORD and a reachable database")
+live = pytest.mark.skipif(not _database_up(), reason="needs HALLMARK_BUILD_PASSWORD and a reachable database")
 
 
 @live
@@ -121,3 +121,25 @@ def test_sync_sources_writes_missing_and_changed_files_only(tmp_path):
     assert "payments" in path.read_text()
     # an empty profile never wipes the file
     assert sync_sources(tmp_path, {"tables": []}) is False and "payments" in path.read_text()
+
+
+def test_dbt_runner_env_has_both_names(tmp_path, monkeypatch):
+    """dbt profiles in an existing target still say env_var('GOVERNOR_…'), so the child gets both names."""
+    captured = {}
+
+    def fake_run(command, **kwargs):
+        captured["env"] = kwargs["env"]
+
+        class Proc:
+            returncode = 0
+            stdout = ""
+            stderr = ""
+
+        return Proc()
+
+    monkeypatch.setattr("hallmark.build.dbt.subprocess.run", fake_run)
+    monkeypatch.setattr("hallmark.build.dbt.dbt_executable", lambda: tmp_path / "dbt")
+    run_dbt(tmp_path, ["parse"], env={"HALLMARK_PG_HOST": "db.example", "GOVERNOR_PG_DB": "shop"})
+    env = captured["env"]
+    assert env["HALLMARK_PG_HOST"] == env["GOVERNOR_PG_HOST"] == "db.example"
+    assert env["HALLMARK_PG_DB"] == env["GOVERNOR_PG_DB"] == "shop"

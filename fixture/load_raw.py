@@ -6,6 +6,8 @@ locks the file, and dbt has to open the same path afterwards.
 
 from __future__ import annotations
 
+from hallmark.core import env as core_env
+
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,22 +21,22 @@ FIXTURE_DIR = paths.FIXTURE
 WAREHOUSE = FIXTURE_DIR / "billing_mart" / "warehouse.duckdb"
 RAW_DIR = FIXTURE_DIR / "raw"
 AS_OF_FILE = FIXTURE_DIR / "AS_OF"
-AS_OF_ENV = "GOVERNOR_AS_OF"
+AS_OF_ENV = "AS_OF"
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
 def pinned_as_of() -> datetime:
-    """The build instant: env GOVERNOR_AS_OF, else fixture/AS_OF. Never the wall clock.
+    """The build instant: env HALLMARK_AS_OF, else fixture/AS_OF. Never the wall clock.
 
     The frozen golden set was answered against this instant, so every rebuild
     must reproduce it (fct_invoices.days_outstanding is measured from it).
     A value without an offset is read as UTC. Returned in UTC, whole seconds.
     """
-    text = os.environ.get(AS_OF_ENV, "").strip()
+    text = core_env.get(AS_OF_ENV, "").strip()
     if not text:
         if not AS_OF_FILE.is_file():
-            raise SystemExit(f"{AS_OF_FILE} is missing and {AS_OF_ENV} is not set")
+            raise SystemExit(f"{AS_OF_FILE} is missing and {core_env.label(AS_OF_ENV)} is not set")
         text = AS_OF_FILE.read_text(encoding="utf-8").strip()
     value = datetime.fromisoformat(text)
     if value.tzinfo is None:

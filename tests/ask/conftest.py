@@ -13,5 +13,5 @@ def _state_dir(tmp_path_factory, monkeypatch):
     monkeypatch.setattr(paths, "STATE", state)
     monkeypatch.setattr(paths, "TRACES", state / "traces.duckdb")
     monkeypatch.setattr(paths, "CHECKPOINTS", state / "checkpoints.sqlite")
-    monkeypatch.delenv("GOVERNOR_TRACE_TEXT", raising=False)
+    monkeypatch.delenv("HALLMARK_TRACE_TEXT", raising=False)
     return state

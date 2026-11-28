@@ -1,11 +1,13 @@
 """Every filesystem location governor uses, relative to one repo root.
 
-ROOT is the repo root. Set GOVERNOR_ROOT to point the package at another
+ROOT is the repo root. Set HALLMARK_ROOT to point the package at another
 checkout (tests, deployments). Nothing else in the package builds a path
 from ``__file__``.
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import os
 from datetime import datetime
@@ -13,7 +15,7 @@ from pathlib import Path
 
 
 def _root() -> Path:
-    override = os.environ.get("GOVERNOR_ROOT")
+    override = core_env.get("ROOT")
     if override:
         return Path(override).resolve()
     return Path(__file__).resolve().parents[3]
@@ -26,9 +28,9 @@ WAREHOUSE = GREEN / "warehouse.duckdb"
 META = ARTIFACTS / "meta.duckdb"
 KNOWLEDGE = ROOT / "knowledge"
 # Writable run state (decision traces, graph checkpoints) under one folder, so a
-# deployment mounts one volume. GOVERNOR_STATE_DIR moves it; relative paths are
+# deployment mounts one volume. HALLMARK_STATE_DIR moves it; relative paths are
 # taken from ROOT.
-STATE = ROOT / os.environ.get("GOVERNOR_STATE_DIR", "artifacts")
+STATE = ROOT / core_env.get("STATE_DIR", "artifacts")
 TRACES = STATE / "traces.duckdb"
 CHECKPOINTS = STATE / "checkpoints.sqlite"
 LOGS = ROOT / "logs"

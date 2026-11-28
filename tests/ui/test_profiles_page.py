@@ -23,7 +23,7 @@ def _store(state, run_id: str) -> None:
 
 
 def test_profiles_page_empty(page, monkeypatch):
-    monkeypatch.delenv("GOVERNOR_STATE_DIR", raising=False)
+    monkeypatch.delenv("HALLMARK_STATE_DIR", raising=False)
     at = page("pages/4_Profiles.py")
     at.run()
     assert not at.exception
@@ -31,7 +31,7 @@ def test_profiles_page_empty(page, monkeypatch):
 
 
 def test_profiles_page_by_query_param(page, _state_dir, monkeypatch):
-    monkeypatch.delenv("GOVERNOR_STATE_DIR", raising=False)
+    monkeypatch.delenv("HALLMARK_STATE_DIR", raising=False)
     _store(_state_dir, "run_a")
     at = page("pages/4_Profiles.py")
     at.query_params["run_id"] = "run_a"
@@ -46,7 +46,7 @@ def test_profiles_page_by_query_param(page, _state_dir, monkeypatch):
 
 
 def test_profiles_page_unknown_run(page, _state_dir, monkeypatch):
-    monkeypatch.delenv("GOVERNOR_STATE_DIR", raising=False)
+    monkeypatch.delenv("HALLMARK_STATE_DIR", raising=False)
     _store(_state_dir, "run_a")
     at = page("pages/4_Profiles.py")
     at.query_params["run_id"] = "nope"

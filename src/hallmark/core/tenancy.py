@@ -2,7 +2,7 @@
 
 A tenant's knowledge and run state live under its ``root``; its build connects to its own database. Code passes the
 :class:`Tenant` explicitly; nothing here changes module-level paths or ``os.environ``. Without a registry
-(``GOVERNOR_TENANTS`` unset) governor runs single-tenant as before.
+(``HALLMARK_TENANTS`` unset) governor runs single-tenant as before.
 
 Registry format::
 
@@ -15,6 +15,8 @@ Relative paths resolve against the registry file's folder.
 
 from __future__ import annotations
 
+from hallmark.core import env as core_env
+
 import os
 import re
 from dataclasses import dataclass
@@ -24,9 +26,10 @@ from typing import Any, Mapping
 import yaml
 from psycopg.conninfo import make_conninfo
 
+from hallmark.core import legacy
 from hallmark.core.pgconn import with_timeout
 
-ENV_TENANTS = "GOVERNOR_TENANTS"
+ENV_TENANTS = "TENANTS"
 NAME = re.compile(r"[A-Za-z0-9_-]+")
 REQUIRED = ("root", "target", "pg_port")
 KEYS = frozenset(REQUIRED) | {"pg_host", "pg_db"}
@@ -93,15 +96,15 @@ class Tenant:
             host=self.pg_host,
             port=str(self.pg_port),
             dbname=self.pg_db,
-            user=os.environ.get("GOVERNOR_BUILD_USER") or "governor_build",
-            password=os.environ.get("GOVERNOR_BUILD_PASSWORD") or "governor_build_local",
+            user=core_env.get("BUILD_USER") or legacy.ROLE_BUILD,
+            password=core_env.get("BUILD_PASSWORD") or legacy.PASSWORD_BUILD,
         ))
 
     def dbt_env(self, base: Mapping[str, str] | None = None) -> dict[str, str]:
         """The caller's environment (``base``, default ``os.environ``) with this tenant's database for dbt."""
         env = dict(os.environ if base is None else base)
-        env.update(GOVERNOR_PG_HOST=self.pg_host, GOVERNOR_PG_PORT=str(self.pg_port), GOVERNOR_PG_DB=self.pg_db)
-        return env
+        env.update(HALLMARK_PG_HOST=self.pg_host, HALLMARK_PG_PORT=str(self.pg_port), HALLMARK_PG_DB=self.pg_db)
+        return core_env.child_env(env)
 
 
 # --------------------------------------------------------------------------- registry
@@ -114,8 +117,8 @@ def dbt_project_name(tenant: str) -> str:
 
 
 def tenants_path() -> Path | None:
-    """The registry file from ``GOVERNOR_TENANTS``; ``None`` (single-tenant) when unset or empty."""
-    raw = (os.environ.get(ENV_TENANTS) or "").strip()
+    """The registry file from ``HALLMARK_TENANTS``; ``None`` (single-tenant) when unset or empty."""
+    raw = (core_env.get(ENV_TENANTS) or "").strip()
     return Path(raw) if raw else None
 
 

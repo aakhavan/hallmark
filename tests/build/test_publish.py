@@ -6,6 +6,7 @@ import subprocess
 
 import pytest
 
+from hallmark.core import env as core_env
 from hallmark.build import certify as cert, graph, publish as pub
 from hallmark.build.llm import FakeBuildLLM
 from hallmark.build.workspace import build_dsn, init_target, write_sources
@@ -50,7 +51,7 @@ def test_publish_inits_branches_commits_and_writes_pr(built):
     branch = f"governor/build-{tid[:8]}"
     assert out["status"] == "published" and out["branch"] == branch and out["pr_url"] is None
     assert git(target, "log", "--format=%an <%ae>|%s", "-1", branch).strip() == \
-        f"governor <governor@localhost>|governor: build {tid[:8]} (8 KPIs, 2 gaps)"
+        f"hallmark <hallmark@localhost>|hallmark: build {tid[:8]} (8 KPIs, 2 gaps)"
     assert git(target, "rev-parse", branch).strip() == out["commit"]
     main_files = git(target, "ls-tree", "-r", "--name-only", "main").split()
     assert sorted(main_files) == sorted([".gitignore", "dbt_project.yml", "profiles/profiles.yml", "models/sources.yml"])
@@ -156,8 +157,8 @@ def test_certify_registry_written_after_serving(built, monkeypatch):
     out = pub.publish(target)
     git(target, "checkout", "main")
     git(target, "merge", "--no-ff", "-m", "merge", out["branch"])
-    monkeypatch.setenv("GOVERNOR_PG_ADMIN_DSN", "postgresql://unused")
-    monkeypatch.delenv("GOVERNOR_PII_SALT", raising=False)
+    monkeypatch.setenv("HALLMARK_PG_ADMIN_DSN", "postgresql://unused")
+    monkeypatch.delenv("HALLMARK_PII_SALT", raising=False)
     order = []
     ok = cert.DbtResult(True, 0, [{"unique_id": "model.shop.kpi_gmv", "status": "success"}], "")
     monkeypatch.setattr(cert, "prepare_registry", lambda dsn: order.append("prepare") or "env")
@@ -180,8 +181,8 @@ def test_certify_registry_written_after_serving(built, monkeypatch):
 
 def test_empty_salt_rejected_early(built, monkeypatch):
     target, _ = built
-    monkeypatch.setenv("GOVERNOR_PII_SALT", "")
-    with pytest.raises(cert.CertifyError, match="GOVERNOR_PII_SALT"):
+    monkeypatch.setenv("HALLMARK_PII_SALT", "")
+    with pytest.raises(cert.CertifyError, match="HALLMARK_PII_SALT"):
         cert.certify(target, "amir", dbt_runner=_no_dbt)
 
 
@@ -192,7 +193,7 @@ def _no_dbt(*a, **kw):
 def test_profiles_has_prod_target_without_a_password(tmp_path):
     init_target(tmp_path, "shop")
     text = (tmp_path / "profiles" / "profiles.yml").read_text(encoding="utf-8")
-    assert "    prod:" in text and "schema: analytics" in text and "GOVERNOR_DEPLOY_PASSWORD') }}" in text
+    assert "    prod:" in text and "schema: analytics" in text and "HALLMARK_DEPLOY_PASSWORD') }}" in text
     assert "governor_deploy_local" not in text
     old = tmp_path / "old"
     (old / "profiles").mkdir(parents=True)
@@ -204,13 +205,14 @@ def test_profiles_has_prod_target_without_a_password(tmp_path):
 # ---- live ----
 
 def _deploy_up() -> bool:
-    if not os.environ.get("GOVERNOR_PG_ADMIN_DSN"):
+    admin = core_env.get("PG_ADMIN_DSN")
+    if not admin:
         return False
     try:
         import psycopg
 
         with psycopg.connect(build_dsn(), connect_timeout=3), \
-                psycopg.connect(os.environ["GOVERNOR_PG_ADMIN_DSN"], connect_timeout=3) as a:
+                psycopg.connect(admin, connect_timeout=3) as a:
             return bool(a.execute("select 1 from pg_roles where rolname = 'governor_deploy'").fetchone())
     except Exception:  # noqa: BLE001
         return False
@@ -220,7 +222,7 @@ def _deploy_up() -> bool:
 def test_live_deploy_role_creates_only_in_analytics():
     import psycopg
 
-    with psycopg.connect(os.environ["GOVERNOR_PG_ADMIN_DSN"]) as a:
+    with psycopg.connect(core_env.get("PG_ADMIN_DSN")) as a:
         rows = dict(a.execute(
             "select n.nspname, has_schema_privilege('governor_deploy', n.oid, 'CREATE') from pg_namespace n "
             "where n.nspname in ('analytics', 'raw', 'dev_governor', 'public', 'private')").fetchall())
@@ -326,5 +328,5 @@ def test_publish_without_remote_unchanged(built, monkeypatch):
     assert "branch" not in calls  # the build branch is kept
     assert git(target, "rev-parse", f"{out['commit']}^").strip() == git(target, "rev-parse", "main").strip()
     assert git(target, "rev-parse", "--abbrev-ref", "HEAD").strip() == out["branch"]
-    assert git(target, "log", "--format=%s", "-1").strip() == f"governor: build {tid[:8]} (8 KPIs, 2 gaps)"
+    assert git(target, "log", "--format=%s", "-1").strip() == f"hallmark: build {tid[:8]} (8 KPIs, 2 gaps)"
     assert pub.read_published(target)["commit"] == out["commit"] and _events(target)[-1]["kind"] == "published"

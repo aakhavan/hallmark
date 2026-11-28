@@ -18,7 +18,7 @@ def _lines(path: Path) -> list[dict]:
 
 
 def test_runlog_appends_and_continues_seq(tmp_path, monkeypatch):
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(tmp_path))
     first = RunLog("build", "thread-1")
     first.emit("run_started")
     first.emit("node_started", node="profile")
@@ -33,7 +33,7 @@ def test_runlog_appends_and_continues_seq(tmp_path, monkeypatch):
 
 
 def test_runlog_never_raises(tmp_path, monkeypatch):
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(tmp_path))
     import hallmark.core.runtrace.log as logmod
 
     def boom(*args, **kwargs):
@@ -46,8 +46,8 @@ def test_runlog_never_raises(tmp_path, monkeypatch):
 
 
 def test_runtrace_off_writes_nothing(tmp_path, monkeypatch):
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(tmp_path))
-    monkeypatch.setenv("GOVERNOR_RUNTRACE", "0")
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("HALLMARK_RUNTRACE", "0")
     log = RunLog("build", "thread-1")
     log.emit("run_started")
     log.emit("node_finished", node="profile", summary="2 tables")
@@ -61,7 +61,7 @@ def test_fold_cases(case):
 
 
 def test_traced_keeps_return_value(tmp_path, monkeypatch):
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(tmp_path))
 
     def with_config(state, config):
         return {"n": state["n"] + 1, "thread": config["configurable"]["thread_id"]}
@@ -87,7 +87,7 @@ def test_traced_keeps_return_value(tmp_path, monkeypatch):
 
 
 def test_interrupt_is_pause_not_failure(tmp_path, monkeypatch):
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(tmp_path))
     exc = GraphInterrupt((Interrupt(value={"status": "awaiting_design_approval", "report": "SECRET_PATH"}),))
 
     def gate(state, config):
@@ -106,7 +106,7 @@ def test_interrupt_is_pause_not_failure(tmp_path, monkeypatch):
 
 
 def test_failure_records_class_name_only(tmp_path, monkeypatch):
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(tmp_path))
 
     def broken(state):
         raise ValueError("SECRET_MESSAGE_marker")

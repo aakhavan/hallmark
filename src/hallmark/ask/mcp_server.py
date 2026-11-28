@@ -2,7 +2,7 @@
 
 A thin wrapper over ``hallmark.ask.service``: five tools, no writes, no
 natural-language-to-SQL. The role is fixed for the whole process from
-``GOVERNOR_MCP_ROLE`` (default ``analyst``) and checked against access.yaml
+``HALLMARK_MCP_ROLE`` (default ``analyst``) and checked against access.yaml
 at start-up; no tool takes a role, so a client cannot raise its permissions.
 Queries go through the validator and the read-only executor.
 
@@ -13,6 +13,8 @@ Stdout carries the protocol; errors go to stderr.
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import os
 import sys
@@ -29,17 +31,17 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotent
 
 
 def server_role() -> str:
-    """The role this process serves, from ``GOVERNOR_MCP_ROLE``; it must exist in access.yaml."""
-    role = os.environ.get("GOVERNOR_MCP_ROLE", "").strip() or DEFAULT_ROLE
+    """The role this process serves, from ``HALLMARK_MCP_ROLE``; it must exist in access.yaml."""
+    role = core_env.get("MCP_ROLE", "").strip() or DEFAULT_ROLE
     if role not in roles():
-        raise SystemExit(f"GOVERNOR_MCP_ROLE={role!r} is not a role in access.yaml")
+        raise SystemExit(f"HALLMARK_MCP_ROLE={role!r} is not a role in access.yaml")
     return role
 
 
 def build_server(role: str) -> FastMCP:
     """An MCP server whose tools all run as ``role``."""
     mcp = FastMCP(
-        name="governor-ask",
+        name="hallmark-ask",
         instructions=(
             "Read-only tools over the governed billing warehouse: search the catalog, describe a model, "
             "walk lineage, validate SQL and run a governed SELECT. The role is fixed by the server."

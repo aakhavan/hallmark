@@ -52,8 +52,8 @@ class FakeSlack:
 
 @pytest.fixture(autouse=True)
 def _state_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(tmp_path / "state"))
-    for k in ("GOVERNOR_BUILD_NOTIFIERS", "SLACK_BOT_TOKEN", "SLACK_APP_TOKEN"):
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(tmp_path / "state"))
+    for k in ("HALLMARK_BUILD_NOTIFIERS", "SLACK_BOT_TOKEN", "SLACK_APP_TOKEN"):
         monkeypatch.delenv(k, raising=False)
     from hallmark.integrations.slack import notifier
 

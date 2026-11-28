@@ -8,7 +8,7 @@ import pytest
 from hallmark.build import graph
 from hallmark.build.llm import FakeBuildLLM
 from hallmark.integrations.slack import blocks, notifier
-from hallmark.integrations.slack.app import GovernorSlack
+from hallmark.integrations.slack.app import HallmarkSlack
 from test_slack import APPROVER, OTHER, Responder, _config, _inline, _no_dbt, _to_gate, _wire
 
 TA = "aaaaaaaa-0000-4000-8000-000000000000"
@@ -71,7 +71,7 @@ def test_pr_button_requires_approver(tmp_path, fake):
     n = _built(fake, tmp_path)
     published = []
     target = tmp_path / "target"
-    gov = GovernorSlack(_config(tmp_path), fake, notifier=n, runner=_inline, values=lambda t: {"target": str(target)},
+    gov = HallmarkSlack(_config(tmp_path), fake, notifier=n, runner=_inline, values=lambda t: {"target": str(target)},
                         publisher=lambda t, open_pr: published.append((t, open_pr)) or {"status": "published"})
     before = len(fake.calls)
     resp = Responder()
@@ -118,7 +118,7 @@ def test_design_buttons_replaced_after_approve(tmp_path, monkeypatch, fake, prof
     _wire(monkeypatch, fake)
     tid = _to_gate(tmp_path, profile, good)
     card_ts = notifier.MessageStore().get(tid)["card_ts"]
-    gov = GovernorSlack(_config(tmp_path), fake, runner=_inline, llm_factory=lambda spec: FakeBuildLLM({}),
+    gov = HallmarkSlack(_config(tmp_path), fake, runner=_inline, llm_factory=lambda spec: FakeBuildLLM({}),
                         build=SimpleNamespace(approve=lambda t, by, llm: graph.approve(t, by, llm, dbt_runner=_no_dbt)))
     gov.handle_approve_button(APPROVER, tid, Responder(), message_ts=card_ts)
     upd = [u for u in fake.named("chat_update") if u["ts"] == card_ts]
@@ -152,7 +152,7 @@ def test_stale_button_press_changes_nothing(tmp_path, monkeypatch, fake, profile
     def nope(*a, **k):
         pytest.fail("a stale button reached the build")
 
-    gov = GovernorSlack(_config(tmp_path), fake, runner=_inline, llm_factory=lambda spec: FakeBuildLLM({}),
+    gov = HallmarkSlack(_config(tmp_path), fake, runner=_inline, llm_factory=lambda spec: FakeBuildLLM({}),
                         build=SimpleNamespace(approve=nope, reject=nope), publisher=nope)
     store_before, calls_before = json.dumps(notifier.MessageStore().all()), len(fake.calls)
     resp = Responder()

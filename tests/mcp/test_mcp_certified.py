@@ -81,7 +81,8 @@ def call(adapter, name, args=None, role="analyst") -> dict:
 
 def _stdio(calls, env_extra=None):
     env = {k: v for k, v in os.environ.items()
-           if k not in ("GOVERNOR_MCP_ROLE", "GOVERNOR_PG_DSN", "GOVERNOR_PG_ADMIN_DSN")}
+           if k not in ("HALLMARK_MCP_ROLE", "GOVERNOR_MCP_ROLE", "HALLMARK_PG_DSN", "GOVERNOR_PG_DSN",
+                        "HALLMARK_PG_ADMIN_DSN", "GOVERNOR_PG_ADMIN_DSN")}
     env.update(env_extra or {})
     params = StdioServerParameters(command=sys.executable, args=["-m", "hallmark.ask.mcp_certified"], env=env)
 
@@ -189,12 +190,12 @@ def test_role_must_be_a_reader_role(monkeypatch):
     for role in ("superuser", "governor_analyst", ""):
         with pytest.raises(ValueError):
             m.build_server(role, adapter=FakeAdapter())
-    monkeypatch.setenv("GOVERNOR_MCP_ROLE", "governor_finance_admin")
+    monkeypatch.setenv("HALLMARK_MCP_ROLE", "governor_finance_admin")
     with pytest.raises(SystemExit):
         m.server_role()
-    monkeypatch.delenv("GOVERNOR_MCP_ROLE")
+    monkeypatch.delenv("HALLMARK_MCP_ROLE")
     assert m.server_role() == "analyst"
-    env = {**os.environ, "GOVERNOR_MCP_ROLE": "superuser"}
+    env = {**os.environ, "HALLMARK_MCP_ROLE": "superuser"}
     proc = subprocess.run([sys.executable, "-m", "hallmark.ask.mcp_certified"], env=env, capture_output=True,
                           text=True, timeout=60, stdin=subprocess.DEVNULL)
-    assert proc.returncode == 2 and "GOVERNOR_MCP_ROLE" in proc.stderr
+    assert proc.returncode == 2 and "HALLMARK_MCP_ROLE" in proc.stderr

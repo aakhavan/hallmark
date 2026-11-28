@@ -2,22 +2,24 @@
 
 A database that listens but never answers (a container up without its port) used to make governor wait forever.
 Every connection string governor opens goes through ``with_timeout``, so a dead database fails within
-``GOVERNOR_PG_CONNECT_TIMEOUT`` seconds instead.
+``HALLMARK_PG_CONNECT_TIMEOUT`` seconds instead.
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import os
 
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-ENV_TIMEOUT = "GOVERNOR_PG_CONNECT_TIMEOUT"
+ENV_TIMEOUT = "PG_CONNECT_TIMEOUT"
 DEFAULT_TIMEOUT_S = 10
 
 
 def connect_timeout_s() -> int:
-    """``GOVERNOR_PG_CONNECT_TIMEOUT`` as whole seconds: default 10, minimum 1 (an unreadable value is the default)."""
-    raw = (os.environ.get(ENV_TIMEOUT) or "").strip()
+    """``HALLMARK_PG_CONNECT_TIMEOUT`` as whole seconds: default 10, minimum 1 (an unreadable value is the default)."""
+    raw = (core_env.get(ENV_TIMEOUT) or "").strip()
     try:
         value = int(raw) if raw else DEFAULT_TIMEOUT_S
     except ValueError:

@@ -1,7 +1,7 @@
 """Model access for build mode (batch2.md section 1 and 8).
 
-Two roles: ``plan`` (``GOVERNOR_BUILD_PLAN_MODEL``: the design proposal, the gap report, the escalation try) and
-``write`` (``GOVERNOR_BUILD_WRITE_MODEL``: intermediate SQL and repairs). Both go through
+Two roles: ``plan`` (``HALLMARK_BUILD_PLAN_MODEL``: the design proposal, the gap report, the escalation try) and
+``write`` (``HALLMARK_BUILD_WRITE_MODEL``: intermediate SQL and repairs). Both go through
 ``hallmark.core.llm`` and every call reports its tokens and billed cost.
 
 ``make_llm("fake:<script.json>")`` returns a scripted model for tests and acceptance. Script format (section 8)::
@@ -17,6 +17,8 @@ does not import ask).
 
 from __future__ import annotations
 
+from hallmark.core import env as core_env
+
 import json
 import os
 from pathlib import Path
@@ -26,10 +28,10 @@ from pydantic import BaseModel, ValidationError
 
 from hallmark.core.config import CHAT_MODEL
 
-PLAN_MODEL_ENV = "GOVERNOR_BUILD_PLAN_MODEL"
-WRITE_MODEL_ENV = "GOVERNOR_BUILD_WRITE_MODEL"
-STRUCTURED_METHOD_ENV = "GOVERNOR_BUILD_STRUCTURED_METHOD"
-MAX_TOKENS_ENV = "GOVERNOR_BUILD_MAX_TOKENS"
+PLAN_MODEL_ENV = "BUILD_PLAN_MODEL"
+WRITE_MODEL_ENV = "BUILD_WRITE_MODEL"
+STRUCTURED_METHOD_ENV = "BUILD_STRUCTURED_METHOD"
+MAX_TOKENS_ENV = "BUILD_MAX_TOKENS"
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -74,8 +76,8 @@ class OpenRouterLLM(BuildLLM):
 
     def __init__(self, plan_model: str | None = None, write_model: str | None = None) -> None:
         super().__init__()
-        self.models = {"plan": plan_model or os.environ.get(PLAN_MODEL_ENV) or CHAT_MODEL,
-                       "write": write_model or os.environ.get(WRITE_MODEL_ENV) or CHAT_MODEL}
+        self.models = {"plan": plan_model or core_env.get(PLAN_MODEL_ENV) or CHAT_MODEL,
+                       "write": write_model or core_env.get(WRITE_MODEL_ENV) or CHAT_MODEL}
         self._clients: dict[str, Any] = {}
 
     def _client(self, role: str):
@@ -84,14 +86,14 @@ class OpenRouterLLM(BuildLLM):
 
             client = get_chat_model(model=self.models[role], temperature=0.0, timeout=300, max_retries=2)
             # A full design proposal for a real schema runs past the shared 4,096-token cap (first Olist run, 5 Nov 2026).
-            client.max_tokens = int(os.environ.get(MAX_TOKENS_ENV) or 32000)
+            client.max_tokens = int(core_env.get(MAX_TOKENS_ENV) or 32000)
             self._clients[role] = client
         return self._clients[role]
 
     def structured(self, kind: str, prompt: str, schema: type[T], role: str = "plan") -> T:
         # json_schema (response_format) works across providers; newer Claude models refuse the forced tool call that
-        # function_calling needs (probe on 5 Nov 2026). Override with GOVERNOR_BUILD_STRUCTURED_METHOD=function_calling.
-        method = os.environ.get(STRUCTURED_METHOD_ENV) or "json_schema"
+        # function_calling needs (probe on 5 Nov 2026). Override with HALLMARK_BUILD_STRUCTURED_METHOD set to function_calling.
+        method = core_env.get(STRUCTURED_METHOD_ENV) or "json_schema"
         runnable = self._client(role).with_structured_output(schema, method=method, include_raw=True)
         out = runnable.invoke(prompt)
         self.calls.append(_usage(out.get("raw"), self.models[role], kind))

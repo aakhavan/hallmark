@@ -31,9 +31,9 @@ def state(tmp_path, monkeypatch):
     monkeypatch.setattr(paths, "STATE", state)
     monkeypatch.setattr(paths, "TRACES", state / "traces.duckdb")
     monkeypatch.setattr(paths, "CHECKPOINTS", state / "checkpoints.sqlite")
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(state))
-    monkeypatch.setenv("GOVERNOR_LLM", "fake")
-    monkeypatch.setenv("GOVERNOR_API_TOKENS", TOKENS)
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(state))
+    monkeypatch.setenv("HALLMARK_LLM", "fake")
+    monkeypatch.setenv("HALLMARK_API_TOKENS", TOKENS)
     yield state
     service.reset()
 

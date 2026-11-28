@@ -21,7 +21,7 @@
                                                         dbt_build_gold -> summarise (governor/build.json) -> END
                                                         (built | escalated)
 
-Code owns every edge. Checkpoints live in ``GOVERNOR_STATE_DIR/build_checkpoints.sqlite``, so ``approve`` and
+Code owns every edge. Checkpoints live in ``HALLMARK_STATE_DIR/build_checkpoints.sqlite``, so ``approve`` and
 ``reject`` resume the thread from a new process. The state holds the profile (no data values for PII columns), the
 proposal and the findings; no raw rows.
 
@@ -35,6 +35,8 @@ budget). A second rejection ends the thread with status ``design_rejected``.
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import datetime as dt
 import functools
@@ -59,6 +61,7 @@ from hallmark.build.events import emit
 from hallmark.build.llm import BuildLLM, LLMOutputError
 from hallmark.build.models import Finding, Proposal
 from hallmark.core import paths
+from hallmark.core.legacy import TARGET_DIR
 from hallmark.core.catalogue import load_approved, load_blueprint, load_kpis
 from hallmark.core.runtrace.log import RunLog, bind_run, call_metrics, traced
 
@@ -118,13 +121,13 @@ class BuildState(TypedDict, total=False):
 
 
 def hallmark_dir(target: str | Path) -> Path:
-    d = Path(target) / "governor"
+    d = Path(target) / TARGET_DIR
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def target_approved(target: str | Path) -> Path:
-    return Path(target) / "governor" / "approved.yaml"
+    return Path(target) / TARGET_DIR / "approved.yaml"
 
 
 def load_approved_context(target: str | Path, default: Path | None = DEFAULT_APPROVED) -> list[dict]:
@@ -189,7 +192,7 @@ def record_decisions(target: str | Path, proposal: Proposal, approved_by: str, a
 
 
 def target_fingerprint(target: str | Path) -> Path:
-    return Path(target) / "governor" / "profile_fingerprint.json"
+    return Path(target) / TARGET_DIR / "profile_fingerprint.json"
 
 
 def write_fingerprint(target: str | Path, profile: dict, approved_on: dt.date, thread_id: str) -> Path:
@@ -425,9 +428,9 @@ def build_graph(
         current = drift.fingerprint(state["profile"])
         if doc.get("hash") == drift.fingerprint_hash(current):
             last = str(doc.get("thread_id") or "")
-            build = _read_json(target / "governor" / "build.json") or {}
+            build = _read_json(target / TARGET_DIR / "build.json") or {}
             up_to_date = (not state.get("force") and build.get("status") == BUILT and last
-                          and build.get("thread_id") == last and (target / "governor" / "design.json").is_file())
+                          and build.get("thread_id") == last and (target / TARGET_DIR / "design.json").is_file())
             if not up_to_date:
                 return {}  # same schema, but the last build did not finish (or force): a full design as before
             write_drift(target, f"No change in the raw schema since build {last[:8]}, "
@@ -437,7 +440,7 @@ def build_graph(
         lines = drift.diff(doc.get("fingerprint") or {}, current).summary_lines()
         write_drift(target, "# Drift since the last approved build\n\n" + "".join(f"- {ln}\n" for ln in lines))
         update: dict[str, Any] = {"drift": lines, "note": drift_note(lines)}
-        previous = _read_json(target / "governor" / "design.json")
+        previous = _read_json(target / TARGET_DIR / "design.json")
         if previous is not None:
             update["proposal"] = previous  # propose passes it as ``previous`` because the note is set
         return update
@@ -668,7 +671,7 @@ def build_graph(
 
 
 def state_dir() -> Path:
-    raw = os.environ.get("GOVERNOR_STATE_DIR")
+    raw = core_env.get("STATE_DIR")
     return paths.ROOT / raw if raw else paths.STATE
 
 
@@ -693,7 +696,7 @@ def _summary(graph, config: dict) -> dict:
         out["approved"] = values.get("approved_file")
     if values.get("status") == UP_TO_DATE:
         out["last_build"] = values.get("last_build")
-        out["drift_report"] = str(Path(values["target"]) / "governor" / "drift.md")
+        out["drift_report"] = str(Path(values["target"]) / TARGET_DIR / "drift.md")
     elif values.get("drift") is not None:
         out["drift"] = list(values["drift"])
     status = values.get("status")
@@ -713,7 +716,7 @@ def _summary(graph, config: dict) -> dict:
         if values.get("blueprint") is not None:
             out["blueprint"] = values.get("blueprint")
         if values.get("summary"):
-            out["build"] = str(Path(values["target"]) / "governor" / "build.json")
+            out["build"] = str(Path(values["target"]) / TARGET_DIR / "build.json")
     calls = values.get("calls") or []
     costs = [c.get("cost_usd") for c in calls]
     out["llm_calls"] = len(calls)

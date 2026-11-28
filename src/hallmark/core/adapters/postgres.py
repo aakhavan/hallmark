@@ -1,6 +1,6 @@
 """Postgres warehouse adapter (docs/capstone/design.md sections 3 and 4).
 
-Every call opens its own connection from env ``GOVERNOR_PG_DSN``, starts a
+Every call opens its own connection from env ``HALLMARK_PG_DSN``, starts a
 read-only transaction (``SET TRANSACTION READ ONLY``, on top of the login's
 ``default_transaction_read_only``), sets a transaction-local
 ``statement_timeout`` from the call's ``timeout_s``, optionally switches to a
@@ -12,6 +12,8 @@ and must be in the ``allowed_roles`` given at construction; anything else is a
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import os
 from collections.abc import Iterable, Iterator
@@ -30,7 +32,7 @@ from hallmark.core.adapters.base import (
     json_safe,
 )
 
-ENV_DSN = "GOVERNOR_PG_DSN"
+ENV_DSN = "PG_DSN"
 CONNECT_TIMEOUT_S = 10
 _SYSTEM_SCHEMAS = ("information_schema", "pg_catalog")
 # Name of the server-side cursor run() declares inside its transaction.
@@ -69,9 +71,9 @@ class PostgresAdapter:
             raise QueryError(f"role {role!r} is not allowed")
 
     def _connect(self) -> psycopg.Connection:
-        dsn = self._dsn or os.environ.get(ENV_DSN)
+        dsn = self._dsn or core_env.get(ENV_DSN)
         if not dsn:
-            raise QueryError(f"no Postgres connection: set {ENV_DSN}")
+            raise QueryError(f"no Postgres connection: set {core_env.label(ENV_DSN)}")
         try:
             return psycopg.connect(dsn, autocommit=False, connect_timeout=CONNECT_TIMEOUT_S)
         except psycopg.Error as error:

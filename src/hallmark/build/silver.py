@@ -38,10 +38,11 @@ from hallmark.build.dbt import DbtResult, run_dbt
 from hallmark.build.llm import BuildLLM, LLMOutputError
 from hallmark.build.models import Proposal, SilverModel
 from hallmark.build.redact import redact_error
+from hallmark.core.legacy import DEV_SCHEMA
 from hallmark.core.pgconn import with_timeout
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
-SCHEMA = "dev_governor"
+SCHEMA = DEV_SCHEMA
 STAGING, INTERMEDIATE = "staging", "intermediate"
 WRITE_REPAIRS = 2  # write-model repairs per model; then the plan model gets one try
 MAX_REPAIRS = WRITE_REPAIRS + 1

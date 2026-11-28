@@ -7,19 +7,21 @@
     GET  /v1/traces?outcome=&limit=        the caller's traces, newest first
     GET  /v1/traces/{trace_id}             one of the caller's traces
 
-The caller's role comes only from the bearer token. ``GOVERNOR_API_TOKENS``
+The caller's role comes only from the bearer token. ``HALLMARK_API_TOKENS``
 holds ``role:token,role:token``; tokens are compared with
 ``hmac.compare_digest`` and never logged. A role that is not in access.yaml
 stops the app at startup. Request bodies forbid extra fields, so a ``role``
 in the body is a 422. Every error is ``{error, code}`` JSON with no stack
-trace and no echo of the request. ``GOVERNOR_LLM`` picks the chat model:
+trace and no echo of the request. ``HALLMARK_LLM`` picks the chat model:
 unset or ``openrouter`` = the real per-node models, ``fake`` = the offline
 FakeLLM, ``fake:SCRIPT.json`` = a scripted one (demos without a key).
-``/openapi.json`` is served only when ``GOVERNOR_API_DOCS=1`` (read when the
+``/openapi.json`` is served only when ``HALLMARK_API_DOCS=1`` (read when the
 app is created); there are no /docs or /redoc pages.
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import hmac
 import logging
@@ -39,9 +41,9 @@ from hallmark.ask.policy import roles
 
 log = logging.getLogger(__name__)
 
-TOKENS_ENV = "GOVERNOR_API_TOKENS"
-LLM_ENV = "GOVERNOR_LLM"
-DOCS_ENV = "GOVERNOR_API_DOCS"
+TOKENS_ENV = "API_TOKENS"
+LLM_ENV = "LLM"
+DOCS_ENV = "API_DOCS"
 THREAD_ID = r"^[A-Za-z0-9_.:-]{1,128}$"
 MAX_TEXT = 4000
 
@@ -70,15 +72,15 @@ def parse_tokens(spec: str | None, known_roles: list[str]) -> list[tuple[str, st
         role, sep, token = entry.partition(":")
         role, token = role.strip(), token.strip()
         if not sep or not role or not token:
-            raise ConfigError(f"{TOKENS_ENV} entries must look like role:token")
+            raise ConfigError(f"{core_env.label(TOKENS_ENV)} entries must look like role:token")
         if role not in known_roles:
-            raise ConfigError(f"{TOKENS_ENV} names role {role!r}, which is not in access.yaml")
+            raise ConfigError(f"{core_env.label(TOKENS_ENV)} names role {role!r}, which is not in access.yaml")
         pairs.append((role, token))
     return pairs
 
 
 def make_llm(spec: str | None) -> Any:
-    """``GOVERNOR_LLM``: unset/``openrouter`` -> None, ``fake`` -> FakeLLM, ``fake:PATH`` -> scripted."""
+    """``HALLMARK_LLM``: unset/``openrouter`` -> None, ``fake`` -> FakeLLM, ``fake:PATH`` -> scripted."""
     spec = (spec or "openrouter").strip()
     if spec == "openrouter":
         return None
@@ -88,7 +90,7 @@ def make_llm(spec: str | None) -> Any:
         return FakeLLM()
     if spec.startswith("fake:"):
         return load_script(spec.split(":", 1)[1])
-    raise ConfigError(f"{LLM_ENV} must be openrouter, fake or fake:SCRIPT.json")
+    raise ConfigError(f"{core_env.label(LLM_ENV)} must be openrouter, fake or fake:SCRIPT.json")
 
 
 # ---------------------------------------------------------------------------
@@ -118,16 +120,16 @@ HTTP_CODES = {401: "unauthorized", 404: "not_found", 405: "method_not_allowed"}
 
 
 def create_app(tokens: str | None = None, llm: Any = "env", **graph_options: Any) -> FastAPI:
-    """Build the app. ``tokens`` defaults to ``GOVERNOR_API_TOKENS``; ``llm`` to ``GOVERNOR_LLM``."""
+    """Build the app. ``tokens`` defaults to ``HALLMARK_API_TOKENS``; ``llm`` to ``HALLMARK_LLM``."""
     known = roles(graph_options.get("access_path"))
-    pairs = parse_tokens(os.environ.get(TOKENS_ENV) if tokens is None else tokens, known)
+    pairs = parse_tokens(core_env.get(TOKENS_ENV) if tokens is None else tokens, known)
     if not pairs:
         log.warning("no API credentials configured: every /v1 request will be refused")
-    llm_kind = (os.environ.get(LLM_ENV) or "openrouter") if llm == "env" else ("openrouter" if llm is None else "fake")
+    llm_kind = (core_env.get(LLM_ENV) or "openrouter") if llm == "env" else ("openrouter" if llm is None else "fake")
     if llm == "env":
-        llm = make_llm(os.environ.get(LLM_ENV))
-        # The certified path reads its own script key ({"certified": [...]}) from the same GOVERNOR_LLM file.
-        certified_llm = certified.make_llm(os.environ.get(LLM_ENV))
+        llm = make_llm(core_env.get(LLM_ENV))
+        # The certified path reads its own script key ({"certified": [...]}) from the same HALLMARK_LLM file.
+        certified_llm = certified.make_llm(core_env.get(LLM_ENV))
     else:
         certified_llm = llm
     service.configure(llm, llm_kind=llm_kind.split(":", 1)[0], **graph_options)
@@ -146,9 +148,9 @@ def create_app(tokens: str | None = None, llm: Any = "env", **graph_options: Any
             raise ApiError(401, "invalid token", "unauthorized")
         return match
 
-    openapi_url = "/openapi.json" if os.environ.get(DOCS_ENV) == "1" else None
+    openapi_url = "/openapi.json" if core_env.get(DOCS_ENV) == "1" else None
     app = FastAPI(
-        title="governor-ask", version=service.version(), docs_url=None, redoc_url=None, openapi_url=openapi_url
+        title="hallmark-ask", version=service.version(), docs_url=None, redoc_url=None, openapi_url=openapi_url
     )
 
     @app.exception_handler(ApiError)

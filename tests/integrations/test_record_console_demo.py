@@ -64,8 +64,8 @@ def _events(run_id: str, graph: str, **extra) -> list[dict]:
 def test_record_copies_run_and_artifacts(tmp_path, monkeypatch):
     script = _script()
     demo = tmp_path / "demo"
-    monkeypatch.setenv("GOVERNOR_DEMO_DIR", str(demo))
-    monkeypatch.setenv("GOVERNOR_TARGETS_DIR", str(tmp_path / "targets"))
+    monkeypatch.setenv("HALLMARK_DEMO_DIR", str(demo))
+    monkeypatch.setenv("HALLMARK_TARGETS_DIR", str(tmp_path / "targets"))
     shop = tmp_path / "targets" / "shop"
     (shop / "target").mkdir(parents=True)
     manifest = {"nodes": {
@@ -111,7 +111,7 @@ def test_record_copies_run_and_artifacts(tmp_path, monkeypatch):
 def test_record_refuses_denied_values(tmp_path, monkeypatch):
     script = _script()
     demo = tmp_path / "demo"
-    monkeypatch.setenv("GOVERNOR_DEMO_DIR", str(demo))
+    monkeypatch.setenv("HALLMARK_DEMO_DIR", str(demo))
     demo.mkdir()
     (demo / "keep.txt").write_bytes(b"keep")
     events = _events("live-1", "build", target_name="shop")
@@ -131,7 +131,7 @@ def test_record_refuses_denied_values(tmp_path, monkeypatch):
 def test_record_refuses_denied_number(tmp_path, monkeypatch):
     script = _script()
     demo = tmp_path / "demo"
-    monkeypatch.setenv("GOVERNOR_DEMO_DIR", str(demo))
+    monkeypatch.setenv("HALLMARK_DEMO_DIR", str(demo))
     demo.mkdir()
     (demo / "keep.txt").write_bytes(b"keep")
     events = _events("live-1", "ask")
@@ -151,8 +151,8 @@ def test_record_refuses_denied_artifact_key(tmp_path, monkeypatch):
     script = _script()
     demo = tmp_path / "demo"
     targets = tmp_path / "targets"
-    monkeypatch.setenv("GOVERNOR_DEMO_DIR", str(demo))
-    monkeypatch.setenv("GOVERNOR_TARGETS_DIR", str(targets))
+    monkeypatch.setenv("HALLMARK_DEMO_DIR", str(demo))
+    monkeypatch.setenv("HALLMARK_TARGETS_DIR", str(targets))
     shop = targets / "shop"
     (shop / "target").mkdir(parents=True)
     (shop / "target" / "manifest.json").write_text('{"nodes": {}}', encoding="utf-8")
@@ -172,7 +172,7 @@ def test_record_refuses_denied_artifact_key(tmp_path, monkeypatch):
 def test_record_refuses_denied_value_replaced_in_output(tmp_path, monkeypatch):
     script = _script()
     demo = tmp_path / "demo"
-    monkeypatch.setenv("GOVERNOR_DEMO_DIR", str(demo))
+    monkeypatch.setenv("HALLMARK_DEMO_DIR", str(demo))
     demo.mkdir()
     (demo / "keep.txt").write_bytes(b"keep")
     _write(tmp_path / "state", "ask", "MARKER_VALUE_91", _events("MARKER_VALUE_91", "ask"))
@@ -191,8 +191,8 @@ def test_record_warns_when_build_target_missing(tmp_path, monkeypatch, capsys):
     script = _script()
     demo = tmp_path / "demo"
     targets = tmp_path / "targets"
-    monkeypatch.setenv("GOVERNOR_DEMO_DIR", str(demo))
-    monkeypatch.setenv("GOVERNOR_TARGETS_DIR", str(targets))
+    monkeypatch.setenv("HALLMARK_DEMO_DIR", str(demo))
+    monkeypatch.setenv("HALLMARK_TARGETS_DIR", str(targets))
     demo.mkdir()
     _write(tmp_path / "state", "build", "live-1", _events("live-1", "build", target_name="shop"))
 
@@ -208,7 +208,7 @@ def test_record_warns_when_build_target_missing(tmp_path, monkeypatch, capsys):
 def test_record_refuses_unknown_fields(tmp_path, monkeypatch):
     script = _script()
     demo = tmp_path / "demo"
-    monkeypatch.setenv("GOVERNOR_DEMO_DIR", str(demo))
+    monkeypatch.setenv("HALLMARK_DEMO_DIR", str(demo))
     demo.mkdir()
     (demo / "index.json").write_text("{}\n", encoding="utf-8")
     events = _events("live-1", "ask")
@@ -227,7 +227,7 @@ def test_record_copies_summary_cut_on_a_space(tmp_path, monkeypatch):
     """RunLog truncates at 80 and can leave a trailing space. That live summary must copy unchanged."""
     script = _script()
     demo = tmp_path / "demo"
-    monkeypatch.setenv("GOVERNOR_DEMO_DIR", str(demo))
+    monkeypatch.setenv("HALLMARK_DEMO_DIR", str(demo))
     demo.mkdir()
     summary = ("n" * 79) + " "
     events = _events("live-1", "ask")
@@ -248,7 +248,7 @@ def test_record_copies_summary_cut_on_a_space(tmp_path, monkeypatch):
 
 def test_recorded_demos_listed_first(tmp_path, monkeypatch):
     demo = tmp_path / "demo"
-    monkeypatch.setenv("GOVERNOR_DEMO_DIR", str(demo))
+    monkeypatch.setenv("HALLMARK_DEMO_DIR", str(demo))
     state = tmp_path / "state"
 
     def pair(run_id: str, graph: str, ts: str) -> list[dict]:

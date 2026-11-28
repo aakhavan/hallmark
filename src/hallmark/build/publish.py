@@ -8,8 +8,8 @@
 - with an ``origin`` that has ``main``: fetches it, fast-forwards a local ``main`` that is behind, refuses one that
   has diverged (batch3 section 30.1);
 - creates branch ``governor/build-<id8>`` from ``main``, writes ``governor/pr.md`` and commits the generated
-  ``models/``, ``tests/`` and ``governor/`` files as ``governor <governor@localhost>`` with the message
-  ``governor: build <id8> (<n> KPIs, <m> gaps)``; when the staged files match ``main`` there is no commit: the branch
+  ``models/``, ``tests/`` and ``governor/`` files as ``hallmark <hallmark@localhost>`` with the message
+  ``hallmark: build <id8> (<n> KPIs, <m> gaps)``; when the staged files match ``main`` there is no commit: the branch
   is deleted, the target goes back to ``main`` and the result is ``nothing_to_publish`` (batch3 section 30.2);
 - pushes the branch (and ``main`` when the remote has none) when ``origin`` exists; with ``open_pr`` runs
   ``gh pr create``.
@@ -31,14 +31,14 @@ from typing import Any
 import yaml
 
 from hallmark.build.events import emit
+from hallmark.core.legacy import BRANCH_PREFIX, PUBLISHED_FILE, TARGET_DIR
 
-GOVERNOR = ("governor", "governor@localhost")
+AUTHOR = ("hallmark", "hallmark@localhost")
 MAIN = "main"
 GITIGNORE = "target/\nlogs/\ndbt_packages/\nprofiles/.user.yml\n"
 SCAFFOLD = (".gitignore", "dbt_project.yml", "profiles/profiles.yml", "models/sources.yml")
 # governor/ already covers it; named so the fingerprint written at approval (batch3.md section 28) is always committed.
-GENERATED = ("models", "tests", "governor", "governor/profile_fingerprint.json")
-PUBLISHED_FILE = "governor_published.json"
+GENERATED = ("models", "tests", TARGET_DIR, f"{TARGET_DIR}/profile_fingerprint.json")
 
 
 class PublishError(RuntimeError):
@@ -50,8 +50,8 @@ class PublishError(RuntimeError):
 
 def _git_env() -> dict[str, str]:
     env = dict(os.environ)
-    env.update({"GIT_AUTHOR_NAME": GOVERNOR[0], "GIT_AUTHOR_EMAIL": GOVERNOR[1],
-                "GIT_COMMITTER_NAME": GOVERNOR[0], "GIT_COMMITTER_EMAIL": GOVERNOR[1],
+    env.update({"GIT_AUTHOR_NAME": AUTHOR[0], "GIT_AUTHOR_EMAIL": AUTHOR[1],
+                "GIT_COMMITTER_NAME": AUTHOR[0], "GIT_COMMITTER_EMAIL": AUTHOR[1],
                 "GIT_TERMINAL_PROMPT": "0"})
     return env
 
@@ -104,7 +104,7 @@ def ensure_repo(target: Path) -> bool:
         gi.write_text(GITIGNORE, encoding="utf-8")
     git(target, "symbolic-ref", "HEAD", f"refs/heads/{MAIN}")
     git(target, "add", "--", *[p for p in SCAFFOLD if (target / p).exists()])
-    git(target, "commit", "-m", "governor: scaffold")
+    git(target, "commit", "-m", "hallmark: scaffold")
     return True
 
 
@@ -179,7 +179,7 @@ def sync_main(target: Path) -> str | None:
 
 
 def load_build(target: Path) -> dict | None:
-    path = Path(target) / "governor" / "build.json"
+    path = Path(target) / TARGET_DIR / "build.json"
     if not path.is_file():
         return None
     try:
@@ -204,7 +204,7 @@ def kpi_meta(target: Path) -> dict[str, dict]:
 
 
 def _design(target: Path) -> dict:
-    path = Path(target) / "governor" / "design.json"
+    path = Path(target) / TARGET_DIR / "design.json"
     try:
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     except ValueError:
@@ -232,9 +232,9 @@ def render_pr(target: Path, build: dict, branch: str) -> str:
     folders = {m.get("name"): m.get("folder") for m in _design(target).get("silver_models") or []}
     silver_models = (build.get("models") or {}).get("silver") or []
 
-    lines = [f"# governor: build {id8}", "",
+    lines = [f"# hallmark: build {id8}", "",
              "## Summary", "",
-             f"governor built this dbt project from the raw schema: {len(silver_models)} silver models, "
+             f"hallmark built this dbt project from the raw schema: {len(silver_models)} silver models, "
              f"{len(kpis)} KPIs and {len(gaps)} gaps. Build thread `{build.get('thread_id')}`, branch `{branch}`.", "",
              f"- Design approved by: **{build.get('approved_by') or '(not recorded)'}**",
              f"- dbt tests passed: {tests.get('total', 0)} (silver {tests.get('silver', 0)}, gold {tests.get('gold', 0)})",
@@ -292,20 +292,20 @@ def publish(target: str | Path, *, open_pr: bool = False) -> dict:
     id8 = thread_id[:8]
     if not id8:
         return {"status": "not_built", "reason": "governor/build.json has no thread_id"}
-    branch = f"governor/build-{id8}"
+    branch = f"{BRANCH_PREFIX}{id8}"
     n_kpis, n_gaps = len(build.get("kpis_built") or []), len(build.get("gaps") or [])
 
     scaffold = ensure_repo(target)
     sync_main(target)
     git(target, "checkout", "-B", branch, MAIN)
-    pr = target / "governor" / "pr.md"
+    pr = target / TARGET_DIR / "pr.md"
     pr.write_bytes(render_pr(target, build, branch).encode("utf-8"))
     git(target, "add", "-A", "--", *[d for d in GENERATED if (target / d).exists()])
     if git(target, "diff", "--cached", "--quiet", MAIN, "--", check=False).returncode == 0:
         git(target, "checkout", MAIN)
         git(target, "branch", "-D", branch)
         return {"status": "nothing_to_publish", "reason": "the build matches main"}
-    message = f"governor: build {id8} ({n_kpis} KPIs, {n_gaps} gaps)"
+    message = f"hallmark: build {id8} ({n_kpis} KPIs, {n_gaps} gaps)"
     git(target, "commit", "-m", message)
     commit = git(target, "rev-parse", "HEAD").stdout.strip()
     published_path(target).write_text(json.dumps({"commit": commit, "branch": branch, "thread_id": thread_id}),

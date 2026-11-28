@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from psycopg.conninfo import conninfo_to_dict
 
+from hallmark.core import env as core_env
 from hallmark.core import tenancy
 from hallmark.core.tenancy import TenantError, load_tenants, tenants_path
 
@@ -52,26 +53,31 @@ def test_tenant_paths_resolve_relative_to_registry(tmp_path, monkeypatch):
     assert g.address == "db.globex:55442/globex"
 
     # the build login from env, the tenant's database, with a connect timeout
-    monkeypatch.setenv("GOVERNOR_PG_HOST", "elsewhere")
-    monkeypatch.setenv("GOVERNOR_PG_PORT", "1")
-    monkeypatch.setenv("GOVERNOR_BUILD_USER", "builder")
+    monkeypatch.setenv("HALLMARK_PG_HOST", "elsewhere")
+    monkeypatch.setenv("HALLMARK_PG_PORT", "1")
+    monkeypatch.setenv("HALLMARK_BUILD_USER", "builder")
     info = conninfo_to_dict(g.build_dsn())
     assert (info["host"], info["port"], info["dbname"], info["user"]) == ("db.globex", "55442", "globex", "builder")
     assert "connect_timeout" in info
 
     before = dict(os.environ)
     env = g.dbt_env()
-    assert (env["GOVERNOR_PG_HOST"], env["GOVERNOR_PG_PORT"], env["GOVERNOR_PG_DB"]) == ("db.globex", "55442", "globex")
-    assert env["GOVERNOR_BUILD_USER"] == "builder"  # the caller's env is kept
+    assert (env["HALLMARK_PG_HOST"], env["HALLMARK_PG_PORT"], env["HALLMARK_PG_DB"]) == ("db.globex", "55442", "globex")
+    assert env["HALLMARK_BUILD_USER"] == "builder"  # the caller's env is kept
     assert dict(os.environ) == before  # never changed in place
-    assert g.dbt_env({"X": "1"}) == {"X": "1", "GOVERNOR_PG_HOST": "db.globex", "GOVERNOR_PG_PORT": "55442",
-                                     "GOVERNOR_PG_DB": "globex"}
+    assert g.dbt_env({"X": "1"}) == {
+        "X": "1",
+        "HALLMARK_PG_HOST": "db.globex", "GOVERNOR_PG_HOST": "db.globex",
+        "HALLMARK_PG_PORT": "55442", "GOVERNOR_PG_PORT": "55442",
+        "HALLMARK_PG_DB": "globex", "GOVERNOR_PG_DB": "globex",
+    }
 
-    monkeypatch.delenv(tenancy.ENV_TENANTS, raising=False)
+    monkeypatch.delenv(core_env.label(tenancy.ENV_TENANTS), raising=False)
+    monkeypatch.delenv("GOVERNOR_" + tenancy.ENV_TENANTS, raising=False)
     assert tenants_path() is None
-    monkeypatch.setenv(tenancy.ENV_TENANTS, "")
+    monkeypatch.setenv(core_env.label(tenancy.ENV_TENANTS), "")
     assert tenants_path() is None
-    monkeypatch.setenv(tenancy.ENV_TENANTS, str(reg))
+    monkeypatch.setenv(core_env.label(tenancy.ENV_TENANTS), str(reg))
     assert tenants_path() == reg
 
 

@@ -1,7 +1,7 @@
 """Build notifier for Slack (batch2c section 17), registered as
-``GOVERNOR_BUILD_NOTIFIERS=hallmark.integrations.slack.notifier:notify``.
+``HALLMARK_BUILD_NOTIFIERS=hallmark.integrations.slack.notifier:notify``.
 
-One message per build thread in ``GOVERNOR_SLACK_CHANNEL``, updated in place with the stage checklist, repairs and
+One message per build thread in ``HALLMARK_SLACK_CHANNEL``, updated in place with the stage checklist, repairs and
 cost; details go in the Slack thread under it:
 
 - ``design_gate``: the design card (silver models, KPIs to build and to decline with gap reasons, validation
@@ -18,13 +18,13 @@ superseded or interrupted. A record waiting at the design gate stays open.
 
 Next steps in the channel (batch2c section 21): a built run's message carries a "Next" line and the **Open pull
 request** button, and so does the thread's "Built" reply (with the three steps and the certify line: the target path
-from ``GOVERNOR_SLACK_TARGETS`` and the approver's mapped name). Once published, the header links the pull request
+from ``HALLMARK_SLACK_TARGETS`` and the approver's mapped name). Once published, the header links the pull request
 (or names the branch to merge locally) and the button gives way to the link. After approve or reject the design
 card's buttons give way to the decision (``card_ts`` and ``built_ts`` in the record name those replies).
 
 The card and the escalation read the build thread's checkpoint (proposal, findings, target, escalation); events
 themselves carry only counts, names and codes. Build thread id to message timestamp lives in
-``GOVERNOR_STATE_DIR/slack_messages.json``. ``notify`` never raises: a Slack failure is logged and the build goes on.
+``HALLMARK_STATE_DIR/slack_messages.json``. ``notify`` never raises: a Slack failure is logged and the build goes on.
 """
 
 from __future__ import annotations
@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
 from hallmark.build import graph
+from hallmark.core.legacy import TARGET_DIR
 from hallmark.integrations.slack import blocks
 from hallmark.integrations.slack.config import SlackConfig
 
@@ -249,7 +250,7 @@ class Notifier:
         self.channel = channel
         self.store = store or MessageStore()
         self.values = values
-        self.targets = dict(targets or {})  # GOVERNOR_SLACK_TARGETS: project name -> target path
+        self.targets = dict(targets or {})  # HALLMARK_SLACK_TARGETS: project name -> target path
         # batch3 section 32.3: with tenants, every message names the thread's tenant; None: single-tenant, unchanged
         self.tenant_of = tenant_of
 
@@ -295,7 +296,7 @@ class Notifier:
 
     def certify_line(self, thread_id: str, rec: dict) -> str:
         """``python -m hallmark.build certify --target <path> --by "<name>"``: the path from
-        ``GOVERNOR_SLACK_TARGETS`` (else the checkpointed target), the approver's mapped name."""
+        ``HALLMARK_SLACK_TARGETS`` (else the checkpointed target), the approver's mapped name."""
         target = self.targets.get(rec.get("project") or "") or self._values(thread_id).get("target")
         return blocks.certify_command(target, rec.get("approved_by"))
 
@@ -373,7 +374,7 @@ class Notifier:
             self.store.put(thread_id, rec)
 
     def supersede(self, project: str, new_thread_id: str) -> list[str]:
-        """``/governor run``: every open record of the project is superseded by the new build thread."""
+        """``/hallmark run``: every open record of the project is superseded by the new build thread."""
         marked = [t for t in self.open_threads(project) if t != new_thread_id]
         for tid in marked:
             self._safe_mark(tid, blocks.SUPERSEDED, superseded_by=new_thread_id)
@@ -436,7 +437,7 @@ class Notifier:
         if resp and resp.get("ts"):
             # the open card: its buttons are replaced once the design is decided (a new card after a reject)
             self._save(thread_id, card_ts=resp["ts"], card_decided=event.get("status") != graph.AWAITING)
-        report = Path(values["target"]) / "governor" / "design.md" if values.get("target") else None
+        report = Path(values["target"]) / TARGET_DIR / "design.md" if values.get("target") else None
         if report is not None and report.is_file():
             # the uploaded copy omits the KPI mapping values (they can hold SQL literals); the file is unchanged
             content = blocks.design_without_mappings(report.read_text(encoding="utf-8"))
@@ -528,7 +529,7 @@ def _from_env() -> Notifier | None:
 
 
 def notify(event: dict) -> None:
-    """``GOVERNOR_BUILD_NOTIFIERS`` entry point. Never raises; without ``SLACK_BOT_TOKEN`` it does nothing."""
+    """``HALLMARK_BUILD_NOTIFIERS`` entry point. Never raises; without ``SLACK_BOT_TOKEN`` it does nothing."""
     try:
         notifier = _default or _from_env()
         if notifier is not None and isinstance(event, dict):

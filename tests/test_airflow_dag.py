@@ -40,11 +40,11 @@ def test_dag_has_no_literal_password():
     env = _call_kwargs("_RenderedDockerOperator")["environment"]
     assert isinstance(env, ast.Dict)
     values = {ast.literal_eval(k): ast.literal_eval(v) for k, v in zip(env.keys, env.values)}
-    assert set(values) == {"GOVERNOR_PG_HOST", "GOVERNOR_PG_PORT", "GOVERNOR_PG_DB", "GOVERNOR_BUILD_USER",
-                           "GOVERNOR_BUILD_PASSWORD"}
+    assert set(values) == {"HALLMARK_PG_HOST", "HALLMARK_PG_PORT", "HALLMARK_PG_DB", "HALLMARK_BUILD_USER",
+                           "HALLMARK_BUILD_PASSWORD"}
     for value in values.values():  # every value is a Variable rendered at run time
         assert re.fullmatch(r"\{\{ var\.value\.get\('[a-z_]+'(, '[^']*')?\) \}\}", value), value
-    assert values["GOVERNOR_BUILD_PASSWORD"] == "{{ var.value.get('governor_build_password') }}"
+    assert values["HALLMARK_BUILD_PASSWORD"] == "{{ var.value.get('governor_build_password') }}"
 
 
 def test_dag_is_manual_only():
@@ -52,10 +52,10 @@ def test_dag_is_manual_only():
     assert ast.literal_eval(kw["dag_id"]) == "governor_profile_raw"
     assert isinstance(kw["schedule"], ast.Constant) and kw["schedule"].value is None
     assert ast.literal_eval(kw["catchup"]) is False
-    assert ast.literal_eval(kw["tags"]) == ["governor"]
+    assert ast.literal_eval(kw["tags"]) == ["hallmark"]
     task = _call_kwargs("_RenderedDockerOperator")
     assert ast.literal_eval(task["task_id"]) == "profile"
-    assert ast.literal_eval(task["image"]) == "governor:local"
+    assert ast.literal_eval(task["image"]) == "hallmark:local"
     assert ast.literal_eval(task["mount_tmp_dir"]) is False
     assert ast.literal_eval(task["auto_remove"]) == "success"
     assert "/data/profiles/{{ run_id | replace(':', '_') }}.json" in ast.literal_eval(task["command"])

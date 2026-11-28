@@ -9,6 +9,8 @@ import json
 import re
 from pathlib import Path
 
+from hallmark.core.legacy import TARGET_DIR
+
 _NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 _CODE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,40}$")
 _MODEL_LAYER = {"staging", "silver", "gold"}
@@ -303,8 +305,8 @@ def _funnel(design: dict | None, build: dict | None, kpis: list[dict]) -> dict:
 
 def from_target(folder: Path) -> dict:
     """Read ``governor/build.json``, ``governor/design.json`` and ``target/manifest.json``."""
-    build = _load(folder / "governor" / "build.json")
-    design = _load(folder / "governor" / "design.json")
+    build = _load(folder / TARGET_DIR / "build.json")
+    design = _load(folder / TARGET_DIR / "design.json")
     manifest = _load(folder / "target" / "manifest.json")
     if build is None and design is None and manifest is None:
         return empty()

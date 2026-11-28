@@ -2090,3 +2090,35 @@ Review: All ten section-50 checks are in screenshots.mjs and measure the rendere
 
 For Amir: For the gate: (1) live shot, the Now card covers the first row of the steps list (Profile half hidden); (2) guard and ask-run shots are nearly the same (same fallback ask run, Guard path tab), so the guard shot doesn't show a block; (3) Tokens/Cost show a dash everywhere until a real recorded run exists.
 
+## H1 result
+*Inventory and test baseline (no code changes), 27 Nov 2026 20:09.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/H1`.
+
+| check | ok | detail |
+|---|---|---|
+| no changes outside docs/rename/ | yes | ok |
+| docs/rename/inventory.csv exists | yes | missing |
+| docs/rename/inventory.md exists | yes | missing |
+| docs/rename/baseline.json exists | yes | missing |
+| docs/rename/notes.md exists | yes | missing |
+| inventory.csv columns | yes | got ['class', 'line', 'note', 'path'] |
+| inventory rows well formed | yes | 1869 rows |
+| NOTES.md is one * row | yes | NOTES.md must be listed as NOTES.md,*,history,… |
+| every fresh hit is listed | yes | 2849 hits |
+| no rows for non-hits | yes | ok |
+| classes follow section 53 | yes | ok |
+| counts line matches the CSV | yes | line (1425, 1144, 280, 2849), CSV (1425, 1144, 280, 2849) |
+| ## Manual section covers the external items | yes | missing mentions: [] |
+| baseline.json readable | yes | missing or invalid |
+| baseline has no failures | yes | {} |
+| baseline has vitest titles | yes | empty |
+| baseline tests matches a fresh run | yes | 804 ids |
+| baseline tests/build matches a fresh run | yes | 208 ids |
+| baseline tests/integrations matches a fresh run | yes | 63 ids |
+| baseline vitest matches a fresh run | yes | 67 titles |
+
+Review: H1 inventory follows section 53: history rows only on history paths (* rows), DB roles/schemas, target repos, Slack action_ids, volumes, Airflow vars/DAG id and persisted names are manual, mixed lines are rename+partial. ## Manual is complete and plain English. Demo JSONL fixtures hit only by path, so no persisted event fields. baseline.json has 0 failures and matches fresh runs. Only docs/rename/ and NOTES.md changed. Minor: a few Slack mixed lines lack a partial: note; 8 rows use 'partial: no DB object stays' only to satisfy the acceptance regex.
+
+For Amir: The acceptance regex makes code-internal governor_* names (contextvar, cursor name, temp prefix, governor_dir) carry a 'partial:' note even though nothing on the line is kept. This is documented in docs/rename/notes.md. Consider loosening the regex in a later batch.
+

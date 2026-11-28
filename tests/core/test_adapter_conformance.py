@@ -3,7 +3,7 @@
 Each case brings an adapter plus the few SQL strings that differ by warehouse;
 the assertions are the same for all. DuckDB runs on a small file built here;
 Postgres runs on a ``conformance`` schema created as admin and skips when
-GOVERNOR_PG_DSN or GOVERNOR_PG_ADMIN_DSN is unset.
+HALLMARK_PG_DSN or HALLMARK_PG_ADMIN_DSN is unset.
 """
 
 from __future__ import annotations
@@ -59,9 +59,9 @@ def _duckdb_case(tmp_path) -> Case:
 
 
 def _pg_env() -> tuple[str, str]:
-    dsn, admin = os.environ.get("GOVERNOR_PG_DSN"), os.environ.get("GOVERNOR_PG_ADMIN_DSN")
+    dsn, admin = os.environ.get("HALLMARK_PG_DSN"), os.environ.get("HALLMARK_PG_ADMIN_DSN")
     if not dsn or not admin:
-        pytest.skip("GOVERNOR_PG_DSN or GOVERNOR_PG_ADMIN_DSN is unset")
+        pytest.skip("HALLMARK_PG_DSN or HALLMARK_PG_ADMIN_DSN is unset")
     return dsn, admin
 
 
@@ -170,13 +170,13 @@ def test_list_columns_returns_real_columns(case):
 def test_unknown_adapter_name_raises(monkeypatch):
     with pytest.raises(adapters.UnknownWarehouseError, match="nosuch"):
         get_adapter("nosuch")
-    monkeypatch.setenv("GOVERNOR_WAREHOUSE", "nosuch")
-    with pytest.raises(adapters.UnknownWarehouseError, match="GOVERNOR_WAREHOUSE"):
+    monkeypatch.setenv("HALLMARK_WAREHOUSE", "nosuch")
+    with pytest.raises(adapters.UnknownWarehouseError, match="HALLMARK_WAREHOUSE"):
         get_adapter()
 
 
 def test_default_adapter_is_duckdb(monkeypatch):
-    monkeypatch.delenv("GOVERNOR_WAREHOUSE", raising=False)
+    monkeypatch.delenv("HALLMARK_WAREHOUSE", raising=False)
     adapter = get_adapter()
     try:
         assert adapter.name == "duckdb" and adapters.dialect() == "duckdb"
@@ -212,8 +212,8 @@ def test_postgres_refuses_unlisted_role_before_connecting(monkeypatch):
 
 
 def test_postgres_without_dsn_is_a_query_error(monkeypatch):
-    monkeypatch.delenv("GOVERNOR_PG_DSN", raising=False)
-    with pytest.raises(QueryError, match="GOVERNOR_PG_DSN"):
+    monkeypatch.delenv("HALLMARK_PG_DSN", raising=False)
+    with pytest.raises(QueryError, match="HALLMARK_PG_DSN"):
         get_adapter("postgres").run("SELECT 1", timeout_s=1, row_cap=1)
 
 

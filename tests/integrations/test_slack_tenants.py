@@ -9,7 +9,7 @@ import pytest
 from hallmark.build import graph
 from hallmark.integrations.slack import __main__ as slack_main
 from hallmark.integrations.slack import blocks
-from hallmark.integrations.slack.app import GovernorSlack
+from hallmark.integrations.slack.app import HallmarkSlack
 from hallmark.integrations.slack.config import TARGETS_IGNORED, SlackConfig
 
 APPROVER = "U_AMIR"
@@ -38,8 +38,8 @@ def registry(tmp_path) -> Path:
 
 
 def _config(registry: Path, **kw) -> SlackConfig:
-    env = {"GOVERNOR_TENANTS": str(registry), "GOVERNOR_SLACK_APPROVERS": APPROVER,
-           "GOVERNOR_SLACK_NAMES": f"{APPROVER}=Amir Akhavan", "GOVERNOR_SLACK_LLM": "fake:none", **kw}
+    env = {"HALLMARK_TENANTS": str(registry), "HALLMARK_SLACK_APPROVERS": APPROVER,
+           "HALLMARK_SLACK_NAMES": f"{APPROVER}=Amir Akhavan", "HALLMARK_SLACK_LLM": "fake:none", **kw}
     return SlackConfig.from_env(env)
 
 
@@ -94,8 +94,8 @@ def _inline(fn):
     fn()
 
 
-def _gov(config, client, build, **kw) -> GovernorSlack:
-    return GovernorSlack(config, client, runner=_inline, llm_factory=lambda spec: object(), build=build, **kw)
+def _gov(config, client, build, **kw) -> HallmarkSlack:
+    return HallmarkSlack(config, client, runner=_inline, llm_factory=lambda spec: object(), build=build, **kw)
 
 
 def _texts(client) -> str:
@@ -110,20 +110,20 @@ def _texts(client) -> str:
 
 
 def test_targets_come_from_tenant_registry(registry, tmp_path, monkeypatch, capsys):
-    config = _config(registry, GOVERNOR_SLACK_TARGETS=f"olist={tmp_path / 'olist'}")
+    config = _config(registry, HALLMARK_SLACK_TARGETS=f"olist={tmp_path / 'olist'}")
     tenants = config.tenants
     assert sorted(config.targets) == ["acme", "globex-eu"]
     assert config.targets == {n: t.target for n, t in tenants.items()}
     assert config.warnings == (TARGETS_IGNORED,)
-    assert _config(registry).warnings == ()  # no GOVERNOR_SLACK_TARGETS: no warning
+    assert _config(registry).warnings == ()  # no HALLMARK_SLACK_TARGETS: no warning
     # without the registry nothing changes
-    single = SlackConfig.from_env({"GOVERNOR_SLACK_TARGETS": f"olist={tmp_path / 'olist'}"})
+    single = SlackConfig.from_env({"HALLMARK_SLACK_TARGETS": f"olist={tmp_path / 'olist'}"})
     assert list(single.targets) == ["olist"] and single.tenants == {} and single.warnings == ()
 
     # the start-up warning and the start-up line with each tenant and its database
-    monkeypatch.setenv("GOVERNOR_BUILD_PASSWORD", "s3cret-pw")
-    for k, v in {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_APP_TOKEN": "xapp-test", "GOVERNOR_SLACK_APPROVERS": APPROVER,
-                 "GOVERNOR_TENANTS": str(registry), "GOVERNOR_SLACK_TARGETS": f"olist={tmp_path / 'olist'}"}.items():
+    monkeypatch.setenv("HALLMARK_BUILD_PASSWORD", "s3cret-pw")
+    for k, v in {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_APP_TOKEN": "xapp-test", "HALLMARK_SLACK_APPROVERS": APPROVER,
+                 "HALLMARK_TENANTS": str(registry), "HALLMARK_SLACK_TARGETS": f"olist={tmp_path / 'olist'}"}.items():
         monkeypatch.setenv(k, v)
     monkeypatch.setattr(slack_main, "create_app", lambda config: object())
     import slack_bolt.adapter.socket_mode as sm
@@ -141,8 +141,8 @@ def test_targets_come_from_tenant_registry(registry, tmp_path, monkeypatch, caps
     # a broken registry is a configuration error naming the variable
     bad = tmp_path / "bad.yaml"
     bad.write_text("tenants: {}\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="GOVERNOR_TENANTS"):
-        SlackConfig.from_env({"GOVERNOR_TENANTS": str(bad)})
+    with pytest.raises(ValueError, match="HALLMARK_TENANTS"):
+        SlackConfig.from_env({"HALLMARK_TENANTS": str(bad)})
 
 
 def test_run_routes_to_its_tenant(registry, fake):
@@ -163,7 +163,7 @@ def test_run_routes_to_its_tenant(registry, fake):
     gov.handle_command(APPROVER, "run acme force", said)
     assert build.calls[1][:2] == ("start", "acme") and build.calls[1][2][0] == config.tenants["acme"].target
 
-    # an unknown name (or a GOVERNOR_SLACK_TARGETS name) is a usage error; nothing runs
+    # an unknown name (or a HALLMARK_SLACK_TARGETS name) is a usage error; nothing runs
     said = Responder()
     gov.handle_command(APPROVER, "run olist", said)
     assert len(build.calls) == 2 and "known target" in said.text
@@ -223,7 +223,7 @@ def test_thread_in_two_tenants_is_a_usage_error(registry, fake):
 def test_ask_refused_in_multi_tenant_mode(registry, fake):
     asked = []
     ran = []
-    gov = GovernorSlack(_config(registry, GOVERNOR_SLACK_ASKERS="*"), fake, runner=lambda fn: ran.append(fn),
+    gov = HallmarkSlack(_config(registry, HALLMARK_SLACK_ASKERS="*"), fake, runner=lambda fn: ran.append(fn),
                         asker=lambda q, role: asked.append(q), build=FakeBuild(), tenant_threads=lambda: {})
     said = Responder()
     gov.handle_command(APPROVER, "ask what was revenue last month?", said)

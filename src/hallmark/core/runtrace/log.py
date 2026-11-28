@@ -1,11 +1,13 @@
 """Append-only run log and the node wrapper (batch4.md section 34).
 
-A write failure is logged once and never raised into the graph. ``GOVERNOR_RUNTRACE=0``
+A write failure is logged once and never raised into the graph. ``HALLMARK_RUNTRACE=0``
 turns writing off. Sequence numbers continue from the last line of the file, so a
 new process keeps the count.
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import contextvars
 import datetime as dt
@@ -59,13 +61,13 @@ def _part(value: str) -> str:
 
 
 def log_path(graph: str, run_id: str) -> Path:
-    raw = os.environ.get("GOVERNOR_STATE_DIR")
+    raw = core_env.get("STATE_DIR")
     base = paths.ROOT / raw if raw else paths.STATE
     return base / "runs" / _part(graph) / f"{_part(run_id)}.jsonl"
 
 
 def _enabled() -> bool:
-    return os.environ.get("GOVERNOR_RUNTRACE") != "0"
+    return core_env.get("RUNTRACE") != "0"
 
 
 def _plain(value: float) -> int | float:
@@ -185,7 +187,7 @@ def _attempt(rows: list[dict], node: str | None, type_: str) -> int | None:
 
 
 class RunLog:
-    """One JSONL file: ``GOVERNOR_STATE_DIR/runs/<graph>/<run_id>.jsonl``."""
+    """One JSONL file: ``HALLMARK_STATE_DIR/runs/<graph>/<run_id>.jsonl``."""
 
     def __init__(self, graph: str, run_id: str) -> None:
         self.graph = graph

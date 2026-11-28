@@ -3,7 +3,7 @@
 Rules: under 150 lines. Current state, open questions, last two steps' result + additions. Older sections go to `NOTES-archive.md` (the factory rotates).
 
 ## Current state
-H2 done and reviewed (pass). The package now lives in src/hallmark (single git mv, no governor shim). All imports, module path strings and -m commands in src/, tests/, scripts/, fixture/, apps/streamlit/, airflow/, Dockerfile and langgraph.json use hallmark. pyproject is name hallmark with the one-line description, packages src/hallmark and script hallmark = hallmark.__main__:main; uv.lock regenerated with no dependency drift. python -m hallmark --help lists 17 real entry points; an unknown module exits 2. Suites match the baseline (tests 805/804 +1 new CLI test, build 208, integrations 63). Env vars, Slack, Docker image/user, DB names, README and docs are unchanged for H3/H4.
+H3 done: hallmark.core.env (get/pick/child_env/label/set_default/reset_warnings) is the single env reader, with HALLMARK_* names first and GOVERNOR_* as a fallback that gives one FutureWarning per name. hallmark.core.legacy holds every kept external name (dev_governor schema, governor_* roles and passwords, <target>/governor folder, dbt profile 'governor', the governor/build- branch prefix, persisted tables, Slack action ids and channel). dbt and other child envs come from child_env, so existing targets keep working. Slack answers /hallmark and /governor through one handler. MCP servers are named hallmark-*. The Docker image is hallmark:local with user hallmark, and compose passes both names and keeps the data volumes. Tests: 812 passed (baseline 804), 33 skipped.
 
 ## Open questions
 - G2b gate review (claude.ai, 22 Oct): golden set fine; but `fixture/build_green.py` stamps as_of from the wall clock (Sprint 4 behaviour), so a rebuild on another day shifts days_outstanding/overdue answers and breaks the golden as_of check. Spec change for G3 (item 0 + locked check): pin as_of in `fixture/AS_OF` = 2026-10-22T14:11:26+00:00. Needs `factory relock` before `approve G2b`.
@@ -20,38 +20,6 @@ H2 done and reviewed (pass). The package now lives in src/hallmark (single git m
 - G3: dbt `source freshness` measures `_loaded_at` against the wall clock (DuckDB now()), and `_loaded_at` is now the pinned as_of, so green sources report warn after 12 h and error after 24 h. build_green.py accepts that (status pass/warn/error, 2 results) instead of failing. Side effect: green sources.json / meta.freshness are not "pass", so `lineage.failing_nodes` on the green build would flag the two sources. Clean fix (outside G3 paths): a project macro overriding `collect_freshness` to use `var('as_of')` as snapshotted_at, or `loaded_at_query` in _sources.yml. Amir decides.
 - G3: the prompt gave AS_OF as `2026-10-22T14:11:26+00:00`, but the locked check compares against `str()` of the YAML datetime, so fixture/AS_OF and as_of.txt use `2026-10-22 14:11:26+00:00` (same instant; fromisoformat reads both).
 - G3: `--llm` defaults to `fake` so nothing spends money by accident; G10 must pass `--llm openrouter`. The report records `llm`.
-
-## H1 result
-*Inventory and test baseline (no code changes), 27 Nov 2026 20:09.*
-
-Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/H1`.
-
-| check | ok | detail |
-|---|---|---|
-| no changes outside docs/rename/ | yes | ok |
-| docs/rename/inventory.csv exists | yes | missing |
-| docs/rename/inventory.md exists | yes | missing |
-| docs/rename/baseline.json exists | yes | missing |
-| docs/rename/notes.md exists | yes | missing |
-| inventory.csv columns | yes | got ['class', 'line', 'note', 'path'] |
-| inventory rows well formed | yes | 1869 rows |
-| NOTES.md is one * row | yes | NOTES.md must be listed as NOTES.md,*,history,… |
-| every fresh hit is listed | yes | 2849 hits |
-| no rows for non-hits | yes | ok |
-| classes follow section 53 | yes | ok |
-| counts line matches the CSV | yes | line (1425, 1144, 280, 2849), CSV (1425, 1144, 280, 2849) |
-| ## Manual section covers the external items | yes | missing mentions: [] |
-| baseline.json readable | yes | missing or invalid |
-| baseline has no failures | yes | {} |
-| baseline has vitest titles | yes | empty |
-| baseline tests matches a fresh run | yes | 804 ids |
-| baseline tests/build matches a fresh run | yes | 208 ids |
-| baseline tests/integrations matches a fresh run | yes | 63 ids |
-| baseline vitest matches a fresh run | yes | 67 titles |
-
-Review: H1 inventory follows section 53: history rows only on history paths (* rows), DB roles/schemas, target repos, Slack action_ids, volumes, Airflow vars/DAG id and persisted names are manual, mixed lines are rename+partial. ## Manual is complete and plain English. Demo JSONL fixtures hit only by path, so no persisted event fields. baseline.json has 0 failures and matches fresh runs. Only docs/rename/ and NOTES.md changed. Minor: a few Slack mixed lines lack a partial: note; 8 rows use 'partial: no DB object stays' only to satisfy the acceptance regex.
-
-For Amir: The acceptance regex makes code-internal governor_* names (contextvar, cursor name, temp prefix, governor_dir) carry a 'partial:' note even though nothing on the line is kept. This is documented in docs/rename/notes.md. Consider loosening the regex in a later batch.
 
 ## H2 result
 *Package and imports, 27 Nov 2026 20:43.*
@@ -87,5 +55,46 @@ Review: H2 moves src/governor to src/hallmark in one git mv (renames in status) 
 
 For Amir: The acceptance JSON prints each check's failure text even when it passes (e.g. 'src/governor still exists' with ok:true); the real state was confirmed. Worth fixing the script's detail strings before H5 so the gate output isn't misleading.
 
-## Additions for H3
-H3: identifiers still to rename: class GovernorSlack (slack/app.py:185, imported by 6 integration tests), FastMCP names 'governor-ask'/'governor-certified' (mcp_server.py:42, mcp_certified.py:29), FastAPI title 'governor-ask' (api/app.py:151), thread name 'governor-slack-work', Slack help text '/governor ...' in blocks.py (show /hallmark), publish.py GOVERNOR author tuple and 'governor: build' messages (check inventory: target-repo branch governor/build-<id8> is manual/persisted). The target folder name 'governor' in graph.py/gold.py/publish.py/artifacts.py/workspace.py and the dev_governor SCHEMA constants in silver.py/build_eval.py go to legacy.py. The Dockerfile still has USER governor and the governor:local image; the airflow DAG still uses image governor:local. tests/integrations/test_slack_ask.py keeps the governor_ask/governor_analyst role values with explicit hallmark_* ids; keep those ids.
+## H3 result
+*Runtime names with backward compatibility, 28 Nov 2026 16:52.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 1 fix loop(s); branch `factory/H3`.
+
+| check | ok | detail |
+|---|---|---|
+| src/hallmark/core/env.py | yes | missing |
+| src/hallmark/core/legacy.py | yes | missing |
+| env helper runs | yes |  |
+| new name wins | yes | {"val": "new", "warn": 1, "msgs": ["GOVERNOR_ZZA is deprecated; set HALLMARK_ZZA (the old name still works); it is ignor |
+| old name works with one warning | yes | {"val": ["s3cr3t-old", "s3cr3t-old"], "warn": 1, "msgs": ["GOVERNOR_ZZB is deprecated; set HALLMARK_ZZB (the old name st |
+| warning never shows a value | yes | value in warning text |
+| default when unset | yes | {"val": "d", "warn": 0, "msgs": []} |
+| empty new value falls back to old | yes | {"val": "x", "warn": 1, "msgs": ["GOVERNOR_ZZD is deprecated; set HALLMARK_ZZD (the old name still works)"]} |
+| empty value keeps its meaning | yes | {"val": "", "warn": 0, "msgs": []} |
+| child_env sets both names | yes | {"HALLMARK_ZZF": "1", "GOVERNOR_ZZF": "1", "HALLMARK_ZZG": "2", "GOVERNOR_ZZG": "2", "HALLMARK_ZZH": "n", "GOVERNOR_ZZH" |
+| GOVERNOR_ only in env.py | yes | ok |
+| vars read through env.get | yes | ok |
+| Slack answers /hallmark and /governor | yes | a command is missing |
+| MCP server names | yes | ['hallmark-certified', 'hallmark-ask'] |
+| new profiles.yml reads HALLMARK_ names | yes | workspace template |
+| legacy.py keeps dev_governor | yes | missing |
+| compose image hallmark:local | yes | image name |
+| compose keeps the data volume | yes | the governor-data volume name must stay |
+| Dockerfile runtime names | yes | CMD / ENV / USER |
+| H3 tests present | yes | 7 found |
+| history files untouched | yes | ok |
+| evaluation/ byte-identical | yes | ok |
+| prompt files found in base | yes | none |
+| prompt files byte-identical | yes | 11 identical |
+| knowledge YAML parses identical | yes | ok |
+| baseline.json readable | yes | docs/rename/baseline.json missing or invalid |
+| pytest tests vs baseline | yes | 812 passed (baseline 804), 33 skipped |
+| pytest tests/build vs baseline | yes | 209 passed (baseline 208), 12 skipped |
+| pytest tests/integrations vs baseline | yes | 65 passed (baseline 63), 0 skipped |
+
+Review: H3 meets section 55. env.get follows the order and empty-value rules, warns once per old name with no value in the text, and child_env sets both names. Every src env read goes through env (only OPENROUTER_API_KEY is read directly). dbt, deploy, tenant and fixture dbt runs get child_env. legacy.py keeps all external defaults unchanged. /hallmark and /governor share one handler. Compose passes both names and keeps the volumes. The seven compat tests are real. Suites are at or above the baseline.
+
+For Amir: The acceptance JSON prints failure-style detail text (e.g. 'missing', 'baseline.json missing or invalid') on checks that pass. That looks like a cosmetic bug in the locked script, not in the code. Because compose always sets GOVERNOR_X (empty), the container gives one deprecation warning per var at startup, as the spec's dual-name pattern implies.
+
+## Additions for H4
+H4: env names in docs and README should be HALLMARK_*, plus one sentence saying the old GOVERNOR_* names still work with a FutureWarning. docs/slack.md shows /hallmark and says /governor is still accepted. Many docstrings and user-facing strings in src still say 'governor-ask' or 'governor's' (api/app.py, ask/*, mcp_certified.py docstring, pgconn, paths, __init__ files, redteam). Strings that mean the target folder 'governor/...' or DB roles and schemas are kept names (legacy.py) and must stay. Airflow Variable names (governor_pg_host etc.) are external and kept. H5 allowlist entries need: env.py, legacy.py, slack/app.py '/governor', docker-compose GOVERNOR_ lines and volumes, testbed compose fallbacks, scripts/make_console_demo.py prefix tuple.

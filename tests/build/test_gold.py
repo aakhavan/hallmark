@@ -388,7 +388,7 @@ def test_failing_gold_model_escalates(tmp_path, profile, good):
 # ---- live: the full sample run against independent values ----
 
 def _raw_ready() -> bool:
-    if not os.environ.get("GOVERNOR_BUILD_PASSWORD"):
+    if not os.environ.get("HALLMARK_BUILD_PASSWORD"):
         return False
     try:
         import psycopg
@@ -463,7 +463,7 @@ def expected_values():
             "avg_review_score": {m: score_sum[m] / score_n[m] for m in score_n}}, repeat
 
 
-@pytest.mark.skipif(not _raw_ready(), reason="needs GOVERNOR_BUILD_PASSWORD and raw holding the synthetic sample "
+@pytest.mark.skipif(not _raw_ready(), reason="needs HALLMARK_BUILD_PASSWORD and raw holding the synthetic sample "
                                              "(row counts equal testbed/sample/*.csv); skipped on the full Olist data")
 def test_live_sample_build_matches_independent_values(tmp_path, profile, good):
     import psycopg

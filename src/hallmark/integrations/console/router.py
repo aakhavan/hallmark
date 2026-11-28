@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from hallmark.core import env as core_env
+
 import logging
 import os
 from collections.abc import Callable
@@ -21,7 +23,7 @@ _PREFIX = "/v1/console"
 
 
 def origins() -> set[str]:
-    raw = os.environ.get("GOVERNOR_CONSOLE_ORIGINS")
+    raw = core_env.get("CONSOLE_ORIGINS")
     if raw is None:
         raw = _DEFAULT_ORIGINS
     return {part.strip() for part in raw.split(",") if part.strip()}
@@ -75,10 +77,10 @@ class ConsoleCORS:
 
 
 def make_console_router(caller_role: Callable) -> APIRouter:
-    """Five read-only routes. ``GOVERNOR_CONSOLE_OPEN=1`` skips the bearer token."""
+    """Five read-only routes. ``HALLMARK_CONSOLE_OPEN=1`` skips the bearer token."""
 
     def auth(request: Request) -> str:
-        if os.environ.get("GOVERNOR_CONSOLE_OPEN") == "1":
+        if core_env.get("CONSOLE_OPEN") == "1":
             return "open"
         return caller_role(request)
 

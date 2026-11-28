@@ -5,7 +5,7 @@ import pytest
 
 from hallmark.ask.certified import CertifiedAnswer, CertifiedError
 from hallmark.integrations.slack import blocks
-from hallmark.integrations.slack.app import GovernorSlack, UsageError, parse_command
+from hallmark.integrations.slack.app import HallmarkSlack, UsageError, parse_command
 from hallmark.integrations.slack.config import ConfigError, SlackConfig
 
 ASKER, OTHER = "U_ASK", "U_OTHER"
@@ -35,9 +35,9 @@ class FakeAsker:
         return self.result
 
 
-def _gov(fake, asker, **cfg) -> GovernorSlack:
+def _gov(fake, asker, **cfg) -> HallmarkSlack:
     config = SlackConfig(channel="governor", approvers=frozenset({"U_APPROVER"}), runners=frozenset({ASKER}), **cfg)
-    return GovernorSlack(config, fake, runner=lambda fn: fn(), asker=asker, threads=lambda: [], values=lambda _t: None)
+    return HallmarkSlack(config, fake, runner=lambda fn: fn(), asker=asker, threads=lambda: [], values=lambda _t: None)
 
 
 def _answer(outcome="answer", text="GMV in 2018-03 was 1,234.50 (certified gmv_monthly).", kpi_id="gmv"):
@@ -125,8 +125,8 @@ def test_ask_requires_an_asker(fake):
     # explicit list, and * for everyone
     assert SlackConfig(askers=frozenset({OTHER})).is_asker(OTHER)
     assert not SlackConfig(askers=frozenset({OTHER})).is_asker(ASKER)
-    assert SlackConfig.from_env({"GOVERNOR_SLACK_ASKERS": "*"}).is_asker("U_ANYONE")
-    unset = SlackConfig.from_env({"GOVERNOR_SLACK_APPROVERS": "U1", "GOVERNOR_SLACK_RUNNERS": "U2"})
+    assert SlackConfig.from_env({"HALLMARK_SLACK_ASKERS": "*"}).is_asker("U_ANYONE")
+    unset = SlackConfig.from_env({"HALLMARK_SLACK_APPROVERS": "U1", "HALLMARK_SLACK_RUNNERS": "U2"})
     assert unset.is_asker("U2") and not unset.is_asker("U1") and not unset.is_asker("")
 
 
@@ -138,7 +138,7 @@ def test_ask_role_comes_from_config_only(fake):
     assert [role for _, role in asker.calls] == ["finance_admin", "finance_admin"]
     cfg = SlackConfig.from_env({})
     assert (cfg.ask_role, cfg.ask_llm) == ("analyst", "openrouter")
-    env = SlackConfig.from_env({"GOVERNOR_SLACK_ASK_ROLE": "finance_admin", "GOVERNOR_SLACK_ASK_LLM": "fake"})
+    env = SlackConfig.from_env({"HALLMARK_SLACK_ASK_ROLE": "finance_admin", "HALLMARK_SLACK_ASK_LLM": "fake"})
     assert (env.ask_role, env.ask_llm) == ("finance_admin", "fake")
 
 
@@ -149,7 +149,7 @@ def test_ask_role_comes_from_config_only(fake):
     "ANALYST",
 ])
 def test_ask_role_must_be_a_reader_role(role):
-    with pytest.raises(ConfigError, match="GOVERNOR_SLACK_ASK_ROLE"):
-        SlackConfig.from_env({"GOVERNOR_SLACK_ASK_ROLE": role})
+    with pytest.raises(ConfigError, match="HALLMARK_SLACK_ASK_ROLE"):
+        SlackConfig.from_env({"HALLMARK_SLACK_ASK_ROLE": role})
     with pytest.raises(ConfigError):
         SlackConfig(ask_role=role)

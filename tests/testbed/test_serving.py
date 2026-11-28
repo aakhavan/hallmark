@@ -1,7 +1,7 @@
 """Serving schemas and adapter timeout on the Postgres test bed.
 
-Skips unless both GOVERNOR_PG_DSN (the governor_ask login) and
-GOVERNOR_PG_ADMIN_DSN are set. Uses its own policy and access fixtures; loads
+Skips unless both HALLMARK_PG_DSN (the governor_ask login) and
+HALLMARK_PG_ADMIN_DSN are set. Uses its own policy and access fixtures; loads
 the synthetic sample into raw and applies the roles first (both idempotent).
 """
 
@@ -18,9 +18,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLE = ROOT / "testbed" / "sample"
 
-DSN = os.environ.get("GOVERNOR_PG_DSN")
-ADMIN_DSN = os.environ.get("GOVERNOR_PG_ADMIN_DSN")
-pytestmark = pytest.mark.skipif(not (DSN and ADMIN_DSN), reason="GOVERNOR_PG_DSN or GOVERNOR_PG_ADMIN_DSN unset")
+DSN = os.environ.get("HALLMARK_PG_DSN")
+ADMIN_DSN = os.environ.get("HALLMARK_PG_ADMIN_DSN")
+pytestmark = pytest.mark.skipif(not (DSN and ADMIN_DSN), reason="HALLMARK_PG_DSN or HALLMARK_PG_ADMIN_DSN unset")
 
 POLICY = "customer_unique_id: person_id\ncustomer_city: location\nreview_comment_message: free_text\n"
 ACCESS = """version: 1

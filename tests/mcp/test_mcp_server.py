@@ -23,9 +23,9 @@ def _payload(result) -> dict:
 
 def _session(calls: list[tuple[str, dict]], role: str | None = None) -> tuple[dict, list]:
     """Start the server, list its tools and make ``calls``; returns (input schemas by tool, payloads)."""
-    env = {k: v for k, v in os.environ.items() if k != "GOVERNOR_MCP_ROLE"}
+    env = {k: v for k, v in os.environ.items() if k not in ("HALLMARK_MCP_ROLE", "GOVERNOR_MCP_ROLE")}
     if role:
-        env["GOVERNOR_MCP_ROLE"] = role
+        env["HALLMARK_MCP_ROLE"] = role
     params = StdioServerParameters(command=sys.executable, args=["-m", "hallmark.ask.mcp_server"], env=env)
 
     async def run() -> tuple[dict, list]:
@@ -90,9 +90,9 @@ def test_role_comes_from_the_environment():
 
 
 def test_unknown_role_refuses_to_start():
-    env = {**os.environ, "GOVERNOR_MCP_ROLE": "superuser"}
+    env = {**os.environ, "HALLMARK_MCP_ROLE": "superuser"}
     proc = subprocess.run(
         [sys.executable, "-m", "hallmark.ask.mcp_server"], env=env, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL
     )
     assert proc.returncode == 2
-    assert "GOVERNOR_MCP_ROLE" in proc.stderr
+    assert "HALLMARK_MCP_ROLE" in proc.stderr

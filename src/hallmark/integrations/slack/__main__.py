@@ -17,16 +17,16 @@ def main() -> int:
     try:
         config = SlackConfig.from_env()
     except ConfigError as exc:
-        print(f"governor slack: {exc}", file=sys.stderr)
+        print(f"hallmark slack: {exc}", file=sys.stderr)
         return 1
     missing = [n for n, v in (("SLACK_BOT_TOKEN", config.bot_token), ("SLACK_APP_TOKEN", config.app_token)) if not v]
     if missing:
-        print(f"governor slack: set {', '.join(missing)} (see docs/slack.md)", file=sys.stderr)
+        print(f"hallmark slack: set {', '.join(missing)} (see docs/slack.md)", file=sys.stderr)
         return 1
-    for warning in config.warnings:  # batch3 section 32.1: GOVERNOR_SLACK_TARGETS ignored under a registry
-        print(f"governor slack: warning: {warning}", file=sys.stderr)
+    for warning in config.warnings:  # batch3 section 32.1: HALLMARK_SLACK_TARGETS ignored under a registry
+        print(f"hallmark slack: warning: {warning}", file=sys.stderr)
     if not config.approvers:
-        print("governor slack: GOVERNOR_SLACK_APPROVERS is empty, so nobody can approve", file=sys.stderr)
+        print("hallmark slack: HALLMARK_SLACK_APPROVERS is empty, so nobody can approve", file=sys.stderr)
     from slack_bolt.adapter.socket_mode import SocketModeHandler
 
     app = create_app(config)

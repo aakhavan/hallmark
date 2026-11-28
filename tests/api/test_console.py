@@ -43,7 +43,7 @@ def _parse_sse(body: str) -> list[dict]:
 
 
 def test_console_requires_token(client, monkeypatch):
-    monkeypatch.delenv("GOVERNOR_CONSOLE_OPEN", raising=False)
+    monkeypatch.delenv("HALLMARK_CONSOLE_OPEN", raising=False)
     denied = client.get("/v1/console/graphs/build")
     assert denied.status_code == 401
     assert denied.json()["code"] == "unauthorized"
@@ -55,7 +55,7 @@ def test_console_requires_token(client, monkeypatch):
 
 
 def test_console_open_mode_allows_reads_only(client, monkeypatch):
-    monkeypatch.setenv("GOVERNOR_CONSOLE_OPEN", "1")
+    monkeypatch.setenv("HALLMARK_CONSOLE_OPEN", "1")
     read = client.get("/v1/console/graphs/ask")
     assert read.status_code == 200
     assert read.json()["graph"] == "ask"
@@ -283,7 +283,7 @@ def test_console_artifacts_names_and_counts_only(client, _state_dir, monkeypatch
     (folder / "governor" / "design.json").write_text(json.dumps(design), encoding="utf-8")
     (folder / "governor" / "build.json").write_text(json.dumps(build), encoding="utf-8")
     (folder / "target" / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    monkeypatch.setenv("GOVERNOR_TARGETS_DIR", str(root))
+    monkeypatch.setenv("HALLMARK_TARGETS_DIR", str(root))
     _write(_state_dir, "build", "art-1", [
         {"v": 1, "ts": "2026-01-15T12:00:00.000+00:00", "run_id": "art-1", "graph": "build", "seq": 1,
          "type": "run_started", "target_name": "shop"},
@@ -386,7 +386,7 @@ def test_artifacts_lineage_includes_gap_kpis(tmp_path):
 
 
 def test_console_artifacts_missing_inputs(client, _state_dir, monkeypatch, tmp_path):
-    monkeypatch.setenv("GOVERNOR_TARGETS_DIR", str(tmp_path / "targets"))
+    monkeypatch.setenv("HALLMARK_TARGETS_DIR", str(tmp_path / "targets"))
     (tmp_path / "targets" / "empty").mkdir(parents=True)
     _write(_state_dir, "build", "bare-1", [
         {"v": 1, "ts": "2026-01-15T12:00:00.000+00:00", "run_id": "bare-1", "graph": "build", "seq": 1,
@@ -415,7 +415,7 @@ def test_console_artifacts_missing_inputs(client, _state_dir, monkeypatch, tmp_p
 
 
 def test_ask_routes_unchanged_with_console(client, monkeypatch):
-    monkeypatch.setenv("GOVERNOR_CONSOLE_OPEN", "1")
+    monkeypatch.setenv("HALLMARK_CONSOLE_OPEN", "1")
     health = client.get("/health", headers={"Origin": "http://localhost:5173"})
     assert health.status_code == 200
     assert "access-control-allow-origin" not in health.headers

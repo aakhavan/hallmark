@@ -40,7 +40,7 @@ def tenants(tmp_path, monkeypatch):
         _knowledge(tmp_path / "roots" / name, prefix)
     reg = tmp_path / "tenants.yaml"
     reg.write_text(REGISTRY, encoding="utf-8")
-    monkeypatch.setenv("GOVERNOR_TENANTS", str(reg))
+    monkeypatch.setenv("HALLMARK_TENANTS", str(reg))
     return load_tenants(reg)
 
 
@@ -89,7 +89,7 @@ def test_run_for_tenant_profiles_its_own_database(tenants, profile, good, monkey
         return json.loads(json.dumps(profile))
 
     monkeypatch.setattr(profiling, "profile_schema", fake_profile_schema)
-    for k, v in {"GOVERNOR_PG_HOST": "db-wrong", "GOVERNOR_PG_PORT": "1", "GOVERNOR_PG_DB": "wrong"}.items():
+    for k, v in {"HALLMARK_PG_HOST": "db-wrong", "HALLMARK_PG_PORT": "1", "HALLMARK_PG_DB": "wrong"}.items():
         monkeypatch.setenv(k, v)
     before = dict(os.environ)
     t = tenants["alpha"]
@@ -109,7 +109,7 @@ def test_run_for_tenant_profiles_its_own_database(tenants, profile, good, monkey
     assert kwargs["kpis_path"] == t.kpis_path and kwargs["blueprint_path"] == t.blueprint_path
     assert kwargs["default_approved"] == t.approved_default
     env = kwargs["dbt_runner"].keywords["env"]
-    assert (env["GOVERNOR_PG_HOST"], env["GOVERNOR_PG_PORT"], env["GOVERNOR_PG_DB"]) == ("db-alpha", "55441",
+    assert (env["HALLMARK_PG_HOST"], env["HALLMARK_PG_PORT"], env["HALLMARK_PG_DB"]) == ("db-alpha", "55441",
                                                                                         "shop_alpha")
 
 
@@ -151,7 +151,7 @@ def test_no_tenant_behaviour_unchanged(tenants, tmp_path, profile, good, monkeyp
     out = graph.start(tmp_path / "target", "shop", llm, profile=profile)
     assert out["status"] in (graph.AWAITING, graph.INVALID)  # the default catalogue may differ from the sample design
     assert seen == [{}]  # no tenant: build_graph gets exactly what the caller passed
-    assert (tmp_path / "state" / graph.CHECKPOINT_FILE).is_file()  # GOVERNOR_STATE_DIR, as before
+    assert (tmp_path / "state" / graph.CHECKPOINT_FILE).is_file()  # HALLMARK_STATE_DIR, as before
     prompt = llm.prompts[0][1]
     default_ids = {k.id for k in load_kpis(graph.DEFAULT_KPIS).kpis}
     assert all(re.search(rf"\b{re.escape(i)}\b", prompt) for i in default_ids)  # the default catalogue, as before
@@ -196,14 +196,14 @@ def test_cli_tenant_fills_target_and_refuses_mismatch(tenants, tmp_path, profile
     assert "unknown tenant 'gamma' (known: alpha, beta)" in capsys.readouterr().err
     assert cli.main(["publish"]) == 2
     assert "publish needs --target" in capsys.readouterr().err
-    monkeypatch.delenv("GOVERNOR_TENANTS")
+    monkeypatch.delenv("HALLMARK_TENANTS")
     assert cli.main(["publish", "--tenant", "beta"]) == 2
-    assert "--tenant needs GOVERNOR_TENANTS" in capsys.readouterr().err
+    assert "--tenant needs HALLMARK_TENANTS" in capsys.readouterr().err
 
 
 def test_certify_refuses_admin_dsn_of_another_tenant(tenants, capsys, monkeypatch):
     a, b = tenants["alpha"], tenants["beta"]
-    monkeypatch.setenv("GOVERNOR_PG_ADMIN_DSN", "host=db-beta port=55442 dbname=shop_beta user=postgres")
+    monkeypatch.setenv("HALLMARK_PG_ADMIN_DSN", "host=db-beta port=55442 dbname=shop_beta user=postgres")
     with pytest.raises(cert.CertifyError) as err:
         cert.certify(a.target, "Reviewer", tenant=a, dbt_runner=_no_dbt)
     msg = str(err.value)
@@ -219,7 +219,7 @@ def test_certify_refuses_admin_dsn_of_another_tenant(tenants, capsys, monkeypatc
             cert.check_admin_dsn(dsn, a)
 
     # the tenant's own database passes the check and certify goes on to the merge check (no repo: not_merged)
-    monkeypatch.setenv("GOVERNOR_PG_ADMIN_DSN", "postgresql://postgres@db-alpha:55441/shop_alpha")
+    monkeypatch.setenv("HALLMARK_PG_ADMIN_DSN", "postgresql://postgres@db-alpha:55441/shop_alpha")
     a.target.mkdir(parents=True)
     out = cert.certify(a.target, "Reviewer", tenant=a, dbt_runner=_no_dbt)
     assert out["status"] == "not_merged"

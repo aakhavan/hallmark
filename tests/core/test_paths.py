@@ -28,7 +28,7 @@ def test_root_is_the_repo_and_children_hang_off_it():
 def test_hallmark_root_env_overrides_the_root(tmp_path: Path):
     # A fresh interpreter, so the override is seen at import time and this
     # process keeps its own paths.
-    env = {**os.environ, "GOVERNOR_ROOT": str(tmp_path)}
+    env = {**os.environ, "HALLMARK_ROOT": str(tmp_path)}
     code = (
         "import json; from hallmark.core import paths as p; "
         "print(json.dumps({'root': str(p.ROOT), 'warehouse': str(p.WAREHOUSE)}))"

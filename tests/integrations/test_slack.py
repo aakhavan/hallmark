@@ -12,7 +12,7 @@ from hallmark.build import events, graph
 from hallmark.build.llm import FakeBuildLLM
 from hallmark.core.catalogue import load_approved
 from hallmark.integrations.slack import blocks, notifier
-from hallmark.integrations.slack.app import GovernorSlack, UsageError, parse_command
+from hallmark.integrations.slack.app import HallmarkSlack, UsageError, parse_command, register_slash_commands
 from hallmark.integrations.slack.config import NOTIFIER_SPEC, SlackConfig
 
 APPROVER, OTHER = "U_AMIR", "U_GUEST"
@@ -20,8 +20,8 @@ TID = "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b"
 
 
 def _config(tmp_path, **kw) -> SlackConfig:
-    env = {"GOVERNOR_SLACK_APPROVERS": APPROVER, "GOVERNOR_SLACK_NAMES": f"{APPROVER}=Amir Akhavan",
-           "GOVERNOR_SLACK_TARGETS": f"olist={tmp_path / 'target'}", "GOVERNOR_SLACK_LLM": "fake:none", **kw}
+    env = {"HALLMARK_SLACK_APPROVERS": APPROVER, "HALLMARK_SLACK_NAMES": f"{APPROVER}=Amir Akhavan",
+           "HALLMARK_SLACK_TARGETS": f"olist={tmp_path / 'target'}", "HALLMARK_SLACK_LLM": "fake:none", **kw}
     return SlackConfig.from_env(env)
 
 
@@ -41,7 +41,7 @@ def _wire(monkeypatch, client) -> notifier.Notifier:
     """Register the Slack notifier for build events, with the fake client."""
     n = notifier.Notifier(client, "governor")
     notifier.configure(n)
-    monkeypatch.setenv("GOVERNOR_BUILD_NOTIFIERS", NOTIFIER_SPEC)
+    monkeypatch.setenv("HALLMARK_BUILD_NOTIFIERS", NOTIFIER_SPEC)
     return n
 
 
@@ -83,7 +83,7 @@ def test_command_parsing_is_strict(tmp_path, fake, profile, good):
         parse_command("approve 0f1e2d3c", targets, [TID, TID[:8] + "-other"])
 
     started = []
-    gov = GovernorSlack(_config(tmp_path), fake, runner=lambda fn: started.append(fn), threads=lambda: threads,
+    gov = HallmarkSlack(_config(tmp_path), fake, runner=lambda fn: started.append(fn), threads=lambda: threads,
                         build=SimpleNamespace(start=lambda *a, **k: pytest.fail("no build")))
     resp = Responder()
     gov.handle_command(APPROVER, "run elsewhere", resp)
@@ -110,7 +110,7 @@ def test_non_approver_cannot_approve(tmp_path, fake):
         pytest.fail("a non-approver reached the build")
 
     build = SimpleNamespace(approve=nope, reject=nope, start=nope)
-    gov = GovernorSlack(_config(tmp_path), fake, runner=_inline, threads=lambda: [TID], build=build, publisher=nope)
+    gov = HallmarkSlack(_config(tmp_path), fake, runner=_inline, threads=lambda: [TID], build=build, publisher=nope)
     for text in (f"approve {TID}", f"reject {TID} no", f"publish {TID}"):
         resp = Responder()
         gov.handle_command(OTHER, text, resp)
@@ -123,7 +123,7 @@ def test_non_approver_cannot_approve(tmp_path, fake):
     errors = gov.handle_reject_submit(OTHER, TID, "change it")
     assert errors["response_action"] == "errors" and "Only approvers" in errors["errors"][blocks.NOTE_BLOCK]
     # an empty allowlist means nobody approves
-    gov2 = GovernorSlack(_config(tmp_path, GOVERNOR_SLACK_APPROVERS=""), fake, runner=_inline, threads=lambda: [TID],
+    gov2 = HallmarkSlack(_config(tmp_path, HALLMARK_SLACK_APPROVERS=""), fake, runner=_inline, threads=lambda: [TID],
                          build=build)
     gov2.handle_approve_button(APPROVER, TID, resp)
     assert "Only approvers" in resp.said[-1]["text"]
@@ -138,7 +138,7 @@ def test_approve_button_calls_graph_with_mapped_name(tmp_path, monkeypatch, fake
         calls.append((thread_id, by))
         return graph.approve(thread_id, by, llm, dbt_runner=_no_dbt)
 
-    gov = GovernorSlack(_config(tmp_path), fake, runner=_inline, llm_factory=lambda spec: FakeBuildLLM({}),
+    gov = HallmarkSlack(_config(tmp_path), fake, runner=_inline, llm_factory=lambda spec: FakeBuildLLM({}),
                         build=SimpleNamespace(approve=approve))
     resp = Responder()
     gov.handle_approve_button(APPROVER, tid, resp)
@@ -276,7 +276,7 @@ def test_slack_run_force_parses(tmp_path, fake):
             parse_command(bad, targets, threads)
 
     started, calls = [], []
-    gov = GovernorSlack(_config(tmp_path), fake, runner=lambda fn: started.append(fn), threads=lambda: threads,
+    gov = HallmarkSlack(_config(tmp_path), fake, runner=lambda fn: started.append(fn), threads=lambda: threads,
                         llm_factory=lambda spec: object(),
                         build=SimpleNamespace(start=lambda *a, **k: calls.append(k) or {"status": "up_to_date"}))
     gov.handle_command(APPROVER, "run olist force", Responder())
@@ -306,3 +306,34 @@ def test_slack_up_to_date_message(tmp_path, monkeypatch, fake, profile, good):
     rec = notifier.MessageStore().get(out["thread_id"])
     assert rec["outcome"] == blocks.UP_TO_DATE and not notifier.is_open(rec)
     assert notifier.Notifier(fake, "governor").supersede("olist", "newer") == []  # terminal: never superseded
+
+
+def _slash_app():
+    seen = {}
+
+    class App:
+        def command(self, name):
+            def deco(fn):
+                seen[name] = fn
+                return fn
+            return deco
+
+    return seen, App()
+
+
+def test_slash_command_hallmark():
+    seen, app = _slash_app()
+    calls = []
+    register_slash_commands(app, SimpleNamespace(handle_command=lambda *args: calls.append(args)))
+    seen["/hallmark"](lambda: None, {"user_id": "U", "text": "status"}, "respond")
+    assert calls == [("U", "status", "respond")]
+    assert "/hallmark run" in blocks.USAGE
+
+
+def test_slash_command_governor_still_works():
+    seen, app = _slash_app()
+    calls = []
+    register_slash_commands(app, SimpleNamespace(handle_command=lambda *args: calls.append(args)))
+    assert seen["/governor"] is seen["/hallmark"]
+    seen["/governor"](lambda: None, {"user_id": "U", "text": "help"}, "respond")
+    assert calls == [("U", "help", "respond")]

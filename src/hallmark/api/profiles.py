@@ -3,11 +3,13 @@
     GET /profiles             {"profiles": [run_id, ...]}  newest first, at most 100
     GET /profiles/{run_id}    the stored profile JSON, byte for byte, or 404
 
-Both read ``$GOVERNOR_STATE_DIR/profiles/<run_id>.json`` and need the same bearer token as every other
+Both read ``$HALLMARK_STATE_DIR/profiles/<run_id>.json`` and need the same bearer token as every other
 route. A ``run_id`` that does not match ``RUN_ID`` is a 422; no path is ever built from an unchecked string.
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import os
 import re
@@ -26,8 +28,8 @@ _RUN_ID = re.compile(RUN_ID)
 
 
 def profiles_dir() -> FsPath:
-    """``$GOVERNOR_STATE_DIR/profiles`` (relative paths from the repo root), read at request time."""
-    raw = os.environ.get("GOVERNOR_STATE_DIR")
+    """``$HALLMARK_STATE_DIR/profiles`` (relative paths from the repo root), read at request time."""
+    raw = core_env.get("STATE_DIR")
     return (paths.ROOT / raw if raw else paths.STATE) / "profiles"
 
 

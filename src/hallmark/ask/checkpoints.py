@@ -1,13 +1,13 @@
 """governor's LangGraph checkpoint store (``paths.CHECKPOINTS``, SQLite) and its privacy rules.
 
 A checkpoint holds the whole graph state: the question, the SQL and the
-result rows. So, unless ``GOVERNOR_TRACE_TEXT=1``:
+result rows. So, unless ``HALLMARK_TRACE_TEXT=1``:
 
 - a thread's checkpoints are deleted as soon as its run ends (answered,
   refused, unanswerable or an error): ``invoke`` does it;
 - only a thread paused at ``clarify`` keeps them, and ``prune_stale`` (called
   at the start of every new ask) deletes paused threads older than
-  ``GOVERNOR_THREAD_TTL_H`` hours (default 24).
+  ``HALLMARK_THREAD_TTL_H`` hours (default 24).
 
 Deletion goes through ``SqliteSaver.delete_thread`` (LangGraph's public API:
 ``DELETE`` of the thread's rows in ``checkpoints`` and ``writes``). SQLite
@@ -23,6 +23,8 @@ A finished thread leaves a tombstone (thread id, role, time; no text) in
 
 from __future__ import annotations
 
+from hallmark.core import env as core_env
+
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -36,11 +38,11 @@ from langgraph.types import Command
 
 from hallmark.ask import traces
 from hallmark.core import paths
+from hallmark.core.legacy import FINISHED_THREADS as FINISHED
 from hallmark.core.runtrace.log import RunLog, bind_run, call_metrics
 
-TTL_ENV = "GOVERNOR_THREAD_TTL_H"
+TTL_ENV = "THREAD_TTL_H"
 DEFAULT_TTL_H = 24.0
-FINISHED = "governor_finished_threads"
 
 
 def connect(path: str | Path | None = None) -> sqlite3.Connection:
@@ -67,7 +69,7 @@ def open_saver(path: str | Path | None = None) -> Iterator[SqliteSaver]:
 
 
 def ttl_hours() -> float:
-    raw = os.environ.get(TTL_ENV)
+    raw = core_env.get(TTL_ENV)
     try:
         return float(raw) if raw not in (None, "") else DEFAULT_TTL_H
     except ValueError:

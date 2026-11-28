@@ -5,7 +5,7 @@ import pytest
 
 from hallmark.core import paths
 from hallmark.integrations.slack import __main__ as slack_main
-from hallmark.integrations.slack.app import GovernorSlack
+from hallmark.integrations.slack.app import HallmarkSlack
 from hallmark.integrations.slack.config import SlackConfig
 
 SECRETS = ("s3cret-pw", "governor_build_local", "governor_build", "xoxb-", "xapp-", "password", "user=")
@@ -13,16 +13,16 @@ SECRETS = ("s3cret-pw", "governor_build_local", "governor_build", "xoxb-", "xapp
 
 @pytest.fixture
 def pg_env(monkeypatch):
-    monkeypatch.setenv("GOVERNOR_PG_HOST", "db.example")
-    monkeypatch.setenv("GOVERNOR_PG_PORT", "55433")
-    monkeypatch.setenv("GOVERNOR_PG_DB", "shop")
-    monkeypatch.setenv("GOVERNOR_BUILD_USER", "governor_build")
-    monkeypatch.setenv("GOVERNOR_BUILD_PASSWORD", "s3cret-pw")
+    monkeypatch.setenv("HALLMARK_PG_HOST", "db.example")
+    monkeypatch.setenv("HALLMARK_PG_PORT", "55433")
+    monkeypatch.setenv("HALLMARK_PG_DB", "shop")
+    monkeypatch.setenv("HALLMARK_BUILD_USER", "governor_build")
+    monkeypatch.setenv("HALLMARK_BUILD_PASSWORD", "s3cret-pw")
 
 
 def test_start_line_names_workspace_without_secrets(pg_env, monkeypatch, tmp_path, capsys):
-    env = {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_APP_TOKEN": "xapp-test", "GOVERNOR_SLACK_APPROVERS": "U1",
-           "GOVERNOR_SLACK_TARGETS": f"olist={tmp_path / 'target'}"}
+    env = {"SLACK_BOT_TOKEN": "xoxb-test", "SLACK_APP_TOKEN": "xapp-test", "HALLMARK_SLACK_APPROVERS": "U1",
+           "HALLMARK_SLACK_TARGETS": f"olist={tmp_path / 'target'}"}
     for k, v in env.items():
         monkeypatch.setenv(k, v)
     started = []
@@ -41,8 +41,8 @@ def test_start_line_names_workspace_without_secrets(pg_env, monkeypatch, tmp_pat
 
 
 def test_usage_footer_names_workspace(pg_env, tmp_path):
-    config = SlackConfig.from_env({"GOVERNOR_SLACK_APPROVERS": "U1", "GOVERNOR_SLACK_TARGETS": f"olist={tmp_path / 't'}"})
-    gov = GovernorSlack(config, SimpleNamespace(), runner=lambda fn: None, threads=lambda: [],
+    config = SlackConfig.from_env({"HALLMARK_SLACK_APPROVERS": "U1", "HALLMARK_SLACK_TARGETS": f"olist={tmp_path / 't'}"})
+    gov = HallmarkSlack(config, SimpleNamespace(), runner=lambda fn: None, threads=lambda: [],
                         build=SimpleNamespace(start=lambda *a, **k: pytest.fail("no build")))
     said = []
     for text in ("", "run elsewhere"):

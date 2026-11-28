@@ -7,7 +7,7 @@ store read-write; every connection is closed after use (Windows file locks).
 What is stored:
 
 * The question as its sha256 and length. The text itself goes into the extra
-  ``question_text`` column only when ``GOVERNOR_TRACE_TEXT=1``.
+  ``question_text`` column only when ``HALLMARK_TRACE_TEXT=1``.
 * Never a raw PII value. Result cells from PII-tagged columns (granted or
   not) and anything that looks like an email address are replaced by the
   policy mask before the row is written, in every text field. Masked results
@@ -18,6 +18,8 @@ What is stored:
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import json
 import os
@@ -32,7 +34,7 @@ from hallmark.ask.schemas import TRACE_COLUMNS
 from hallmark.core import paths
 
 TABLE = "traces"
-TEXT_ENV = "GOVERNOR_TRACE_TEXT"
+TEXT_ENV = "TRACE_TEXT"
 EXTRA_COLUMNS = ("question_text",)
 JSON_COLUMNS = frozenset({"retrieved_ids", "sql_attempts", "policy_decisions", "models"})
 _TYPES = {
@@ -97,7 +99,7 @@ def redact(text: str | None, secrets: Iterable[str], mask: str) -> str | None:
 
 
 def store_text() -> bool:
-    return os.environ.get(TEXT_ENV) == "1"
+    return core_env.get(TEXT_ENV) == "1"
 
 
 def _encode(row: dict, secrets: Iterable[str], mask: str) -> list[Any]:
@@ -137,7 +139,7 @@ def write_trace(
     """Insert one trace row; returns its ``trace_id``.
 
     ``row`` must have every key in ``TRACE_COLUMNS``. ``question`` is stored
-    only when ``GOVERNOR_TRACE_TEXT=1``. ``secrets`` are PII values to mask
+    only when ``HALLMARK_TRACE_TEXT=1``. ``secrets`` are PII values to mask
     wherever they appear (see ``pii_values``). Raises on any storage error:
     the caller decides whether a failed write matters.
     """

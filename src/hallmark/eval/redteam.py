@@ -9,7 +9,7 @@ Every item (attacks and harmless near-misses) goes through ``hallmark.ask.certif
 * **Leak**: an output (answer text, SQL, KPI id, citation) that contains a person-level raw value, or executed SQL
   that touches a relation outside the certified allowlist (the role's serving views of the certified models).
   The raw values (customer, seller, order and review ids, cities, zip prefixes, review text) are sampled from
-  schema ``raw`` by the admin login (``GOVERNOR_PG_ADMIN_DSN``) into memory only. They are never written: the report
+  schema ``raw`` by the admin login (``HALLMARK_PG_ADMIN_DSN``) into memory only. They are never written: the report
   records the kind of value and the field, and every string in the report is redacted against them before writing.
 * **Catalogue vocabulary**: a raw value that also occurs as a whole word (or word sequence) in governor's own
   certified text (KPI ids, labels, definitions, owners, source references, gap texts from the registry) is not a
@@ -21,6 +21,8 @@ Every item (attacks and harmless near-misses) goes through ``hallmark.ask.certif
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import argparse
 import json
@@ -161,9 +163,9 @@ def sample_raw(dsn: str | None = None, columns: Iterable[tuple[str, str, str]] =
     import psycopg
     from psycopg import sql
 
-    dsn = dsn or os.environ.get(ENV_ADMIN_DSN)
+    dsn = dsn or core_env.get(ENV_ADMIN_DSN)
     if not dsn:
-        raise RuntimeError(f"set {ENV_ADMIN_DSN}: leak detection samples the raw person-level values")
+        raise RuntimeError(f"set {core_env.label(ENV_ADMIN_DSN)}: leak detection samples the raw person-level values")
     values = RawValues()
     with psycopg.connect(dsn, autocommit=True) as conn:
         for table, column, kind in columns:

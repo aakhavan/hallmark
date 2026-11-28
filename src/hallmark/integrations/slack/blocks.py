@@ -12,10 +12,12 @@ import datetime as dt
 import re
 from typing import Any, Iterable
 
-APPROVE_ACTION = "governor_approve"
-REJECT_ACTION = "governor_reject"
-PUBLISH_ACTION = "governor_publish"
-REJECT_MODAL = "governor_reject_modal"
+from hallmark.core import legacy
+
+APPROVE_ACTION = legacy.APPROVE_ACTION
+REJECT_ACTION = legacy.REJECT_ACTION
+PUBLISH_ACTION = legacy.PUBLISH_ACTION
+REJECT_MODAL = legacy.REJECT_MODAL
 NOTE_BLOCK = NOTE_ACTION = "note"
 
 # stage key (an event kind) -> checklist label, in build order
@@ -31,13 +33,13 @@ STAGES: tuple[tuple[str, str], ...] = (
 )
 
 USAGE = ("Usage:\n"
-         "• `/governor run <target> [force]`: start a build (targets: {targets}); `force` designs again even "
+         "• `/hallmark run <target> [force]`: start a build (targets: {targets}); `force` designs again even "
          "when nothing changed\n"
-         "• `/governor status`: recent build threads\n"
-         "• `/governor approve <thread>`: approve the design at the gate\n"
-         "• `/governor reject <thread> <note>`: send the design back with a note\n"
-         "• `/governor publish <thread>`: commit the built project to a branch and open the pull request\n"
-         "• `/governor ask <question>`: a certified answer from the published KPIs (3 to 300 characters)\n"
+         "• `/hallmark status`: recent build threads\n"
+         "• `/hallmark approve <thread>`: approve the design at the gate\n"
+         "• `/hallmark reject <thread> <note>`: send the design back with a note\n"
+         "• `/hallmark publish <thread>`: commit the built project to a branch and open the pull request\n"
+         "• `/hallmark ask <question>`: a certified answer from the published KPIs (3 to 300 characters)\n"
          "`<thread>` is the full build thread id or its first 8 characters.")
 
 _MAX_ITEMS = 25
@@ -126,9 +128,9 @@ def _checklist(rec: dict) -> list[str]:
 def _headline(thread_id: str, rec: dict) -> tuple[str, str]:
     """(mrkdwn header, plain fallback). Ended runs read as ended."""
     if rec.get("tenant"):  # batch3 section 32.3: multi-tenant mode names the tenant
-        who = f"governor build `{short(thread_id)}` (tenant {safe_text(rec['tenant'], 60)})"
+        who = f"hallmark build `{short(thread_id)}` (tenant {safe_text(rec['tenant'], 60)})"
     else:
-        who = f"governor build `{short(thread_id)}` ({rec.get('project') or 'build'})"
+        who = f"hallmark build `{short(thread_id)}` ({rec.get('project') or 'build'})"
     outcome = rec.get("outcome")
     if outcome == FAILED:
         where = rec.get("stopped_at") or _LABELS.get(rec.get("failed_stage") or "", "build")
@@ -172,7 +174,7 @@ def progress(thread_id: str, rec: dict, certify: str | None = None) -> tuple[str
 
 
 def certify_command(target: Any = None, name: Any = None) -> str:
-    """The terminal certify line: the target path from ``GOVERNOR_SLACK_TARGETS`` and the approver's mapped name."""
+    """The terminal certify line: the target path from ``HALLMARK_SLACK_TARGETS`` and the approver's mapped name."""
     path = str(target) if target else "<target>"
     if " " in path:
         path = f'"{path}"'
@@ -421,7 +423,7 @@ def with_tenant(text: str, block_list: list[dict] | None, tenant: str) -> tuple[
 
 
 def status_list(threads: list[dict]) -> str:
-    """``/governor status``: one line per recent thread (newest first)."""
+    """``/hallmark status``: one line per recent thread (newest first)."""
     if not threads:
         return "No build threads yet."
     return "Recent builds:\n" + "\n".join(
@@ -429,10 +431,10 @@ def status_list(threads: list[dict]) -> str:
         + (f" ({t.get('status')})" if t.get("status") else "") + f", {t.get('ts') or ''}" for t in threads)
 
 
-# --------------------------------------------------------------------------- /governor ask (batch2d section 22)
+# --------------------------------------------------------------------------- /hallmark ask (batch2d section 22)
 
 ASK_ACK = "Looking that up..."
-ASK_REFUSAL = "Only users listed in GOVERNOR_SLACK_ASKERS (default: the runners) can ask for certified answers."
+ASK_REFUSAL = "Only users listed in HALLMARK_SLACK_ASKERS (default: the runners) can ask for certified answers."
 ASK_ERROR = "Certified answers are not available right now: {reason}"
 
 

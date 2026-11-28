@@ -180,7 +180,7 @@ def test_approve_runs_silver_in_the_graph(tmp_path, profile, good):
 # ---- live: dev_governor on the test bed ----
 
 def _raw_ready() -> bool:
-    if not os.environ.get("GOVERNOR_BUILD_PASSWORD"):
+    if not os.environ.get("HALLMARK_BUILD_PASSWORD"):
         return False
     try:
         import psycopg
@@ -193,7 +193,7 @@ def _raw_ready() -> bool:
         return False
 
 
-live = pytest.mark.skipif(not _raw_ready(), reason="needs GOVERNOR_BUILD_PASSWORD and the Olist tables in raw")
+live = pytest.mark.skipif(not _raw_ready(), reason="needs HALLMARK_BUILD_PASSWORD and the Olist tables in raw")
 
 
 def _live_target(tmp_path):

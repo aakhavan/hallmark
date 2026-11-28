@@ -126,9 +126,9 @@ def test_build_run_log_has_no_data_values(tmp_path, profile, good):
 
 
 def test_build_events_unchanged(tmp_path, profile, good, monkeypatch):
-    monkeypatch.setenv("GOVERNOR_RUNTRACE", "0")
+    monkeypatch.setenv("HALLMARK_RUNTRACE", "0")
     off, _ = _start(tmp_path, profile, [good])
-    monkeypatch.setenv("GOVERNOR_RUNTRACE", "1")
+    monkeypatch.setenv("HALLMARK_RUNTRACE", "1")
     on, _ = _start(tmp_path, profile, [good])
 
     def kinds(thread_id: str) -> list[str]:

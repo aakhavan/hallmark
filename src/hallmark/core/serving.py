@@ -10,7 +10,7 @@ builds, for every table in the source schema, one view per reader role:
   value unless the access file grants ``table.column`` to ``finance_admin``.
 
 Other columns pass through unchanged. The salt comes from env
-``GOVERNOR_PII_SALT`` and is stored in ``private.pii_salt`` (one row, replaced on
+``HALLMARK_PII_SALT`` and is stored in ``private.pii_salt`` (one row, replaced on
 each apply). Views read it with a scalar subquery under the view owner's
 rights, so the value never appears in a view definition and the reader roles
 never get access to ``private``.
@@ -18,10 +18,12 @@ never get access to ``private``.
 Each reader role gets USAGE on its own serving schema and SELECT on its views,
 nothing else; ``PUBLIC`` and the other governor roles get nothing. The whole
 apply is one transaction and drops and recreates every view, so it is
-idempotent. Admin DSN from env ``GOVERNOR_PG_ADMIN_DSN``.
+idempotent. Admin DSN from env ``HALLMARK_PG_ADMIN_DSN``.
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import argparse
 import json
@@ -35,19 +37,20 @@ import yaml
 from psycopg import sql
 
 from hallmark.core import paths
+from hallmark.core.legacy import ROLE_ANALYST, ROLE_ASK, ROLE_BUILD, ROLE_FINANCE_ADMIN
 from hallmark.core.pgconn import with_timeout
 
-ENV_ADMIN_DSN = "GOVERNOR_PG_ADMIN_DSN"
-ENV_SALT = "GOVERNOR_PII_SALT"
+ENV_ADMIN_DSN = "PG_ADMIN_DSN"
+ENV_SALT = "PII_SALT"
 DEFAULT_ACCESS = paths.KNOWLEDGE / "access.yaml"
 
 SALT_SCHEMA = "private"
 SALT_TABLE = "pii_salt"
 SERVING_PREFIX = "serve_"
 # access.yaml role -> database reader role (testbed/sql/roles.sql).
-READER_ROLES = {"analyst": "governor_analyst", "finance_admin": "governor_finance_admin"}
+READER_ROLES = {"analyst": ROLE_ANALYST, "finance_admin": ROLE_FINANCE_ADMIN}
 # Roles that never get anything on a serving schema they do not own.
-OTHER_ROLES = ("governor_ask", "governor_build")
+OTHER_ROLES = (ROLE_ASK, ROLE_BUILD)
 
 
 class ServingError(Exception):
@@ -120,7 +123,7 @@ def _source_columns(connection: psycopg.Connection, source: str) -> dict[str, li
 def apply(source: str, policy: ServingPolicy, *, dsn: str, salt: str) -> dict:
     """Store the salt, rebuild every serving view and its grants; one transaction."""
     if not salt:
-        raise ServingError(f"{ENV_SALT} is empty")
+        raise ServingError(f"{core_env.label(ENV_SALT)} is empty")
     if source.startswith(SERVING_PREFIX) or source == SALT_SCHEMA:
         raise ServingError(f"source schema {source!r} cannot be a serving or private schema")
     with psycopg.connect(with_timeout(dsn), autocommit=False) as connection:
@@ -186,11 +189,11 @@ def main(argv: list[str] | None = None) -> int:
     cmd.add_argument("--access", type=Path, default=DEFAULT_ACCESS, help="access YAML (mask value, grants)")
     args = parser.parse_args(argv)
 
-    dsn = os.environ.get(ENV_ADMIN_DSN)
+    dsn = core_env.get(ENV_ADMIN_DSN)
     if not dsn:
-        print(f"serving: set {ENV_ADMIN_DSN}", file=sys.stderr)
+        print(f"serving: set {core_env.label(ENV_ADMIN_DSN)}", file=sys.stderr)
         return 2
-    salt = os.environ.get(ENV_SALT, "")
+    salt = core_env.get(ENV_SALT, "")
     try:
         policy = load_policy(args.policy, args.access)
         summary = apply(args.source, policy, dsn=dsn, salt=salt)

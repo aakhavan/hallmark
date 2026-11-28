@@ -70,7 +70,7 @@ def test_profile_model_dumps_section5_keys():
 # ---- live ----
 
 def _raw_ready() -> bool:
-    if not os.environ.get("GOVERNOR_BUILD_PASSWORD"):
+    if not os.environ.get("HALLMARK_BUILD_PASSWORD"):
         return False
     try:
         import psycopg
@@ -83,7 +83,7 @@ def _raw_ready() -> bool:
         return False
 
 
-live = pytest.mark.skipif(not _raw_ready(), reason="needs GOVERNOR_BUILD_PASSWORD and Olist tables in raw")
+live = pytest.mark.skipif(not _raw_ready(), reason="needs HALLMARK_BUILD_PASSWORD and Olist tables in raw")
 
 
 @pytest.fixture(scope="module")

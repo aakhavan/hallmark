@@ -33,6 +33,7 @@ from hallmark.build import silver
 from hallmark.build.dbt import DbtResult, run_dbt
 from hallmark.build.models import KpiDecision, Proposal
 from hallmark.core import paths
+from hallmark.core.legacy import TARGET_DIR
 from hallmark.core.catalogue import Blueprint, Kpi, KpiCatalogue, load_blueprint, render
 from hallmark.core.pgconn import with_timeout
 
@@ -182,7 +183,7 @@ def write_gaps(target: str | Path, design: Proposal | dict) -> Path:
                   f"- Missing data: {', '.join(g['missing']) or '(not stated)'}",
                   f"- Typical sources: {', '.join(g['typical_sources']) or '(not stated)'}",
                   f"- Next step: {g['next_step'] or '(not stated)'}", ""]
-    return _write(Path(target) / "governor" / "gaps.md", "\n".join(lines))
+    return _write(Path(target) / TARGET_DIR / "gaps.md", "\n".join(lines))
 
 
 # --------------------------------------------------------------------------- blueprint check
@@ -382,7 +383,7 @@ def check_project(target: str | Path, catalogue: KpiCatalogue, policy: dict | st
 
     # design for L8
     design: Proposal | None = None
-    design_file = target / "governor" / "design.json"
+    design_file = target / TARGET_DIR / "design.json"
     design_error = ""
     if design_file.is_file():
         try:
@@ -550,7 +551,7 @@ def summarise(target: str | Path, design: Proposal | dict, *, status: str, silve
     summary["tests_passed"]["total"] = summary["tests_passed"]["silver"] + summary["tests_passed"]["gold"]
     if gold_state.get("escalated"):
         summary["escalated"] = gold_state["escalated"]
-    _write(Path(target) / "governor" / "build.json", json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+    _write(Path(target) / TARGET_DIR / "build.json", json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
     return summary
 
 

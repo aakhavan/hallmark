@@ -6,6 +6,8 @@ same files. Usage: ``uv run python scripts/make_console_demo.py``
 
 from __future__ import annotations
 
+from hallmark.core import env as core_env
+
 import copy
 import importlib.util
 import json
@@ -64,12 +66,13 @@ def _restore_clock(previous) -> None:
 
 
 def _push_env(state: Path) -> dict:
-    keys = ("GOVERNOR_STATE_DIR", "GOVERNOR_RUNTRACE", "GOVERNOR_BUILD_NOTIFIERS", "GOVERNOR_TRACE_TEXT")
+    suffixes = ("STATE_DIR", "RUNTRACE", "BUILD_NOTIFIERS", "TRACE_TEXT")
+    keys = [f"{prefix}{suffix}" for suffix in suffixes for prefix in ("HALLMARK_", "GOVERNOR_")]
     saved = {key: os.environ.get(key) for key in keys}
-    os.environ["GOVERNOR_STATE_DIR"] = str(state)
-    os.environ["GOVERNOR_RUNTRACE"] = "1"
-    os.environ.pop("GOVERNOR_BUILD_NOTIFIERS", None)
-    os.environ.pop("GOVERNOR_TRACE_TEXT", None)
+    for key in keys:
+        os.environ.pop(key, None)
+    os.environ[core_env.label("STATE_DIR")] = str(state)
+    os.environ[core_env.label("RUNTRACE")] = "1"
     return saved
 
 

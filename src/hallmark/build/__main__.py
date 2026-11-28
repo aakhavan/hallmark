@@ -10,7 +10,7 @@
     python -m hallmark.build publish --target <dir> [--open-pr]         (batch2b section 13)
     python -m hallmark.build certify --target <dir> --by <name>         (after the merge; deploys to analytics)
 
-``--tenant <name>`` on run, approve, reject, publish and certify (batch3.md section 31.3, needs GOVERNOR_TENANTS):
+``--tenant <name>`` on run, approve, reject, publish and certify (batch3.md section 31.3, needs HALLMARK_TENANTS):
 the tenant's knowledge, run state, database and target; it fills ``--target`` and ``--project-name``, and an
 explicit ``--target`` that is not the tenant's is refused.
 """
@@ -79,7 +79,7 @@ def _tenant(args: argparse.Namespace) -> Tenant | None:
 
     path = tenants_path()
     if path is None:
-        raise UsageError("--tenant needs GOVERNOR_TENANTS (the tenant registry file)")
+        raise UsageError("--tenant needs HALLMARK_TENANTS (the tenant registry file)")
     tenants = load_tenants(path)
     tenant = tenants.get(name)
     if tenant is None:
@@ -231,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, help="write the profile here and print a one-line summary")
     p.set_defaults(func=_profile)
     llm_help = "openrouter (default) or fake:<script.json>"
-    tenant_help = "a tenant of the GOVERNOR_TENANTS registry: its knowledge, state, database and target"
+    tenant_help = "a tenant of the HALLMARK_TENANTS registry: its knowledge, state, database and target"
     p = sub.add_parser("run", help="profile raw, propose and validate the design, stop at the design gate")
     p.add_argument("--target", type=Path, help="required unless --tenant")
     p.add_argument("--project-name", help="required unless --tenant (then the tenant name)")

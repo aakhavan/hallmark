@@ -1,6 +1,6 @@
 """HTTP client for the governor API: the only way the Streamlit UI reaches governor.
 
-``GOVERNOR_API_URL`` is the API base URL (``http://api:8000`` in compose). The
+``HALLMARK_API_URL`` is the API base URL (``http://api:8000`` in compose). The
 special value ``asgi`` serves the API in-process through
 ``httpx.ASGITransport`` (tests and single-process demos); this module is the
 only place in the UI that imports ``hallmark.api``.
@@ -11,13 +11,15 @@ role. Tokens are not logged and never appear in error messages.
 
 from __future__ import annotations
 
+from hallmark.core import env as core_env
+
 import asyncio
 import os
 from typing import Any
 
 import httpx
 
-URL_ENV = "GOVERNOR_API_URL"
+URL_ENV = "API_URL"
 DEFAULT_URL = "http://localhost:8000"
 ASGI = "asgi"
 TIMEOUT = 120.0
@@ -32,7 +34,7 @@ class ApiError(Exception):
 
 
 def api_url() -> str:
-    return (os.environ.get(URL_ENV) or DEFAULT_URL).strip().rstrip("/")
+    return (core_env.get(URL_ENV) or DEFAULT_URL).strip().rstrip("/")
 
 
 class ApiClient:

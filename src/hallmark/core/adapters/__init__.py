@@ -1,12 +1,14 @@
 """Warehouse adapters: the one way ask reaches a warehouse.
 
 ``get_adapter()`` picks the adapter by name, from the argument or env
-``GOVERNOR_WAREHOUSE`` (default ``duckdb``). Connection settings come from the
+``HALLMARK_WAREHOUSE`` (default ``duckdb``). Connection settings come from the
 environment only. governor's own stores (meta, traces, checkpoints) are not
 warehouses and do not come through here.
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import os
 from typing import Any
@@ -20,7 +22,7 @@ from hallmark.core.adapters.base import (
     WarehouseAdapter,
 )
 
-ENV = "GOVERNOR_WAREHOUSE"
+ENV = "WAREHOUSE"
 DEFAULT = "duckdb"
 # name -> sqlglot dialect; the validator needs the dialect without opening anything.
 DIALECTS = {"duckdb": "duckdb", "postgres": "postgres"}
@@ -39,11 +41,12 @@ __all__ = [
 
 
 def warehouse_name(name: str | None = None) -> str:
-    """The adapter name: ``name``, else env GOVERNOR_WAREHOUSE, else duckdb; unknown names raise."""
-    chosen = (name or os.environ.get(ENV) or DEFAULT).strip().lower()
+    """The adapter name: ``name``, else env HALLMARK_WAREHOUSE, else duckdb; unknown names raise."""
+    chosen = (name or core_env.get(ENV) or DEFAULT).strip().lower()
     if chosen not in DIALECTS:
         known = ", ".join(sorted(DIALECTS))
-        raise UnknownWarehouseError(f"unknown warehouse {chosen!r} (from {'argument' if name else ENV}); known: {known}")
+        raise UnknownWarehouseError(
+            f"unknown warehouse {chosen!r} (from {'argument' if name else core_env.label(ENV)}); known: {known}")
     return chosen
 
 

@@ -1,4 +1,4 @@
-"""UI tests: the Streamlit pages over the API in-process (GOVERNOR_API_URL=asgi), offline FakeLLM."""
+"""UI tests: the Streamlit pages over the API in-process (HALLMARK_API_URL=asgi), offline FakeLLM."""
 
 from __future__ import annotations
 
@@ -27,10 +27,10 @@ def _state_dir(tmp_path_factory, monkeypatch):
     monkeypatch.setattr(paths, "STATE", state)
     monkeypatch.setattr(paths, "TRACES", state / "traces.duckdb")
     monkeypatch.setattr(paths, "CHECKPOINTS", state / "checkpoints.sqlite")
-    monkeypatch.delenv("GOVERNOR_TRACE_TEXT", raising=False)
-    monkeypatch.setenv("GOVERNOR_API_URL", "asgi")
-    monkeypatch.setenv("GOVERNOR_LLM", "fake")
-    monkeypatch.setenv("GOVERNOR_API_TOKENS", TOKENS)
+    monkeypatch.delenv("HALLMARK_TRACE_TEXT", raising=False)
+    monkeypatch.setenv("HALLMARK_API_URL", "asgi")
+    monkeypatch.setenv("HALLMARK_LLM", "fake")
+    monkeypatch.setenv("HALLMARK_API_TOKENS", TOKENS)
     yield state
     service.reset()  # close the checkpoint connection before the temp dir goes
 

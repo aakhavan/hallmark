@@ -284,7 +284,7 @@ def test_api_certified_route(monkeypatch):
 
 
 def _live_registry():
-    if not os.environ.get("GOVERNOR_PG_DSN"):
+    if not os.environ.get("HALLMARK_PG_DSN"):
         return None
     try:
         reg = c.read_registry(c.default_adapter(), "analyst")

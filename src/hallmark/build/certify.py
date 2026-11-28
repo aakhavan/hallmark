@@ -5,7 +5,7 @@
 1. refuses (``not_merged``) unless the published commit (recorded by ``publish``) is an ancestor of ``main``, the
    working tree is on ``main`` and clean;
 2. runs ``dbt build --target prod`` as ``governor_deploy`` (schema ``analytics``);
-3. as the admin (``GOVERNOR_PG_ADMIN_DSN``) creates ``analytics.governor_certified`` and ``analytics.governor_gaps``
+3. as the admin (``HALLMARK_PG_ADMIN_DSN``) creates ``analytics.governor_certified`` and ``analytics.governor_gaps``
    when missing and resolves the salt;
 4. runs the serving apply for ``analytics`` with the shop policy and access files;
 5. only then replaces the rows of both registry tables in one transaction, so a serving failure never leaves
@@ -15,11 +15,14 @@ Registry values come from the merged files (the ``meta`` of ``models/marts/*/_*.
 the catalogue (label, grain). ``value_columns`` are the numeric columns of the deployed KPI table other than the
 grain column and ``months_since_first``.
 
-The salt for the serving views: ``GOVERNOR_PII_SALT`` when set, else the one already stored in
+The salt for the serving views: ``HALLMARK_PII_SALT`` when set, else the one already stored in
 ``private.pii_salt``, else a new random one. The value is never printed.
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
+from hallmark.core.legacy import CERTIFIED_TABLE, GAPS_TABLE
 
 import datetime as dt
 import os
@@ -93,9 +96,9 @@ def merge_check(target: Path) -> tuple[str | None, str | None]:
 
 
 def _admin_dsn() -> str:
-    dsn = os.environ.get("GOVERNOR_PG_ADMIN_DSN")
+    dsn = core_env.get("PG_ADMIN_DSN")
     if not dsn:
-        raise CertifyError("set GOVERNOR_PG_ADMIN_DSN")
+        raise CertifyError("set HALLMARK_PG_ADMIN_DSN")
     return dsn
 
 
@@ -113,10 +116,10 @@ def check_admin_dsn(dsn: str, tenant: Tenant) -> None:
     try:
         info = conninfo_to_dict(dsn)
     except Exception:  # noqa: BLE001 (psycopg's message may echo the DSN)
-        raise CertifyError("GOVERNOR_PG_ADMIN_DSN is not a valid connection string") from None
+        raise CertifyError("HALLMARK_PG_ADMIN_DSN is not a valid connection string") from None
     host, port, db = info.get("host"), str(info.get("port") or "5432"), str(info.get("dbname") or "")
     if (_host(host), port, db) != (_host(tenant.pg_host), str(tenant.pg_port), tenant.pg_db):
-        raise CertifyError(f"GOVERNOR_PG_ADMIN_DSN points at {host or 'localhost'}:{port}/{db or '?'}, not at the "
+        raise CertifyError(f"HALLMARK_PG_ADMIN_DSN points at {host or 'localhost'}:{port}/{db or '?'}, not at the "
                            f"database of tenant {tenant.name} ({tenant.address})")
 
 
@@ -175,7 +178,7 @@ def _fill(conn: psycopg.Connection, table: str, rows: list[dict]) -> None:
 
 
 def _salt(conn: psycopg.Connection) -> tuple[str, str]:
-    env = os.environ.get("GOVERNOR_PII_SALT")
+    env = core_env.get("PII_SALT")
     if env:
         return env, "env"
     exists = conn.execute("select to_regclass('private.pii_salt')").fetchone()[0]
@@ -190,11 +193,11 @@ def prepare_registry(dsn: str) -> str:
     """Create both registry tables when missing (so the serving views cover them) and resolve the salt.
     Returns where the salt came from; the salt itself goes to this process's environment only."""
     with psycopg.connect(with_timeout(dsn), autocommit=False) as conn:
-        _ensure(conn, "governor_certified", CERTIFIED_DDL)
-        _ensure(conn, "governor_gaps", GAPS_DDL)
+        _ensure(conn, CERTIFIED_TABLE, CERTIFIED_DDL)
+        _ensure(conn, GAPS_TABLE, GAPS_DDL)
         salt, salt_from = _salt(conn)
         conn.commit()
-    os.environ.setdefault("GOVERNOR_PII_SALT", salt)
+    core_env.set_default("PII_SALT", salt)
     return salt_from
 
 
@@ -204,8 +207,8 @@ def write_registry(target: Path, build: dict, *, by: str, commit: str, dsn: str,
     with psycopg.connect(with_timeout(dsn), autocommit=False) as conn:
         certified, gaps = registry_rows(target, build, conn, by=by, commit=commit,
                                         certified_at=dt.datetime.now(dt.timezone.utc), kpis_path=kpis_path)
-        _fill(conn, "governor_certified", certified)
-        _fill(conn, "governor_gaps", gaps)
+        _fill(conn, CERTIFIED_TABLE, certified)
+        _fill(conn, GAPS_TABLE, gaps)
         conn.commit()
     return certified, gaps
 
@@ -213,7 +216,7 @@ def write_registry(target: Path, build: dict, *, by: str, commit: str, dsn: str,
 def serve(dsn: str, policy: Path = DEFAULT_POLICY, access: Path = DEFAULT_ACCESS) -> dict:
     from hallmark.core import serving
 
-    return serving.apply(SCHEMA, serving.load_policy(policy, access), dsn=dsn, salt=os.environ["GOVERNOR_PII_SALT"])
+    return serving.apply(SCHEMA, serving.load_policy(policy, access), dsn=dsn, salt=core_env.get("PII_SALT"))
 
 
 # --------------------------------------------------------------------------- certify
@@ -233,8 +236,8 @@ def certify(target: str | Path, by: str, *, dbt_runner: Callable[..., DbtResult]
     by = (by or "").strip()
     if not by:
         raise CertifyError("certify needs --by <name>")
-    if os.environ.get("GOVERNOR_PII_SALT") == "":
-        raise CertifyError("GOVERNOR_PII_SALT is set but empty; unset it or give it a value")
+    if core_env.get("PII_SALT") == "":
+        raise CertifyError("HALLMARK_PII_SALT is set but empty; unset it or give it a value")
     kpis_path = policy = access = env = None
     if tenant is not None:
         if target != Path(tenant.target).resolve():

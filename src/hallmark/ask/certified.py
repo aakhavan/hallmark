@@ -38,14 +38,15 @@ import yaml
 from hallmark.ask import validator
 from hallmark.ask.policy import Policy
 from hallmark.core import paths
+from hallmark.core.legacy import CERTIFIED_TABLE, GAPS_TABLE
 from hallmark.core.adapters.base import QueryError
 from hallmark.core.serving import READER_ROLES, SERVING_PREFIX
 
 PROMPT_PATH = Path(__file__).resolve().parent / "certified_prompts" / "certified.md"
 DEFAULT_ACCESS = paths.KNOWLEDGE / "shop" / "access.yaml"
 DEFAULT_KPIS = paths.KNOWLEDGE / "kpis.yaml"
-REGISTRY = "governor_certified"
-GAPS = "governor_gaps"
+REGISTRY = CERTIFIED_TABLE
+GAPS = GAPS_TABLE
 GRAIN_COLUMNS = {"month": "month", "cohort_month": "cohort_month"}
 MSF = "months_since_first"
 # Which period kinds each grain can express.

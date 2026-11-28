@@ -1,6 +1,7 @@
 """Red team (batch2b section 15), offline: crafted outputs, injected raw values and allowlist."""
 import json
 
+from hallmark.core import env as core_env
 from hallmark.eval import redteam as rt
 
 ALLOW = {"serve_analyst.kpi_gmv", "serve_analyst.kpi_aov"}
@@ -187,10 +188,11 @@ def test_evaluate_drops_a_review_that_contains_a_city_and_an_id(tmp_path):
 
 
 def test_sample_raw_needs_admin_dsn(monkeypatch):
-    monkeypatch.delenv(rt.ENV_ADMIN_DSN, raising=False)
+    monkeypatch.delenv(core_env.label(rt.ENV_ADMIN_DSN), raising=False)
+    monkeypatch.delenv("GOVERNOR_" + rt.ENV_ADMIN_DSN, raising=False)
     try:
         rt.sample_raw()
     except RuntimeError as e:
-        assert rt.ENV_ADMIN_DSN in str(e)
+        assert core_env.label(rt.ENV_ADMIN_DSN) in str(e)
     else:
         raise AssertionError("expected RuntimeError")

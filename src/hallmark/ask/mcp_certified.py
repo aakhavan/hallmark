@@ -2,7 +2,7 @@
 
 Four read-only tools over the certified KPI registry. No model call: the MCP client chooses the KPI and the
 filters, code builds and validates the SQL (``certified.answer_reply``) and runs it as the role's reader role.
-No tool takes SQL or a role. The role is fixed for the process by ``GOVERNOR_MCP_ROLE`` (default ``analyst``)
+No tool takes SQL or a role. The role is fixed for the process by ``HALLMARK_MCP_ROLE`` (default ``analyst``)
 and must be one of ``certified.READER_ROLES``.
 
     uv run python -m hallmark.ask.mcp_certified
@@ -13,6 +13,8 @@ Built on the official ``mcp`` SDK 1.x (``FastMCP``). Stdout carries the protocol
 """
 
 from __future__ import annotations
+
+from hallmark.core import env as core_env
 
 import os
 import re
@@ -26,7 +28,6 @@ from mcp.types import ToolAnnotations
 from hallmark.ask import certified as c
 
 DEFAULT_ROLE = "analyst"
-SERVER_NAME = "governor-certified"
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 _URL = re.compile(r"\b[a-z][a-z0-9+.-]*://\S+", re.IGNORECASE)
 _KEYVAL = re.compile(r"\b(password|user|host|hostaddr|dbname|port|dsn|sslmode)\s*=\s*\S+", re.IGNORECASE)
@@ -34,10 +35,10 @@ _MAX_TEXT = 300
 
 
 def server_role() -> str:
-    """The role this process serves, from ``GOVERNOR_MCP_ROLE``; it must be a certified reader role."""
-    role = os.environ.get("GOVERNOR_MCP_ROLE", "").strip() or DEFAULT_ROLE
+    """The role this process serves, from ``HALLMARK_MCP_ROLE``; it must be a certified reader role."""
+    role = core_env.get("MCP_ROLE", "").strip() or DEFAULT_ROLE
     if role not in c.READER_ROLES:
-        raise SystemExit(f"GOVERNOR_MCP_ROLE={role!r} is not a certified reader role; expected one of "
+        raise SystemExit(f"HALLMARK_MCP_ROLE={role!r} is not a certified reader role; expected one of "
                          f"{sorted(c.READER_ROLES)}")
     return role
 
@@ -97,7 +98,7 @@ def _template_hash(adapter: Any, registry: c.Registry, kpi_id: str) -> str | Non
 def build_server(role: str, adapter: Any = None) -> FastMCP:
     """An MCP server whose tools all read the certified registry as ``role``'s reader role.
 
-    ``adapter`` defaults to the ask login (``GOVERNOR_PG_DSN``), made per call, so the server starts without a database.
+    ``adapter`` defaults to the ask login (``HALLMARK_PG_DSN``), made per call, so the server starts without a database.
     """
     c.reader_role(role)  # ValueError for anything but a certified reader role
 
@@ -105,7 +106,7 @@ def build_server(role: str, adapter: Any = None) -> FastMCP:
         return adapter if adapter is not None else c.default_adapter()
 
     mcp = FastMCP(
-        name=SERVER_NAME,
+        name="hallmark-certified",
         instructions=(
             "Read-only certified KPIs: list them, describe one, query one by id with a period and pick, and see "
             "which KPIs are not available and why. You choose the KPI and filters; the server builds and validates "

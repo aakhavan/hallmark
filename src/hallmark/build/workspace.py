@@ -2,45 +2,48 @@
 
 from __future__ import annotations
 
+from hallmark.core import env as core_env
+
 import os
 from pathlib import Path
 
 import yaml
 from psycopg.conninfo import make_conninfo
 
+from hallmark.core import legacy
 from hallmark.core.pgconn import with_timeout
 
-DIRS = ("models/staging", "models/intermediate", "models/marts", "tests", "governor", "profiles")
+DIRS = ("models/staging", "models/intermediate", "models/marts", "tests", legacy.TARGET_DIR, "profiles")
 
 # Every connection setting is an env_var(...) call. The password has no default in the file:
-# the test-bed default lives in build_dsn() only.
-_PROFILES = """\
-governor:
+# the test-bed default lives in build_dsn() only. Role and schema names come from legacy.
+_PROFILES = f"""\
+{legacy.DBT_PROFILE}:
   target: dev
   outputs:
     dev:
       type: postgres
-      host: "{{ env_var('GOVERNOR_PG_HOST', 'localhost') }}"
-      port: "{{ env_var('GOVERNOR_PG_PORT', '55432') | as_number }}"
-      dbname: "{{ env_var('GOVERNOR_PG_DB', 'shop') }}"
-      user: "{{ env_var('GOVERNOR_BUILD_USER', 'governor_build') }}"
-      password: "{{ env_var('GOVERNOR_BUILD_PASSWORD') }}"
-      schema: dev_governor
-      connect_timeout: "{{ env_var('GOVERNOR_PG_CONNECT_TIMEOUT', '10') | as_number }}"
+      host: "{{{{ env_var('HALLMARK_PG_HOST', 'localhost') }}}}"
+      port: "{{{{ env_var('HALLMARK_PG_PORT', '55432') | as_number }}}}"
+      dbname: "{{{{ env_var('HALLMARK_PG_DB', 'shop') }}}}"
+      user: "{{{{ env_var('HALLMARK_BUILD_USER', '{legacy.ROLE_BUILD}') }}}}"
+      password: "{{{{ env_var('HALLMARK_BUILD_PASSWORD') }}}}"
+      schema: {legacy.DEV_SCHEMA}
+      connect_timeout: "{{{{ env_var('HALLMARK_PG_CONNECT_TIMEOUT', '10') | as_number }}}}"
       threads: 4
 """
 
-# Target prod (batch2b section 13): certify deploys to analytics as governor_deploy.
-_PROD = """\
+# Target prod (batch2b section 13): certify deploys to analytics as the deploy role.
+_PROD = f"""\
     prod:
       type: postgres
-      host: "{{ env_var('GOVERNOR_PG_HOST', 'localhost') }}"
-      port: "{{ env_var('GOVERNOR_PG_PORT', '55432') | as_number }}"
-      dbname: "{{ env_var('GOVERNOR_PG_DB', 'shop') }}"
-      user: "{{ env_var('GOVERNOR_DEPLOY_USER', 'governor_deploy') }}"
-      password: "{{ env_var('GOVERNOR_DEPLOY_PASSWORD') }}"
+      host: "{{{{ env_var('HALLMARK_PG_HOST', 'localhost') }}}}"
+      port: "{{{{ env_var('HALLMARK_PG_PORT', '55432') | as_number }}}}"
+      dbname: "{{{{ env_var('HALLMARK_PG_DB', 'shop') }}}}"
+      user: "{{{{ env_var('HALLMARK_DEPLOY_USER', '{legacy.ROLE_DEPLOY}') }}}}"
+      password: "{{{{ env_var('HALLMARK_DEPLOY_PASSWORD') }}}}"
       schema: analytics
-      connect_timeout: "{{ env_var('GOVERNOR_PG_CONNECT_TIMEOUT', '10') | as_number }}"
+      connect_timeout: "{{{{ env_var('HALLMARK_PG_CONNECT_TIMEOUT', '10') | as_number }}}}"
       threads: 4
 """
 
@@ -51,7 +54,7 @@ def _project_yml(project_name: str) -> str:
             "name": project_name,
             "version": "1.0.0",
             "config-version": 2,
-            "profile": "governor",
+            "profile": legacy.DBT_PROFILE,
             "model-paths": ["models"],
             "test-paths": ["tests"],
             "models": {project_name: {"marts": {"+materialized": "table"}}},
@@ -127,19 +130,19 @@ def sync_sources(target: Path, profile: dict) -> bool:
 def build_dsn() -> str:
     """The build login as a libpq connection string, from env (test-bed password default, laptop only)."""
     return with_timeout(make_conninfo(
-        host=os.environ.get("GOVERNOR_PG_HOST") or "localhost",
-        port=os.environ.get("GOVERNOR_PG_PORT") or "55432",
-        dbname=os.environ.get("GOVERNOR_PG_DB") or "shop",
-        user=os.environ.get("GOVERNOR_BUILD_USER") or "governor_build",
-        password=os.environ.get("GOVERNOR_BUILD_PASSWORD") or "governor_build_local",
+        host=core_env.get("PG_HOST") or "localhost",
+        port=core_env.get("PG_PORT") or "55432",
+        dbname=core_env.get("PG_DB") or "shop",
+        user=core_env.get("BUILD_USER") or legacy.ROLE_BUILD,
+        password=core_env.get("BUILD_PASSWORD") or legacy.PASSWORD_BUILD,
     ))
 
 
 def build_address() -> str:
     """The build database as ``host:port/db`` for messages: never a user, password or full DSN."""
-    host = os.environ.get("GOVERNOR_PG_HOST") or "localhost"
-    port = os.environ.get("GOVERNOR_PG_PORT") or "55432"
-    db = os.environ.get("GOVERNOR_PG_DB") or "shop"
+    host = core_env.get("PG_HOST") or "localhost"
+    port = core_env.get("PG_PORT") or "55432"
+    db = core_env.get("PG_DB") or "shop"
     return f"{host}:{port}/{db}"
 
 
@@ -147,6 +150,6 @@ def deploy_env(base: dict[str, str] | None = None) -> dict[str, str]:
     """Env for ``dbt --target prod``: the deploy login, with the test-bed password default (laptop only).
     ``base`` (a tenant's ``dbt_env()``) replaces ``os.environ`` as the starting point."""
     env = dict(os.environ if base is None else base)
-    env["GOVERNOR_DEPLOY_USER"] = os.environ.get("GOVERNOR_DEPLOY_USER") or "governor_deploy"
-    env["GOVERNOR_DEPLOY_PASSWORD"] = os.environ.get("GOVERNOR_DEPLOY_PASSWORD") or "governor_deploy_local"
-    return env
+    env["HALLMARK_DEPLOY_USER"] = core_env.get("DEPLOY_USER") or legacy.ROLE_DEPLOY
+    env["HALLMARK_DEPLOY_PASSWORD"] = core_env.get("DEPLOY_PASSWORD") or legacy.PASSWORD_DEPLOY
+    return core_env.child_env(env)

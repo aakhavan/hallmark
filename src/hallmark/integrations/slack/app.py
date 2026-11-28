@@ -1,4 +1,4 @@
-"""The Slack app (batch2c section 17): Socket Mode, ``/governor``, Approve / Reject buttons and the reject modal.
+"""The Slack app (batch2c section 17): Socket Mode, ``/hallmark``, Approve / Reject buttons and the reject modal.
 
 A thin client: every action calls the same ``hallmark.build`` function as the CLI (``graph.start``,
 ``graph.approve``, ``graph.reject``, ``publish.publish``). The slash command is parsed strictly (known target names,
@@ -6,10 +6,10 @@ a build thread that exists); anything else gets the usage message. Slack needs a
 so the command is acknowledged first and the build work runs in a background thread; progress then arrives through
 the build events and the notifier.
 
-Only users in ``GOVERNOR_SLACK_RUNNERS`` (default: the approvers) may ``run``. A run supersedes the project's open
+Only users in ``HALLMARK_SLACK_RUNNERS`` (default: the approvers) may ``run``. A run supersedes the project's open
 records; at start the app marks open records interrupted (a design waiting at the gate stays open).
-Only users in ``GOVERNOR_SLACK_APPROVERS`` may approve, reject or publish; others get an ephemeral refusal. The
-approver's mapped name (``GOVERNOR_SLACK_NAMES``) is passed as ``by``, so it lands in ``approved.yaml`` as
+Only users in ``HALLMARK_SLACK_APPROVERS`` may approve, reject or publish; others get an ephemeral refusal. The
+approver's mapped name (``HALLMARK_SLACK_NAMES``) is passed as ``by``, so it lands in ``approved.yaml`` as
 ``approved_by``. ``certify`` stays a terminal command (it needs the admin login).
 
 Buttons (batch2c section 21): Approve, Reject and **Open pull request** (approvers only). A stale press (the design
@@ -18,9 +18,9 @@ changes nothing. A reject from Slack replaces the card's buttons with the name a
 proposes again.
 
 ``ask <question>`` (batch2d section 22) is a thin client of ``hallmark.ask.certified.answer`` with the role fixed by
-``GOVERNOR_SLACK_ASK_ROLE``: answers go to the channel, refusals and errors are ephemeral to the asker.
+``HALLMARK_SLACK_ASK_ROLE``: answers go to the channel, refusals and errors are ephemeral to the asker.
 
-Tenants (batch3.md section 32): with ``GOVERNOR_TENANTS`` set, the targets are the tenant names and every run,
+Tenants (batch3.md section 32): with ``HALLMARK_TENANTS`` set, the targets are the tenant names and every run,
 approve, reject and publish (command or button) goes to one tenant: ``graph.start/approve/reject`` get
 ``tenant=<Tenant>``. A thread's tenant comes from each tenant's checkpoints; a short id that matches threads in two
 tenants is a usage error naming both. ``ask`` stays single-tenant and is refused. Without a registry nothing changes.
@@ -50,8 +50,8 @@ MAX_NOTE = 1000
 MIN_PREFIX = 8
 MIN_QUESTION, MAX_QUESTION = 3, 300
 CHANNEL_OUTCOMES = ("answer", "not_available", "unanswerable")
-REFUSAL = "Only approvers listed in GOVERNOR_SLACK_APPROVERS can {action} a build."
-RUN_REFUSAL = "Only users listed in GOVERNOR_SLACK_RUNNERS (default: the approvers) can start a build."
+REFUSAL = "Only approvers listed in HALLMARK_SLACK_APPROVERS can {action} a build."
+RUN_REFUSAL = "Only users listed in HALLMARK_SLACK_RUNNERS (default: the approvers) can start a build."
 
 
 class UsageError(ValueError):
@@ -100,7 +100,7 @@ def resolve_thread(token: str, threads: Iterable[str]) -> str | None:
 
 def parse_command(text: str, targets: Iterable[str], threads: Iterable[str], *,
                   tenant_threads: Mapping[str, Iterable[str]] | None = None) -> Command:
-    """Strict parsing of the ``/governor`` text. Raises :class:`UsageError` for anything else.
+    """Strict parsing of the ``/hallmark`` text. Raises :class:`UsageError` for anything else.
 
     ``tenant_threads`` (multi-tenant mode: tenant name -> its build threads) puts the tenant on the command: the
     target for ``run``, the thread's tenant for ``approve``, ``reject`` and ``publish``; ``threads`` is unused then."""
@@ -138,7 +138,7 @@ def parse_command(text: str, targets: Iterable[str], threads: Iterable[str], *,
         if verb == "reject":
             note = args[1].strip() if len(args) > 1 else ""
             if not note:
-                raise UsageError("`reject` needs a note: `/governor reject <thread> <what to change>`.")
+                raise UsageError("`reject` needs a note: `/hallmark reject <thread> <what to change>`.")
             if len(note) > MAX_NOTE:
                 raise UsageError(f"The note is longer than {MAX_NOTE} characters.")
             return Command("reject", thread_id=thread_id, note=note, tenant=tenant)
@@ -173,7 +173,7 @@ def recent_threads(limit: int = 10) -> list[dict]:
 
 
 def _background(fn: Callable[[], None]) -> None:
-    threading.Thread(target=fn, daemon=True, name="governor-slack-work").start()
+    threading.Thread(target=fn, daemon=True, name="hallmark-slack-work").start()
 
 
 def _error_line(exc: Exception) -> str:
@@ -182,7 +182,7 @@ def _error_line(exc: Exception) -> str:
     return f"{type(exc).__name__}: {blocks.safe_text(str(exc).splitlines()[0] if str(exc) else '', 200)}"
 
 
-class GovernorSlack:
+class HallmarkSlack:
     """The app's behaviour without Bolt: tests drive it with a fake client and an inline runner."""
 
     def __init__(self, config: SlackConfig, client: Any, *, notifier: Notifier | None = None,
@@ -520,22 +520,29 @@ def _has_origin(target: Path) -> bool:
 # --------------------------------------------------------------------------- Bolt wiring
 
 
-def create_app(config: SlackConfig, gov: GovernorSlack | None = None):
+def register_slash_commands(app, gov: HallmarkSlack) -> None:
+    """One handler for ``/hallmark`` and ``/governor``. Parsing does not depend on which name arrived."""
+
+    def _command(ack, body, respond):  # noqa: ANN001
+        ack()
+        gov.handle_command(body.get("user_id", ""), body.get("text", ""), respond)
+
+    app.command("/hallmark")(_command)
+    app.command("/governor")(_command)
+
+
+def create_app(config: SlackConfig, gov: HallmarkSlack | None = None):
     """The Bolt app with the command, the two buttons and the reject modal registered."""
     from slack_bolt import App
 
     from hallmark.integrations.slack import notifier as notifier_module
 
     app = App(token=config.bot_token)
-    gov = gov or GovernorSlack(config, app.client)
+    gov = gov or HallmarkSlack(config, app.client)
     notifier_module.configure(gov.notifier)
     ensure_notifier_registered()
     gov.mark_interrupted()
-
-    @app.command("/governor")
-    def _command(ack, body, respond):  # noqa: ANN001
-        ack()
-        gov.handle_command(body.get("user_id", ""), body.get("text", ""), respond)
+    register_slash_commands(app, gov)
 
     def _message_ts(body: dict) -> str | None:
         return (body.get("container") or {}).get("message_ts") or (body.get("message") or {}).get("ts")
@@ -565,5 +572,6 @@ def create_app(config: SlackConfig, gov: GovernorSlack | None = None):
     return app
 
 
-__all__ = ["Command", "GovernorSlack", "UsageError", "create_app", "dbt_project_name", "parse_command", "recent_threads",
+__all__ = ["Command", "HallmarkSlack", "UsageError", "create_app", "dbt_project_name", "parse_command", "recent_threads",
+           "register_slash_commands",
            "resolve_tenant_thread", "resolve_thread"]
