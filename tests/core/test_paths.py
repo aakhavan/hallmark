@@ -11,12 +11,12 @@ from pathlib import Path
 
 import pytest
 
-from governor.core import paths
+from hallmark.core import paths
 
 
 def test_root_is_the_repo_and_children_hang_off_it():
     assert (paths.ROOT / "pyproject.toml").is_file()
-    assert (paths.ROOT / "src" / "governor" / "core" / "paths.py").is_file()
+    assert (paths.ROOT / "src" / "hallmark" / "core" / "paths.py").is_file()
     assert paths.ARTIFACTS == paths.ROOT / "artifacts"
     assert paths.GREEN == paths.ROOT / "artifacts" / "green"
     assert paths.WAREHOUSE == paths.GREEN / "warehouse.duckdb"
@@ -25,12 +25,12 @@ def test_root_is_the_repo_and_children_hang_off_it():
     assert paths.KNOWLEDGE == paths.ROOT / "knowledge"
 
 
-def test_governor_root_env_overrides_the_root(tmp_path: Path):
+def test_hallmark_root_env_overrides_the_root(tmp_path: Path):
     # A fresh interpreter, so the override is seen at import time and this
     # process keeps its own paths.
-    env = {**os.environ, "GOVERNOR_ROOT": str(tmp_path)}
+    env = {**os.environ, "HALLMARK_ROOT": str(tmp_path)}
     code = (
-        "import json; from governor.core import paths as p; "
+        "import json; from hallmark.core import paths as p; "
         "print(json.dumps({'root': str(p.ROOT), 'warehouse': str(p.WAREHOUSE)}))"
     )
     out = subprocess.run(

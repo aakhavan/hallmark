@@ -1,0 +1,58 @@
+# governor batch 7 (H1-H5): rename the product governor -> Hallmark, with nothing broken.
+# Contract: docs/capstone/batch7.md sections 51-58. Runs on branch batch7 from main (batch 6 merged), never on main.
+# Ids are H1-H5 (H for Hallmark); .factory/state.json holds no H step.
+# Run: _launch_batch7.ps1 (lock + supervise --start, i.e. run --until-gate). Only H5 has a human gate.
+# Implementer cursor-grok, reviewer claude-me-opus (Amir's own Claude). The factory profile schema has no effort key;
+# for Cursor the reasoning level is part of the model id in %USERPROFILE%\.factory\agents.yaml (batch7.md, top).
+project: governor
+notes: NOTES.md
+agents: AGENTS.md
+defaults:
+  max_fix_loops: 2
+  timeout_min: 90
+  run_budget_usd: 150
+  step_budget_usd: 45
+  review_budget_usd: {design: 6.0, mechanical: 1.0}
+roles:
+  design: {implementer: [cursor-grok], reviewer: [claude-me-opus]}
+steps:
+  - id: H1
+    title: Inventory and test baseline (no code changes)
+    tier: design
+    prompt: plan/prompts/H1.md
+    accept: plan/accept/accept_h1.py
+    allowed_paths: [docs/rename/]
+    human_gate: false
+    review_focus: "Apply batch7.md section 58. H1 only: open a sample of rows per class and check them against section 53 (history iff a history path; DB roles/schemas, target repos, Windows env, Slack config, MCP config, Docker data volumes and persisted names are manual; mixed lines are rename with a 'partial:' note). Hunt for hits the classification got wrong because of file type (a JSON fixture with an event field name is persisted, a docstring naming an env var is rename). The ## Manual section must be complete and plain English. baseline.json came from the locked helper on unchanged code and has no failures. No file outside docs/rename/ changed."
+  - id: H2
+    title: Package and imports
+    tier: design
+    prompt: plan/prompts/H2.md
+    accept: plan/accept/accept_h2.py
+    allowed_paths: [src/, tests/, scripts/, fixture/, apps/streamlit/, airflow/, testbed/, Dockerfile, docker-compose.yml, langgraph.json, pyproject.toml, uv.lock, docs/rename/]
+    human_gate: false
+    review_focus: "Apply batch7.md section 58 to every rename hit in H2's scope (imports, module strings, -m commands, logger names, test file/test names). One git mv, no import shim, no behaviour change; __main__.py lists only entry points that exist and delegates via runpy. pyproject name/description/packages/script exact; uv.lock regenerated with no dependency drift. Prompt files and evaluation/ byte-identical. No baseline test lost (renamed ids follow the exact substitution). Env vars, Slack, Docker and DB names not touched yet."
+  - id: H3
+    title: Runtime names with backward compatibility
+    tier: design
+    prompt: plan/prompts/H3.md
+    accept: plan/accept/accept_h3.py
+    allowed_paths: [src/, tests/, scripts/, fixture/, apps/streamlit/, airflow/, testbed/, Dockerfile, docker-compose.yml, .env.example, docs/rename/]
+    human_gate: false
+    review_focus: "Apply batch7.md section 58. env.get follows section 55 exactly (order, empty values, one FutureWarning per old name, no value in the text); every env read goes through it, including names held in constants and read in helpers; every subprocess that may read the vars gets child_env (dbt above all: existing target profiles.yml read env_var('GOVERNOR_...')). legacy.py holds every kept external default with unchanged values; no DB schema, role, volume, target folder or persisted name renamed. /hallmark and /governor share one handler with the same strict parsing. Compose passes both names and keeps the data volumes. Tests moved to HALLMARK_ names; the seven compat tests assert what they name."
+  - id: H4
+    title: Console, README and current docs
+    tier: design
+    prompt: plan/prompts/H4.md
+    accept: plan/accept/accept_h4.py
+    allowed_paths: [apps/console/, tests/fixtures/console/, docs/showcase/, README.md, CONTEXT.md, AGENTS.md, docs/console.md, docs/slack.md, docs/mcp.md, docs/deploy.md, docs/tenants.md, docs/airflow.md, docs/demo-script.md, testbed/README.md, knowledge/, docs/rename/, src]
+    human_gate: false
+    review_focus: "Apply batch7.md section 58. Console: title/header/tab, package name, components and files, React Flow node type, window globals, comments; the localStorage key stays. Open the five regenerated shots: they show Hallmark and otherwise match the batch-6 shots. README top is exactly '# Hallmark', the one-liner verbatim, 'Formerly called governor.'; every command works as written (python -m hallmark..., uvicorn hallmark.api.app:app, docker build -t hallmark). Current docs updated, history docs untouched; knowledge/ only comment lines changed."
+  - id: H5
+    title: Final check, allowlist and manual steps (gate)
+    tier: design
+    prompt: plan/prompts/H5.md
+    accept: plan/accept/accept_h5.py
+    allowed_paths: [src/, tests/, scripts/, fixture/, apps/, airflow/, testbed/, .env.example, Dockerfile, docker-compose.yml, langgraph.json, pyproject.toml, uv.lock, README.md, CONTEXT.md, AGENTS.md, docs/console.md, docs/slack.md, docs/mcp.md, docs/deploy.md, docs/tenants.md, docs/airflow.md, docs/demo-script.md, docs/showcase/, knowledge/, docs/rename/]
+    human_gate: true
+    review_focus: "Full batch7.md section 58 review over the whole batch diff (main..HEAD), not only this step. Every allowlist entry is justified and as narrow as possible (no whole-file entries outside history and docs/rename; literals that cannot hide a real miss). Hunt the section 51.8 misses across src, tests, apps/console, scripts, Docker and fixtures. Test counts did not drop. manual-steps.md is plain English, in the agreed order, complete against the inventory's ## Manual, and correct (GitHub redirect, git remote set-url, /hallmark with /governor kept, env names listed, folder rename only when idle). Verdict pass / fix (exact list) / stop."

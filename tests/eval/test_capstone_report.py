@@ -1,7 +1,7 @@
 """Capstone report renders from fixture report files and takes every number from them."""
 import json
 
-from governor.eval import capstone_report as cr
+from hallmark.eval import capstone_report as cr
 
 
 def _build(system, plan, gold_passed_mean, cost, runs=2):

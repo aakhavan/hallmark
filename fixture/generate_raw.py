@@ -24,7 +24,7 @@ from pathlib import Path
 
 from faker import Faker
 
-from governor.core import paths
+from hallmark.core import paths
 
 SEED = 42
 LOCALE = "de_DE"

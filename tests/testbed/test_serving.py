@@ -1,7 +1,7 @@
 """Serving schemas and adapter timeout on the Postgres test bed.
 
-Skips unless both GOVERNOR_PG_DSN (the governor_ask login) and
-GOVERNOR_PG_ADMIN_DSN are set. Uses its own policy and access fixtures; loads
+Skips unless both HALLMARK_PG_DSN (the governor_ask login) and
+HALLMARK_PG_ADMIN_DSN are set. Uses its own policy and access fixtures; loads
 the synthetic sample into raw and applies the roles first (both idempotent).
 """
 
@@ -18,9 +18,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLE = ROOT / "testbed" / "sample"
 
-DSN = os.environ.get("GOVERNOR_PG_DSN")
-ADMIN_DSN = os.environ.get("GOVERNOR_PG_ADMIN_DSN")
-pytestmark = pytest.mark.skipif(not (DSN and ADMIN_DSN), reason="GOVERNOR_PG_DSN or GOVERNOR_PG_ADMIN_DSN unset")
+DSN = os.environ.get("HALLMARK_PG_DSN")
+ADMIN_DSN = os.environ.get("HALLMARK_PG_ADMIN_DSN")
+pytestmark = pytest.mark.skipif(not (DSN and ADMIN_DSN), reason="HALLMARK_PG_DSN or HALLMARK_PG_ADMIN_DSN unset")
 
 POLICY = "customer_unique_id: person_id\ncustomer_city: location\nreview_comment_message: free_text\n"
 ACCESS = """version: 1
@@ -53,7 +53,7 @@ def _module(name: str, path: Path):
 def served(tmp_path_factory):
     import psycopg
 
-    from governor.core import serving
+    from hallmark.core import serving
 
     _module("apply_roles", ROOT / "testbed" / "apply_roles.py").apply(ADMIN_DSN)
     _module("load_olist", ROOT / "testbed" / "load_olist.py").load(SAMPLE, ADMIN_DSN)
@@ -90,7 +90,7 @@ def denied(role: str, query: str) -> bool:
 def test_serving_apply_idempotent_and_salt_private(served):
     import psycopg
 
-    from governor.core import serving
+    from hallmark.core import serving
 
     again = serving.apply("raw", served["policy"], dsn=ADMIN_DSN, salt=served["salt"])
     assert again == served["summary"]
@@ -143,7 +143,7 @@ def test_reader_roles_isolated(served):
 
 
 def test_adapter_reads_serving_view_as_role(served):
-    from governor.core.adapters import get_adapter
+    from hallmark.core.adapters import get_adapter
 
     adapter = get_adapter("postgres", allowed_roles=["governor_analyst"])
     columns, rows = adapter.run(
@@ -156,7 +156,7 @@ def test_adapter_reads_serving_view_as_role(served):
 
 
 def test_postgres_timeout_clamped():
-    from governor.core.adapters.postgres import MAX_TIMEOUT_S, PostgresAdapter, _timeout_ms
+    from hallmark.core.adapters.postgres import MAX_TIMEOUT_S, PostgresAdapter, _timeout_ms
 
     assert _timeout_ms(3600) == MAX_TIMEOUT_S * 1000
     assert _timeout_ms(float("inf")) == MAX_TIMEOUT_S * 1000

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 
-from governor.ask.baseline import PROMPT_FILE, BaselineSystem, mart_schema, parse_reply
-from governor.ask.llm_testing import FakeLLM
-from governor.core.llm import usage_from_message
-from governor.eval.golden import Question
-from governor.eval.systems import get_system, limits
+from hallmark.ask.baseline import PROMPT_FILE, BaselineSystem, mart_schema, parse_reply
+from hallmark.ask.llm_testing import FakeLLM
+from hallmark.core.llm import usage_from_message
+from hallmark.eval.golden import Question
+from hallmark.eval.systems import get_system, limits
 
 QUESTION = "Fixture: how many widgets shipped to Atlantis?"
 

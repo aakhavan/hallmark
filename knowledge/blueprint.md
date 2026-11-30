@@ -43,7 +43,7 @@ exceptions: []
 
 # Layer blueprint
 
-This file is the standard a data platform is held to when governor builds it or assesses it. The block at the top is read by code; this text explains it. Change it only through a reviewed pull request. A company can map the layers to different dbt folders and add named exceptions.
+This file is the standard a data platform is held to when Hallmark builds it or assesses it. The block at the top is read by code; this text explains it. Change it only through a reviewed pull request. A company can map the layers to different dbt folders and add named exceptions.
 
 ## Layers
 

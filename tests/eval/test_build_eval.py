@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from governor.build import gold
-from governor.build.dbt import DbtResult
-from governor.build.llm import FakeBuildLLM
-from governor.build.models import Proposal
-from governor.build.workspace import init_target
-from governor.eval import build_eval as be
+from hallmark.build import gold
+from hallmark.build.dbt import DbtResult
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.build.models import Proposal
+from hallmark.build.workspace import init_target
+from hallmark.eval import build_eval as be
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "build"
@@ -34,8 +34,8 @@ def profile() -> dict:
 
 @pytest.fixture(autouse=True)
 def _state_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(tmp_path / "state"))
-    monkeypatch.delenv("GOVERNOR_BUILD_NOTIFIERS", raising=False)
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.delenv("HALLMARK_BUILD_NOTIFIERS", raising=False)
 
 
 # ---- gold checks ----
@@ -98,7 +98,7 @@ def test_baseline_paths_are_confined(tmp_path):
 
 
 def test_baseline_prompt_has_no_templates(profile):
-    from governor.core.catalogue import load_blueprint, load_kpis
+    from hallmark.core.catalogue import load_blueprint, load_kpis
 
     cat = load_kpis(be.Hooks().kpis_path)
     text = be.baseline_prompt(profile, cat, load_blueprint(be.Hooks().blueprint_path))

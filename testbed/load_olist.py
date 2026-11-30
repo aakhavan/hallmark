@@ -1,14 +1,15 @@
 """Load the 9 Olist CSVs into schema `raw` (all columns text plus _loaded_at). Typing happens later in silver.
 
-Usage: python testbed/load_olist.py --source <dir> [--dsn <dsn>]   (DSN defaults to env GOVERNOR_PG_DSN)
+Usage: python testbed/load_olist.py --source <dir> [--dsn <dsn>]   (DSN defaults to env HALLMARK_PG_DSN)
 Prints one JSON line {"<table>": rows, ...}.
 """
 from __future__ import annotations
 
+from hallmark.core import env as core_env
+
 import argparse
 import csv
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -80,14 +81,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--source", required=True, type=Path)
     ap.add_argument("--dsn", default=None)
     args = ap.parse_args(argv)
-    dsn = args.dsn or os.environ.get("GOVERNOR_PG_DSN")
+    dsn = args.dsn or core_env.get("PG_DSN")
     try:
         validate_source(args.source)
     except HeaderError as e:
         print(str(e), file=sys.stderr)
         return 2
     if not dsn:
-        print("No DSN: pass --dsn or set GOVERNOR_PG_DSN", file=sys.stderr)
+        print("No DSN: pass --dsn or set HALLMARK_PG_DSN", file=sys.stderr)
         return 2
     print(json.dumps(load(args.source, dsn)))
     return 0

@@ -1,16 +1,20 @@
-# governor
+# Hallmark
+
+Hallmark — an agentic data platform: agents build a governed medallion warehouse from raw tables, people approve each step, and business users get answers only from certified data.
+
+Formerly called governor.
 
 **An agent that builds a company's KPI layer in dbt under human approval, then answers business questions only from the KPIs a person has certified.**
 
 ![The model proposes. Code checks. People decide.](docs/showcase/00-cover.png)
 
-**Goal.** Small data teams spend much of their time building the modelled layer of their warehouse and answering the same business questions again and again; agents could take both jobs, but a one-shot model ignores the team's rules, leaks personal data and invents numbers. governor lets an agent do the work while keeping it governed: the model only proposes a design and picks KPIs, code validates everything against a written blueprint and KPI catalogue, people approve at two gates, and answers come only from certified KPIs, computed by SQL that code writes.
+**Goal.** Small data teams spend much of their time building the modelled layer of their warehouse and answering the same business questions again and again; agents could take both jobs, but a one-shot model ignores the team's rules, leaks personal data and invents numbers. Hallmark lets an agent do the work while keeping it governed: the model only proposes a design and picks KPIs, code validates everything against a written blueprint and KPI catalogue, people approve at two gates, and answers come only from certified KPIs, computed by SQL that code writes.
 
-governor profiles raw tables, proposes a medallion design against a written layer blueprint, writes and tests the dbt project, declines the KPIs the data cannot support (naming the missing data), and opens a pull request. After a person merges it and certifies the KPIs, questions from Slack, MCP or the API are answered by running the certified SQL: the model picks the KPI and the period, code writes the SQL and fills in every number.
+Hallmark profiles raw tables, proposes a medallion design against a written layer blueprint, writes and tests the dbt project, declines the KPIs the data cannot support (naming the missing data), and opens a pull request. After a person merges it and certifies the KPIs, questions from Slack, MCP or the API are answered by running the certified SQL: the model picks the KPI and the period, code writes the SQL and fills in every number.
 
 Turing College AI Engineering capstone, November 2026. The 7-step walkthrough is in [`docs/showcase/`](docs/showcase/).
 
-## Run console
+## Hallmark Console
 
 ![A build mid-replay with the Now card](docs/showcase/console-build-live.png)
 
@@ -26,7 +30,7 @@ The console follows the approved mockups in [docs/design/batch5/](docs/design/ba
 
 ![Guard path of an ask that was repaired](docs/showcase/console-ask-guard.png)
 
-Start it with the API (`GOVERNOR_CONSOLE_OPEN=1`, `uv run uvicorn governor.api.app:app`) and `npm run dev` in `apps/console`. Details: [docs/console.md](docs/console.md).
+Start it with the API (`HALLMARK_CONSOLE_OPEN=1`, `uv run uvicorn hallmark.api.app:app`) and `npm run dev` in `apps/console`. Details: [docs/console.md](docs/console.md).
 
 **Repos:** [governor](https://github.com/aakhavan/governor) · [olist-dbt](https://github.com/aakhavan/olist-dbt) (a generated dbt project) · [lineage-lab](https://github.com/aakhavan/lineage-lab) (catalogue and lineage) · [airflow-platform](https://github.com/aakhavan/airflow-platform) (orchestration)
 
@@ -37,7 +41,7 @@ Agents could take over two jobs of a small data team: building the modelled laye
 - **Building:** a one-shot model writes dbt that runs but ignores the team's layering rules, leaks personal data into gold, and invents KPIs the data cannot support.
 - **Answering:** a text-to-SQL bot picks the wrong grain, guesses on ambiguous questions, and returns personal data to anyone who asks.
 
-governor gives the model as little authority as possible: it proposes names and mappings, code checks them against the profile, the blueprint and the KPI catalogue, people approve at two gates, and only certified KPIs answer questions.
+Hallmark gives the model as little authority as possible: it proposes names and mappings, code checks them against the profile, the blueprint and the KPI catalogue, people approve at two gates, and only certified KPIs answer questions.
 
 ## What it does
 
@@ -46,7 +50,7 @@ governor gives the model as little authority as possible: it proposes names and 
 | **Build** | profile `raw` → propose a design → validate in code → **design gate** (human) → write and repair silver → gold from catalogue templates → blueprint checks → pull request → **review gate** (human merge) → `certify` |
 | **Answer** | the model picks KPI and period from the certified registry; code builds, validates and runs the SQL read-only in the caller's serving schema; the answer cites the KPI, its owner and who certified it |
 | **Gaps** | a KPI the data cannot support is declined at design time and later answered as `not_available`, with the missing data and the next step |
-| **Surfaces** | CLI, FastAPI, Slack (`/governor run`, `approve`, `publish`, `ask`), two read-only MCP servers |
+| **Surfaces** | CLI, FastAPI, Slack (`/hallmark run`, `approve`, `publish`, `ask`), two read-only MCP servers, Hallmark Console |
 
 ## Architecture
 
@@ -73,7 +77,7 @@ flowchart LR
     C --> A[answer + citation]
 ```
 
-**Build graph** (`src/governor/build/graph.py`). Code owns every edge; checkpoints are in SQLite, so a build waits at the design gate across restarts.
+**Hallmark Build** (`src/hallmark/build/graph.py`). Code owns every edge; checkpoints are in SQLite, so a build waits at the design gate across restarts.
 
 ```
 profile → propose → validate ──findings, ≤2──► propose
@@ -95,7 +99,7 @@ Design decisions, with the options considered, are in [`docs/adr/`](docs/adr/):
 
 ### How it applies the course
 
-| Technique | In governor |
+| Technique | In Hallmark |
 |---|---|
 | Agent orchestration | LangGraph `StateGraph`s where code owns every edge; `interrupt()` for the human gate; SQLite checkpoints, so approval survives a restart |
 | Structured output | every model call returns JSON-schema-validated output (Pydantic); no free-text parsing |
@@ -103,22 +107,22 @@ Design decisions, with the options considered, are in [`docs/adr/`](docs/adr/):
 | Model routing | a strong planner model for the design, a small model for writing silver SQL |
 | Memory | short term: graph checkpoints; long term: approved decisions per company, reused by later builds |
 | Tools | Postgres profiling, dbt runner, git and GitHub pull requests, Slack, MCP servers, OpenRouter |
-| Retrieval | governor-ask: hybrid BM25 + dense search with reciprocal rank fusion; the certified path needs none, because answers are exact numbers from certified tables |
+| Retrieval | Hallmark Ask: hybrid BM25 + dense search with reciprocal rank fusion; the certified path needs none, because answers are exact numbers from certified tables |
 | Evaluation | frozen golden sets, a one-shot baseline, a red-team release gate |
 
 | path | what |
 |---|---|
-| `src/governor/build` | build mode: profile, design and validation, silver, gold, dbt runner, publish, certify |
-| `src/governor/ask` | certified answers, the governor-ask agent, SQL validator, MCP servers |
-| `src/governor/core` | warehouse adapters, KPI catalogue and blueprint loaders, serving schemas, LLM client |
-| `src/governor/integrations/slack` | Slack app (Socket Mode) |
-| `src/governor/eval` | golden sets, harnesses, reports |
+| `src/hallmark/build` | Hallmark Build: profile, design and validation, silver, gold, dbt runner, publish, certify |
+| `src/hallmark/ask` | Hallmark Ask: certified answers, the ask agent, SQL validator, MCP servers |
+| `src/hallmark/core` | warehouse adapters, KPI catalogue and blueprint loaders, serving schemas, LLM client |
+| `src/hallmark/integrations/slack` | Slack app (Socket Mode) |
+| `src/hallmark/eval` | golden sets, harnesses, reports |
 | `knowledge/` | human-owned standards: KPI catalogue, layer blueprint, approved decisions, PII and access policy |
 | `testbed/` | Postgres compose file, loaders, roles |
 
 ## Data
 
-The test bed is the public Olist Brazilian e-commerce dataset (real, anonymised; 9 related tables), loaded unchanged into a `raw` schema as text, so typing and cleaning happen in the silver layer governor builds. Tests use a small synthetic sample with the same tables and the edge cases that matter (duplicate customers, cancelled orders, split payments). Data never enters the repository or a prompt.
+The test bed is the public Olist Brazilian e-commerce dataset (real, anonymised; 9 related tables), loaded unchanged into a `raw` schema as text, so typing and cleaning happen in the silver layer Hallmark builds. Tests use a small synthetic sample with the same tables and the edge cases that matter (duplicate customers, cancelled orders, split payments). Data never enters the repository or a prompt.
 
 ## Results
 
@@ -146,23 +150,25 @@ docker compose -f testbed/docker-compose.yml up -d --wait          # Postgres on
 uv run python testbed/load_olist.py --source testbed/data --dsn "postgresql://governor_admin:governor_local@localhost:55432/shop"
 uv run python testbed/apply_roles.py --dsn "postgresql://governor_admin:governor_local@localhost:55432/shop"
 
-$env:GOVERNOR_BUILD_PASSWORD  = "governor_build_local"
-$env:GOVERNOR_DEPLOY_PASSWORD = "governor_deploy_local"
-$env:GOVERNOR_PG_ADMIN_DSN    = "postgresql://governor_admin:governor_local@localhost:55432/shop"
-$env:GOVERNOR_PG_DSN          = "postgresql://governor_ask:governor_ask_local@localhost:55432/shop"
+$env:HALLMARK_BUILD_PASSWORD  = "governor_build_local"
+$env:HALLMARK_DEPLOY_PASSWORD = "governor_deploy_local"
+$env:HALLMARK_PG_ADMIN_DSN    = "postgresql://governor_admin:governor_local@localhost:55432/shop"
+$env:HALLMARK_PG_DSN          = "postgresql://governor_ask:governor_ask_local@localhost:55432/shop"
 
-uv run python -m governor.build init    --target ..\olist-dbt --project-name olist
-uv run python -m governor.build run     --target ..\olist-dbt --project-name olist
-uv run python -m governor.build approve <thread_id> --by "<your name>"     # after reading governor/design.md
-uv run python -m governor.build publish --target ..\olist-dbt --open-pr
-uv run python -m governor.build certify --target ..\olist-dbt --by "<your name>"   # after the merge, on an up-to-date main
+uv run python -m hallmark.build init    --target ..\olist-dbt --project-name olist
+uv run python -m hallmark.build run     --target ..\olist-dbt --project-name olist
+uv run python -m hallmark.build approve <thread_id> --by "<your name>"     # after reading governor/design.md
+uv run python -m hallmark.build publish --target ..\olist-dbt --open-pr
+uv run python -m hallmark.build certify --target ..\olist-dbt --by "<your name>"   # after the merge, on an up-to-date main
 
-uv run python -m governor.ask.certified "What was GMV in 2017?" --role analyst
+uv run python -m hallmark.ask.certified "What was GMV in 2017?" --role analyst
 ```
 
+The old `GOVERNOR_*` names still work, with one FutureWarning per name.
+
 - **Slack:** the same flow, set up as in [`docs/slack.md`](docs/slack.md). API, MCP and deployment: [`docs/deploy.md`](docs/deploy.md), [`docs/mcp.md`](docs/mcp.md).
-- **Another dataset:** point `GOVERNOR_ROOT` at a folder with its own `knowledge/`, and `GOVERNOR_PG_PORT` at its own database.
-- **Tests:** `uv run pytest -q` (offline). **Evaluation** (real models): `governor.eval.build_eval`, `certified_eval`, `redteam`, then `capstone_report`; build runs and the Slack app share schema `dev_governor`, so run one at a time.
+- **Another dataset:** point `HALLMARK_ROOT` at a folder with its own `knowledge/`, and `HALLMARK_PG_PORT` at its own database.
+- **Tests:** `uv run pytest -q` (offline). **Evaluation** (real models): `hallmark.eval.build_eval`, `certified_eval`, `redteam`, then `capstone_report`; build runs and the Slack app share schema `dev_governor`, so run one at a time.
 
 ## Responsible use
 
@@ -185,7 +191,7 @@ Full write-up: [`docs/capstone/ethics.md`](docs/capstone/ethics.md); threat mode
 
 - **[lineage-lab](https://github.com/aakhavan/lineage-lab):** the generated dbt project in OpenMetadata and OpenLineage (Marquez). Next: an agent that answers "which KPIs break if this column changes?".
 - **[airflow-platform](https://github.com/aakhavan/airflow-platform):** a reusable Airflow setup; the `governor_profile_raw` DAG profiles the raw schema.
-- **governor-ask:** the first module, free-form governed NL-to-SQL over a synthetic billing mart ([`evaluation/eval_report.md`](evaluation/eval_report.md)).
+- **Hallmark Ask:** the first module, free-form governed NL-to-SQL over a synthetic billing mart ([`evaluation/eval_report.md`](evaluation/eval_report.md)).
 
 ## Provenance and licence
 
@@ -199,10 +205,10 @@ Added on 17–18 Nov 2026, after the capstone was submitted. Built by the same f
 
 | | |
 |---|---|
-| **Idempotent reruns** | At approval, governor stores a fingerprint of the raw schema: table and column names, inferred types, PII flags and candidate keys, never counts or values. A later run with the same fingerprint and a finished build ends as `up_to_date`, with no model call and no dbt run. `run <target> force` designs again. |
+| **Idempotent reruns** | At approval, Hallmark stores a fingerprint of the raw schema: table and column names, inferred types, PII flags and candidate keys, never counts or values. A later run with the same fingerprint and a finished build ends as `up_to_date`, with no model call and no dbt run. `run <target> force` designs again. |
 | **Drift-aware design** | When the fingerprint differs, the planner gets the last approved design and the list of changes, and is told to change only what they require. The design report lists the changes; both human gates stay. |
 | **Safer publish** | `publish` fetches `origin/main`, fast-forwards a local `main` that is only behind, refuses one that has diverged, and makes no commit when the build matches `main`. |
-| **Safety rails** | Every database connection gives up after `GOVERNOR_PG_CONNECT_TIMEOUT` seconds (default 10); the Slack bot shows the knowledge folder and the database (`host:port/db`) it serves. |
-| **Tenants** | One registry file (`GOVERNOR_TENANTS`) lists tenants, each with its own knowledge folder, run state, dbt repository and database. The build, the CLI (`--tenant`), `certify` and one Slack bot route every command to exactly one tenant; tests check that a run never reads another tenant's knowledge, state or database. See [`docs/tenants.md`](docs/tenants.md). |
+| **Safety rails** | Every database connection gives up after `HALLMARK_PG_CONNECT_TIMEOUT` seconds (default 10); the Slack bot shows the knowledge folder and the database (`host:port/db`) it serves. |
+| **Tenants** | One registry file (`HALLMARK_TENANTS`) lists tenants, each with its own knowledge folder, run state, dbt repository and database. The build, the CLI (`--tenant`), `certify` and one Slack bot route every command to exactly one tenant; tests check that a run never reads another tenant's knowledge, state or database. See [`docs/tenants.md`](docs/tenants.md). |
 
 Seen on the retail dataset: a rerun with no change ended `up_to_date` in seconds, and publishing the merged build again made no commit. The education dataset added two code checks before the design gate: keys of three columns, and casts that the raw values cannot hold.

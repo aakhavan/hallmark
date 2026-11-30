@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import re
 
-from governor.core.retrieval import chunk_tree, chunk_folder, rrf, write_catalog
-from governor.core.retrieval import Chunk
+from hallmark.core.retrieval import chunk_tree, chunk_folder, rrf, write_catalog
+from hallmark.core.retrieval import Chunk
 
 _CHUNK_ID = re.compile(r"(runbook|postmortem|catalog):[^#]+#\d+")
 

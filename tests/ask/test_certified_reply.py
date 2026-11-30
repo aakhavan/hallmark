@@ -8,8 +8,8 @@ from decimal import Decimal
 
 import pytest
 
-from governor.ask import certified as c
-from governor.ask.llm_testing import FakeLLM
+from hallmark.ask import certified as c
+from hallmark.ask.llm_testing import FakeLLM
 
 AT = dt.datetime(2026, 11, 5, 12, 0, tzinfo=dt.timezone.utc)
 CERTIFIED = [

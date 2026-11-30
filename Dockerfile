@@ -1,7 +1,7 @@
-# governor-ask API: one container, read-only warehouse baked in, run state on /data.
+# hallmark-ask API: one container, read-only warehouse baked in, run state on /data.
 #
-#   docker build -t governor .
-#   docker run -p 8000:8000 -v governor-data:/data --env-file .env governor
+#   docker build -t hallmark .
+#   docker run -p 8000:8000 -v governor-data:/data --env-file .env hallmark
 #
 # See docs/deploy.md. Single-tenant portfolio deployment.
 FROM python:3.12-slim
@@ -27,19 +27,19 @@ RUN uv sync --frozen --no-dev
 # at build time, so the image carries a fixed, read-only warehouse (as_of is
 # pinned in fixture/AS_OF).
 RUN python fixture/build_green.py \
- && python -m governor.core.harvest artifacts/green --out artifacts/meta.duckdb \
- && python -m governor.ask.catalog build \
+ && python -m hallmark.core.harvest artifacts/green --out artifacts/meta.duckdb \
+ && python -m hallmark.ask.catalog build \
  && rm -rf fixture/billing_mart/target fixture/billing_mart/logs fixture/billing_mart/warehouse.duckdb logs
 
 # Writable run state (decision traces, checkpoints) lives only in /data.
-RUN useradd --system --uid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin governor \
+RUN useradd --system --uid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin hallmark \
  && mkdir -p /data \
- && chown governor:governor /data
-ENV GOVERNOR_STATE_DIR=/data
+ && chown hallmark:hallmark /data
+ENV HALLMARK_STATE_DIR=/data
 VOLUME ["/data"]
 
-USER governor
+USER hallmark
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"
-CMD ["uvicorn", "governor.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "hallmark.api.app:app", "--host", "0.0.0.0", "--port", "8000"]

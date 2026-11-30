@@ -30,7 +30,7 @@ type StreamInit = EventSourceInit & { headers?: Record<string, string> };
 
 function streamUrl(runId: string, replay: boolean, speed: number): string {
   // EventSource cannot set Authorization. This API does not read a token query
-  // parameter, so the dev server and the public demo use GOVERNOR_CONSOLE_OPEN=1.
+  // parameter, so the dev server and the public demo use HALLMARK_CONSOLE_OPEN=1.
   // VITE_API_TOKEN is sent on the JSON routes, which use fetch.
   const params = new URLSearchParams({
     replay: replay ? "1" : "0",

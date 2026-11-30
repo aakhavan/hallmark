@@ -20,7 +20,8 @@ import duckdb
 
 import generate_raw
 import load_raw
-from governor.core import paths
+from hallmark.core import env as core_env
+from hallmark.core import paths
 
 DBT_DIR = paths.DBT_PROJECT
 TARGET_DIR = DBT_DIR / "target"
@@ -64,7 +65,7 @@ def _run_dbt(args: list[str], warehouse: Path, as_of_var: str, allow_fail: bool 
         json.dumps({"as_of": as_of_var}),
     ]
     print("$ dbt " + " ".join(args), flush=True)
-    env = os.environ.copy()
+    env = core_env.child_env()
     env["DBT_SEND_ANONYMOUS_USAGE_STATS"] = "false"
     env["DO_NOT_TRACK"] = "1"
     # Absolute path so the file load_raw just wrote is the one dbt opens,
@@ -173,7 +174,7 @@ def _print_freshness(path: Path) -> None:
 
 def main() -> None:
     started = time.perf_counter()
-    # One pinned instant (fixture/AS_OF or GOVERNOR_AS_OF) goes into
+    # One pinned instant (fixture/AS_OF or HALLMARK_AS_OF) goes into
     # _loaded_at (UTC, no offset), the dbt var and as_of.txt, so a rebuild
     # on any day reproduces as_of and every mart row.
     loaded_at = load_raw.pinned_as_of()

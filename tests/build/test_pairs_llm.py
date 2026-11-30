@@ -1,11 +1,12 @@
 """Mapping pairs (batch2b section 11) and the two build LLM hand fixes (output cap, structured output method)."""
 import json
 
-from governor.build import design, llm as build_llm
-from governor.build.llm import FakeBuildLLM, OpenRouterLLM
-from governor.build.models import Proposal, ProposalReply, proposal_as_reply
-from governor.core.catalogue import load_blueprint, load_kpis
-from governor.core import paths
+from hallmark.core import env as core_env
+from hallmark.build import design, llm as build_llm
+from hallmark.build.llm import FakeBuildLLM, OpenRouterLLM
+from hallmark.build.models import Proposal, ProposalReply, proposal_as_reply
+from hallmark.core.catalogue import load_blueprint, load_kpis
+from hallmark.core import paths
 
 KPIS = load_kpis(paths.KNOWLEDGE / "kpis.yaml")
 BLUEPRINT = load_blueprint(paths.KNOWLEDGE / "blueprint.md")
@@ -72,7 +73,7 @@ class _Client:
 
 def _patch(monkeypatch):
     client = _Client()
-    import governor.core.llm as core_llm
+    import hallmark.core.llm as core_llm
 
     monkeypatch.setattr(core_llm, "get_chat_model", lambda **kw: client)
     monkeypatch.setattr(core_llm, "usage_from_message", lambda m: {"input_tokens": 0, "output_tokens": 0})
@@ -81,18 +82,18 @@ def _patch(monkeypatch):
 
 def test_max_tokens_default_and_env(monkeypatch):
     client = _patch(monkeypatch)
-    monkeypatch.delenv(build_llm.MAX_TOKENS_ENV, raising=False)
+    monkeypatch.delenv(core_env.label(build_llm.MAX_TOKENS_ENV), raising=False)
     OpenRouterLLM("p", "w")._client("plan")
     assert client.max_tokens == 32000
-    monkeypatch.setenv(build_llm.MAX_TOKENS_ENV, "1234")
+    monkeypatch.setenv(core_env.label(build_llm.MAX_TOKENS_ENV), "1234")
     OpenRouterLLM("p", "w")._client("plan")
     assert client.max_tokens == 1234
 
 
 def test_structured_method_default_and_env(monkeypatch):
     client = _patch(monkeypatch)
-    monkeypatch.delenv(build_llm.STRUCTURED_METHOD_ENV, raising=False)
+    monkeypatch.delenv(core_env.label(build_llm.STRUCTURED_METHOD_ENV), raising=False)
     OpenRouterLLM("p", "w").structured("propose", "x", ProposalReply)
-    monkeypatch.setenv(build_llm.STRUCTURED_METHOD_ENV, "function_calling")
+    monkeypatch.setenv(core_env.label(build_llm.STRUCTURED_METHOD_ENV), "function_calling")
     OpenRouterLLM("p", "w").structured("propose", "x", ProposalReply)
     assert client.methods == ["json_schema", "function_calling"]

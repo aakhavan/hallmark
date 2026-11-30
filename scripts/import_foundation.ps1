@@ -22,12 +22,12 @@ if (-not (Test-Path (Join-Path $S4 'src\triage'))) {
 }
 
 $files = @(
-  @('src\triage\llm.py',        'src\governor\core\llm.py'),
-  @('src\triage\security.py',   'src\governor\core\security.py'),
-  @('src\triage\trace.py',      'src\governor\core\trace.py'),
-  @('src\triage\harvest.py',    'src\governor\core\harvest.py'),
-  @('src\triage\lineage.py',    'src\governor\core\lineage.py'),
-  @('src\triage\retrieval.py',  'src\governor\core\retrieval.py'),
+  @('src\triage\llm.py',        'src\hallmark\core\llm.py'),
+  @('src\triage\security.py',   'src\hallmark\core\security.py'),
+  @('src\triage\trace.py',      'src\hallmark\core\trace.py'),
+  @('src\triage\harvest.py',    'src\hallmark\core\harvest.py'),
+  @('src\triage\lineage.py',    'src\hallmark\core\lineage.py'),
+  @('src\triage\retrieval.py',  'src\hallmark\core\retrieval.py'),
   @('knowledge\owners.yaml',    'knowledge\owners.yaml'),
   @('knowledge\policy.yaml',    'knowledge\policy.yaml')
 )

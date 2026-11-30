@@ -3,11 +3,14 @@
 services:
   api:
     build: .
-    image: governor:local
+    image: hallmark:local
     env_file: .env
     environment:
+      HALLMARK_STATE_DIR: /data
       GOVERNOR_STATE_DIR: /data
+      HALLMARK_CONSOLE_OPEN: ${HALLMARK_CONSOLE_OPEN:-}
       GOVERNOR_CONSOLE_OPEN: ${GOVERNOR_CONSOLE_OPEN:-}
+      HALLMARK_CONSOLE_ORIGINS: ${HALLMARK_CONSOLE_ORIGINS:-}
       GOVERNOR_CONSOLE_ORIGINS: ${GOVERNOR_CONSOLE_ORIGINS:-}
     ports:
       - "8000:8000"
@@ -18,8 +21,9 @@ services:
   ui:
     # Streamlit thin client: talks to the api service over HTTP only. Users paste
     # their own token in the UI, so this service gets no secrets (no env_file).
-    image: governor:local
+    image: hallmark:local
     environment:
+      HALLMARK_API_URL: http://api:8000
       GOVERNOR_API_URL: http://api:8000
     command:
       - streamlit
@@ -52,3 +56,6 @@ services:
 
 volumes:
   governor-data:
+    # Pinned: compose prefixes volumes with the project (folder) name, so renaming the folder
+    # would otherwise start an empty hallmark_governor-data. Keep the existing volume.
+    name: governor_governor-data

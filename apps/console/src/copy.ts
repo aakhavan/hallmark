@@ -1,5 +1,5 @@
 export const copy = {
-  appName: "Governor",
+  appName: "Hallmark",
   tagline: "Watch a build or a question move through the graph.",
   skip: "Skip to content",
   navLabel: "Console",

@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from governor.build.models import Profile
-from governor.build.profile import infer_type, load_policy
+from hallmark.build.models import Profile
+from hallmark.build.profile import infer_type, load_policy
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLE = ROOT / "testbed" / "sample"
@@ -45,8 +45,8 @@ def sample_profile() -> dict:
 @pytest.fixture(autouse=True)
 def _state_dir(tmp_path, monkeypatch):
     """Build events and checkpoints go to a temp folder, never the repo's artifacts."""
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(tmp_path / "state"))
-    monkeypatch.delenv("GOVERNOR_BUILD_NOTIFIERS", raising=False)
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.delenv("HALLMARK_BUILD_NOTIFIERS", raising=False)
 
 
 @pytest.fixture(scope="session")

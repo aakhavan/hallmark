@@ -3,10 +3,10 @@ escalation reason, the runner allowlist, design.md without mappings and the PR l
 import json
 from types import SimpleNamespace
 
-from governor.build import graph
-from governor.build.llm import FakeBuildLLM
-from governor.integrations.slack import blocks, notifier
-from governor.integrations.slack.app import RUN_REFUSAL, GovernorSlack
+from hallmark.build import graph
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.integrations.slack import blocks, notifier
+from hallmark.integrations.slack.app import RUN_REFUSAL, HallmarkSlack
 from test_slack import APPROVER, OTHER, Responder, _config, _inline, _no_dbt, _to_gate, _wire
 
 TA, TB, TC, TD = (f"{c * 8}-0000-4000-8000-000000000000" for c in "abcd")
@@ -135,7 +135,7 @@ def test_new_run_supersedes_open_thread(tmp_path, fake):
     _seed(n)
     before = n.store.all()
     started = []
-    gov = GovernorSlack(_config(tmp_path), fake, notifier=n, runner=_inline, llm_factory=lambda spec: object(),
+    gov = HallmarkSlack(_config(tmp_path), fake, notifier=n, runner=_inline, llm_factory=lambda spec: object(),
                         build=SimpleNamespace(start=lambda *a, **k: started.append(k["thread_id"]) or
                                               {"status": graph.AWAITING}))
     resp = Responder()
@@ -158,7 +158,7 @@ def test_startup_marks_interrupted_threads(tmp_path, fake):
     n = notifier.Notifier(fake, "governor")
     _seed(n)
     before = n.store.all()
-    gov = GovernorSlack(_config(tmp_path), fake, notifier=n, runner=_inline)
+    gov = HallmarkSlack(_config(tmp_path), fake, notifier=n, runner=_inline)
     assert sorted(gov.mark_interrupted()) == sorted([TA, TC])
     after = n.store.all()
     for tid in (TA, TC):
@@ -178,7 +178,7 @@ def test_no_finished_reply_at_the_gate(tmp_path, monkeypatch, fake, profile, goo
         started.append(out)
         return out
 
-    gov = GovernorSlack(_config(tmp_path), fake, notifier=n, runner=_inline,
+    gov = HallmarkSlack(_config(tmp_path), fake, notifier=n, runner=_inline,
                         llm_factory=lambda spec: FakeBuildLLM({"propose": [json.dumps(good)]}),
                         build=SimpleNamespace(start=start))
     gov.handle_command(APPROVER, "run olist", Responder())
@@ -199,7 +199,7 @@ def test_no_finished_reply_at_the_gate(tmp_path, monkeypatch, fake, profile, goo
 def test_non_runner_cannot_start_a_build(tmp_path, fake):
     started = []
     build = SimpleNamespace(start=lambda *a, **k: started.append(k) or {"status": graph.AWAITING})
-    gov = GovernorSlack(_config(tmp_path), fake, runner=lambda fn: started.append(fn), build=build)
+    gov = HallmarkSlack(_config(tmp_path), fake, runner=lambda fn: started.append(fn), build=build)
     resp = Responder()
     gov.handle_command(OTHER, "run olist", resp)  # default: only the approvers may run
     assert resp.text == RUN_REFUSAL and resp.said[0]["response_type"] == "ephemeral"
@@ -208,7 +208,7 @@ def test_non_runner_cannot_start_a_build(tmp_path, fake):
     assert len(started) == 1
 
     started.clear()
-    gov = GovernorSlack(_config(tmp_path, GOVERNOR_SLACK_RUNNERS="U_RUNNER, U_OTHER2"), fake,
+    gov = HallmarkSlack(_config(tmp_path, HALLMARK_SLACK_RUNNERS="U_RUNNER, U_OTHER2"), fake,
                         runner=lambda fn: started.append(fn), build=build)
     for user in (APPROVER, OTHER):
         resp = Responder()
@@ -221,7 +221,7 @@ def test_non_runner_cannot_start_a_build(tmp_path, fake):
     resp = Responder()
     gov.handle_command("U_RUNNER", "status", resp)
     assert "Only" not in resp.text
-    gov_threads = GovernorSlack(_config(tmp_path, GOVERNOR_SLACK_RUNNERS="U_RUNNER"), fake, threads=lambda: [TA],
+    gov_threads = HallmarkSlack(_config(tmp_path, HALLMARK_SLACK_RUNNERS="U_RUNNER"), fake, threads=lambda: [TA],
                                 runner=_inline, build=build)
     gov_threads.handle_command("U_RUNNER", f"approve {TA}", resp)
     assert "Only approvers" in resp.said[-1]["text"]

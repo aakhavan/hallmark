@@ -22,9 +22,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from governor.core.runtrace.log import TYPES, VERSION, log_path  # noqa: E402
-from governor.integrations.console.artifacts import empty, from_target  # noqa: E402
-from governor.integrations.console.runs import demo_dir, resolve_target, target_name  # noqa: E402
+from hallmark.core.runtrace.log import TYPES, VERSION, log_path  # noqa: E402
+from hallmark.integrations.console.artifacts import empty, from_target  # noqa: E402
+from hallmark.integrations.console.runs import demo_dir, resolve_target, target_name  # noqa: E402
 
 _NAME = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 _KNOWN = {

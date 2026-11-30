@@ -3,8 +3,9 @@ import json
 import sys
 import types
 
-from governor.build import events, graph
-from governor.build.llm import FakeBuildLLM
+from hallmark.core import env as core_env
+from hallmark.build import events, graph
+from hallmark.build.llm import FakeBuildLLM
 
 CALLS: list[dict] = []
 
@@ -35,7 +36,7 @@ def test_emit_appends_a_line(tmp_path):
 
 def test_failing_notifier_is_ignored(monkeypatch):
     _notifiers(monkeypatch)
-    monkeypatch.setenv(events.NOTIFIERS_ENV, "d6_fake_notifiers:boom, no_such_module:x ,d6_fake_notifiers:record")
+    monkeypatch.setenv(core_env.label(events.NOTIFIERS_ENV), "d6_fake_notifiers:boom, no_such_module:x ,d6_fake_notifiers:record")
     ev = events.emit("published", thread_id="t-2", branch="governor/build-t-2")
     assert CALLS == [ev]
     assert _read(events.events_path())[-1]["kind"] == "published"
@@ -44,7 +45,7 @@ def test_failing_notifier_is_ignored(monkeypatch):
 def test_unwritable_log_does_not_raise(monkeypatch, tmp_path):
     blocker = tmp_path / "file"
     blocker.write_text("x", encoding="utf-8")
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(blocker / "sub"))
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(blocker / "sub"))
     assert events.emit("built", thread_id="t")["kind"] == "built"
 
 

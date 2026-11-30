@@ -7,7 +7,7 @@ import { useTheme } from "../theme";
 export function Shell({ children }: { children: ReactNode }) {
   const { theme, toggle } = useTheme();
   useEffect(() => {
-    document.title = copy.appName;
+    document.title = `${copy.appName} Console`;
   }, []);
 
   return (
@@ -18,7 +18,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <aside className="nav">
         <div className="brand">
           <Mark />
-          <span>{copy.appName}</span>
+          <span>{copy.appName} Console</span>
         </div>
         <nav aria-label={copy.navLabel}>
           <NavLink to="/" end>

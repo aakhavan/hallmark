@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from governor.build import design
-from governor.build.graph import record_decisions
-from governor.build.llm import FakeBuildLLM, LLMOutputError
-from governor.build.models import Finding, Proposal
-from governor.core.catalogue import load_approved, load_blueprint, load_kpis
-from governor.core.paths import KNOWLEDGE
+from hallmark.build import design
+from hallmark.build.graph import record_decisions
+from hallmark.build.llm import FakeBuildLLM, LLMOutputError
+from hallmark.build.models import Finding, Proposal
+from hallmark.core.catalogue import load_approved, load_blueprint, load_kpis
+from hallmark.core.paths import KNOWLEDGE
 
 CATALOGUE = load_kpis(KNOWLEDGE / "kpis.yaml")
 BLUEPRINT = load_blueprint(KNOWLEDGE / "blueprint.md")
@@ -397,8 +397,8 @@ def test_report_has_every_section_in_order(good):
     assert "unit cost per product" in text and "supplier invoices" in text and "load a product cost table" in text
     assert "order_status values 'canceled'" in text
     assert "None: the proposal passed every check." in text
-    assert "python -m governor.build approve thread-123 --by <name>" in text
-    assert 'python -m governor.build reject thread-123 --note "<what to change>"' in text
+    assert "python -m hallmark.build approve thread-123 --by <name>" in text
+    assert 'python -m hallmark.build reject thread-123 --note "<what to change>"' in text
     assert "NOT IN ('canceled', 'unavailable')" in text
 
 

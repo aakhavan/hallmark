@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from governor.ask.llm_testing import scripted
+from hallmark.ask.llm_testing import scripted
 
 QUESTION = "how many accounts are there"
 SQL = "SELECT count(*) AS accounts FROM dim_accounts"

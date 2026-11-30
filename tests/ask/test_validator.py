@@ -5,8 +5,8 @@ from __future__ import annotations
 import duckdb
 import pytest
 
-from governor.ask.policy import Policy, UnknownRoleError
-from governor.ask.validator import validate
+from hallmark.ask.policy import Policy, UnknownRoleError
+from hallmark.ask.validator import validate
 
 ACCESS = """
 version: 1

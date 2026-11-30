@@ -2013,3 +2013,149 @@ For Amir: The reviewer's offline run of the Python tests (tests/ask/test_ask_run
 ## Additions for the next plan
 Batch 6 done; next is Amir's human gate. Open items: in the live shot the Steps panel's Now card covers the first row of the steps list; guard and ask-run shots use the same run (no recorded ask), so the guard shot shows a repaired ask, not a guard block. A real recorded Olist run (outside the factory) would replace the dash metrics.
 
+## Relocks
+- 27 Nov 2026 19:17: batch 7 spec (rename governor to Hallmark), written by Claude (changed: plan-batch6.yaml, plan-batch7.yaml, plan/accept/_rename.py, plan/accept/accept_h1.py, plan/accept/accept_h2.py, plan/accept/accept_h3.py, plan/accept/accept_h4.py, plan/accept/accept_h5.py, plan/prompts/H1.md, plan/prompts/H2.md, plan/prompts/H3.md, plan/prompts/H4.md, plan/prompts/H5.md, plan/prompts/X1.md, plan/prompts/X2.md, plan/prompts/X3.md)
+
+## X2 result
+*Tight canvas, quiet branch edges, heading, honest demo metrics, 25 Nov 2026 15:23.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/X2`.
+
+| check | ok | detail |
+|---|---|---|
+| capstone ground truth unchanged | yes | capstone ground truth unchanged |
+| canvas floor is 420 | yes | CANVAS_FLOOR = 420 |
+| edgeRole in edges.ts | yes | ok |
+| console source has runHeading | yes | ok |
+| console source has data-edge-role | yes | ok |
+| console source has data-edge-visual | yes | ok |
+| console source has data-edge-target | yes | ok |
+| console source has aria-pressed | yes | ok |
+| copy: All paths | yes | ok |
+| copy: not measured in generated demos | yes | ok |
+| required console tests present | yes | 7 found |
+| generated demos present | yes | 4 generated |
+| generated demos carry no token or cost metrics | yes | ok |
+| committed generated demos match a fresh generation | yes | 6 files |
+| pytest tests/integrations | yes | 63 passed in 26.80s |
+| required tests present | yes | 2 found |
+| pytest tests | yes | 804 passed, 33 skipped in 243.73s (0:04:03) |
+| pytest tests/build | yes | 208 passed, 12 skipped in 96.57s (0:01:36) |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m65 passed[39m[22m[90m (65)[39m | [2m   Start at [22m 15:22:01 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+
+Review: X2 matches section 49. Panel height = ceil(graph x fitted zoom) + 24 + 24 + toolbar, floor 420; top-aligned, horizontally centred fit; panel align-self:start and the side panel is pinned to the same height with internal scroll. edgeRole shares sidePartners with laneLayout; drawEdge hides untaken branches on run pages; the All paths aria-pressed toggle and Graph pages draw everything; data-edge-* attributes are rendered. runHeading falls back to a local timestamp. The generator drops tokens/cost and keeps llm_calls; only generated logs changed and regeneration is deterministic.
+
+For Amir: Small items, none blocking: test_demo_generation_is_deterministic nearly duplicates the existing test_demo_runs_deterministic. runHeading shows a dash if the first event's ts cannot be parsed (an edge case beyond the spec). The zoom-button overlap rule (item 5.4) can only be confirmed by the X3 real-DOM check.
+
+## Additions for X3
+X3: check in screenshots.mjs that (a) .canvas-frame and aside.panel have equal inline heights and the frame height is at least 420 and follows the graph; (b) on run pages no [data-edge-role=branch] edge has data-edge-visual=dim unless All paths is pressed; (c) every edge path stays at most 24 px below the lowest card (EDGE_BELOW_CARD); (d) the zoom controls (horizontal, 22px buttons, bottom:1px in the 24px CANVAS_PAD) do not overlap any card at zoom 0.85 and width 1440; (e) the ask heading reads 'Ask · d Mon, HH:MM'. jsdom measures frame width 0, so the zoom falls back to 1 there; only the real-DOM screenshot pass exercises the 0.85 path.
+
+## X3 result
+*Screenshots with the batch-6 checks, docs (gate), 25 Nov 2026 18:20.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 2 fix loop(s); branch `factory/X3`.
+
+| check | ok | detail |
+|---|---|---|
+| docs/console.md: All paths | yes | ok |
+| docs/console.md: generated demo dash | yes | ok |
+| README run console section | yes | ok |
+| screenshot script has the batch-6 checks | yes | ok |
+| required console tests present | yes | 5 found |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m67 passed[39m[22m[90m (67)[39m | [2m   Start at [22m 16:37:39 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+| API up in open mode | yes | port 63235 |
+| build against the test API | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+| vite preview up | yes | http://127.0.0.1:63236 |
+| playwright chromium | yes |  |
+| screenshots | yes | > governor-console@0.0.0 screenshots | > node scripts/screenshots.mjs --url http://127.0.0.1:63236 --out C:\Users\amir0\ |
+| screenshot console-runs.png | yes | 56083 bytes |
+| screenshot console-build-live.png | yes | 206809 bytes |
+| screenshot console-build-lineage.png | yes | 256533 bytes |
+| screenshot console-ask-guard.png | yes | 142833 bytes |
+| screenshot console-ask-run.png | yes | 148657 bytes |
+| pytest tests | yes | 804 passed, 33 skipped in 239.17s (0:03:59) |
+| pytest tests/build | yes | 208 passed, 12 skipped in 97.19s (0:01:37) |
+
+Review: All ten section-50 checks are in screenshots.mjs and measure the rendered page; each would fail on the batch-5 shots (icon markup does not change with card state, so the icon count is honest). Lineage, guard and ask shots wait for data-run-state=finished and for drawn edges; the lineage shot selects the first built KPI (aov), with a Vitest test. RunCanvas now keeps the card sizes when it redraws cards, which fixes arrows disappearing when a run finished. Docs short and accurate. Five PNGs regenerated; I opened the four run-page shots and they match the mockup layout.
+
+For Amir: For the gate: (1) live shot, the Now card covers the first row of the steps list (Profile half hidden); (2) guard and ask-run shots are nearly the same (same fallback ask run, Guard path tab), so the guard shot doesn't show a block; (3) Tokens/Cost show a dash everywhere until a real recorded run exists.
+
+## H1 result
+*Inventory and test baseline (no code changes), 27 Nov 2026 20:09.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/H1`.
+
+| check | ok | detail |
+|---|---|---|
+| no changes outside docs/rename/ | yes | ok |
+| docs/rename/inventory.csv exists | yes | missing |
+| docs/rename/inventory.md exists | yes | missing |
+| docs/rename/baseline.json exists | yes | missing |
+| docs/rename/notes.md exists | yes | missing |
+| inventory.csv columns | yes | got ['class', 'line', 'note', 'path'] |
+| inventory rows well formed | yes | 1869 rows |
+| NOTES.md is one * row | yes | NOTES.md must be listed as NOTES.md,*,history,… |
+| every fresh hit is listed | yes | 2849 hits |
+| no rows for non-hits | yes | ok |
+| classes follow section 53 | yes | ok |
+| counts line matches the CSV | yes | line (1425, 1144, 280, 2849), CSV (1425, 1144, 280, 2849) |
+| ## Manual section covers the external items | yes | missing mentions: [] |
+| baseline.json readable | yes | missing or invalid |
+| baseline has no failures | yes | {} |
+| baseline has vitest titles | yes | empty |
+| baseline tests matches a fresh run | yes | 804 ids |
+| baseline tests/build matches a fresh run | yes | 208 ids |
+| baseline tests/integrations matches a fresh run | yes | 63 ids |
+| baseline vitest matches a fresh run | yes | 67 titles |
+
+Review: H1 inventory follows section 53: history rows only on history paths (* rows), DB roles/schemas, target repos, Slack action_ids, volumes, Airflow vars/DAG id and persisted names are manual, mixed lines are rename+partial. ## Manual is complete and plain English. Demo JSONL fixtures hit only by path, so no persisted event fields. baseline.json has 0 failures and matches fresh runs. Only docs/rename/ and NOTES.md changed. Minor: a few Slack mixed lines lack a partial: note; 8 rows use 'partial: no DB object stays' only to satisfy the acceptance regex.
+
+For Amir: The acceptance regex makes code-internal governor_* names (contextvar, cursor name, temp prefix, governor_dir) carry a 'partial:' note even though nothing on the line is kept. This is documented in docs/rename/notes.md. Consider loosening the regex in a later batch.
+
+## Relocks
+- 30 Nov 2026 12:34: H4 may touch src/ for docstring-only product-name renames (via supervise, by human) (changed: plan-batch7.yaml)
+
+## H2 result
+*Package and imports, 27 Nov 2026 20:43.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/H2`.
+
+| check | ok | detail |
+|---|---|---|
+| src/governor is gone | yes | src/governor still exists |
+| src/hallmark/__init__.py | yes | missing |
+| src/hallmark/__main__.py | yes | missing |
+| distribution name hallmark | yes | name = 'hallmark' |
+| pyproject description is the one-liner | yes | 'Hallmark — an agentic data platform: agents build a governed medallion warehouse from raw tables, people approve each s |
+| wheel packages src/hallmark | yes | ['src/hallmark'] |
+| script hallmark | yes | {'hallmark': 'hallmark.__main__:main'} |
+| uv.lock names hallmark | yes | run `uv lock` |
+| python -m hallmark --help | yes | rc 0: Hallmark � an agentic data platform: agents build a governed medallion warehouse from raw tables, people approve e |
+| hallmark --help (script) | yes | rc 0 |
+| unknown module exits 2 | yes | rc 2 |
+| no old package references in code | yes | ok |
+| test_cli_help_lists_entry_points present | yes | missing |
+| history files untouched | yes | ok |
+| evaluation/ byte-identical | yes | ok |
+| prompt files found in base | yes | none |
+| prompt files byte-identical | yes | 11 identical |
+| knowledge YAML parses identical | yes | ok |
+| baseline.json readable | yes | docs/rename/baseline.json missing or invalid |
+| pytest tests vs baseline | yes | 805 passed (baseline 804), 33 skipped |
+| pytest tests/build vs baseline | yes | 208 passed (baseline 208), 12 skipped |
+| pytest tests/integrations vs baseline | yes | 63 passed (baseline 63), 0 skipped |
+
+Review: H2 moves src/governor to src/hallmark in one git mv (renames in status) and has no import shim. Imports, module strings, -m commands, langgraph.json, Dockerfile RUN/CMD, airflow command and scripts all use hallmark. pyproject name/description/packages/script are exact; uv.lock only renames and reorders, no dependency drift. __main__.py scans for real entry points and uses runpy; an unknown module exits 2. Prompts and evaluation/ are byte-identical. 805 vs 804 baseline passed, renamed ids follow the substitution. Env, Slack, Docker image and DB names are untouched.
+
+For Amir: The acceptance JSON prints each check's failure text even when it passes (e.g. 'src/governor still exists' with ok:true); the real state was confirmed. Worth fixing the script's detail strings before H5 so the gate output isn't misleading.
+

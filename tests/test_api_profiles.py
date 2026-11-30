@@ -8,8 +8,8 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-from governor.ask import service
-from governor.core import paths
+from hallmark.ask import service
+from hallmark.core import paths
 
 TOKENS = "analyst:test-analyst-token,finance_admin:test-admin-token"
 ANALYST = {"Authorization": "Bearer test-analyst-token"}
@@ -31,16 +31,16 @@ def state(tmp_path, monkeypatch):
     monkeypatch.setattr(paths, "STATE", state)
     monkeypatch.setattr(paths, "TRACES", state / "traces.duckdb")
     monkeypatch.setattr(paths, "CHECKPOINTS", state / "checkpoints.sqlite")
-    monkeypatch.setenv("GOVERNOR_STATE_DIR", str(state))
-    monkeypatch.setenv("GOVERNOR_LLM", "fake")
-    monkeypatch.setenv("GOVERNOR_API_TOKENS", TOKENS)
+    monkeypatch.setenv("HALLMARK_STATE_DIR", str(state))
+    monkeypatch.setenv("HALLMARK_LLM", "fake")
+    monkeypatch.setenv("HALLMARK_API_TOKENS", TOKENS)
     yield state
     service.reset()
 
 
 @pytest.fixture
 def client(state) -> TestClient:
-    from governor.api.app import create_app
+    from hallmark.api.app import create_app
 
     return TestClient(create_app(), raise_server_exceptions=False)
 

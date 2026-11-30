@@ -20,8 +20,8 @@ const FALLBACK_ASK = "ask-repaired";
 // gap, so the next event waits until the screenshot is taken.
 const HOLD_SOURCE = `
 (() => {
-  const flag = "__governorHoldLive";
-  const ready = "__governorLiveFrame";
+  const flag = "__hallmarkHoldLive";
+  const ready = "__hallmarkLiveFrame";
   const mark = ${JSON.stringify(MARK)};
   const preferredLabel = ${JSON.stringify(PREFERRED_LABEL)};
   let current = window.EventSource;
@@ -285,7 +285,7 @@ function measureBatch6(options) {
   const toolbar = document.querySelector(".canvas-toolbar");
   const viewport = document.querySelector(".canvas-wrap .react-flow__viewport");
   const bands = [...document.querySelectorAll(".canvas-stage .lane-band")];
-  const cards = [...document.querySelectorAll(".canvas-wrap .react-flow__node-governor .node")];
+  const cards = [...document.querySelectorAll(".canvas-wrap .react-flow__node-hallmark .node")];
   if (!(frame instanceof HTMLElement)) say(".canvas-frame", "missing");
   if (!(panel instanceof HTMLElement)) say("aside.panel", "missing");
   if (!(stage instanceof HTMLElement) || !(toolbar instanceof HTMLElement)) say(".canvas-stage", "missing");
@@ -516,14 +516,14 @@ async function liveShot(page, base, runId) {
   if ((await speed.getAttribute("aria-pressed")) !== "true") await speed.click();
   try {
     await page.waitForFunction(
-      () => globalThis.__governorLiveFrame === true || globalThis.__governorLiveFrame === "miss",
+      () => globalThis.__hallmarkLiveFrame === true || globalThis.__hallmarkLiveFrame === "miss",
       null,
       { timeout: 120000 },
     );
   } catch {
     return false;
   }
-  const flag = await page.evaluate(() => globalThis.__governorLiveFrame);
+  const flag = await page.evaluate(() => globalThis.__hallmarkLiveFrame);
   if (flag !== true) return false;
   const frame = await page.evaluate((mark) => {
     const running = document.querySelector(".canvas-wrap .node-running");
@@ -531,13 +531,13 @@ async function liveShot(page, base, runId) {
       .some((el) => (el.textContent || "").includes(mark));
     const title = (document.querySelector(".now-card .now-title")?.textContent || "").trim();
     const line = (document.querySelector(".now-card .now-line")?.textContent || "").trim();
-    const nodes = document.querySelectorAll(".canvas-wrap .react-flow__node-governor").length;
+    const nodes = document.querySelectorAll(".canvas-wrap .react-flow__node-hallmark").length;
     return { running: Boolean(running), retry, title, line, nodes };
   }, MARK);
   if (!frame.running || !frame.retry || !frame.title || !frame.line) {
     throw new Error(`live frame missing running=${frame.running} retry=${frame.retry} now=${Boolean(frame.title && frame.line)} nodes=${frame.nodes}`);
   }
-  await page.locator(".canvas-wrap .react-flow__node-governor").nth(LIVE_NODES - 1).waitFor();
+  await page.locator(".canvas-wrap .react-flow__node-hallmark").nth(LIVE_NODES - 1).waitFor();
   await page.getByRole("button", { name: "Fit graph" }).click();
   await page.evaluate(() => {
     document.querySelector(".run-page")?.scrollTo(0, 0);
@@ -549,7 +549,7 @@ async function liveShot(page, base, runId) {
 async function openLive(context) {
   const live = await context.newPage();
   await live.addInitScript(() => {
-    globalThis.__governorHoldLive = true;
+    globalThis.__hallmarkHoldLive = true;
   });
   return live;
 }
@@ -565,7 +565,7 @@ async function captureLive(context, base, runId) {
   await assertPage(live, errors);
   await assertLayout(live, {
     root: ".canvas-wrap",
-    cards: ".react-flow__node-governor .node",
+    cards: ".react-flow__node-hallmark .node",
     labels: ".node-label",
     minNodes: LIVE_NODES,
     inside: true,
@@ -612,7 +612,7 @@ async function selectBuiltKpi(page) {
 
 async function lineageShot(page, base, runId) {
   await page.goto(pageUrl(base, runPath(runId)), { waitUntil: "domcontentloaded" });
-  await page.locator(".canvas-wrap .react-flow__node-governor").nth(LIVE_NODES - 1).waitFor();
+  await page.locator(".canvas-wrap .react-flow__node-hallmark").nth(LIVE_NODES - 1).waitFor();
   await waitRunState(page, "finished");
   await waitEdgesDrawn(page, "lineage");
   await page.getByRole("tab", { name: "Lineage" }).click();
@@ -644,7 +644,7 @@ async function lineageShot(page, base, runId) {
 
 async function guardShot(page, base) {
   await page.goto(pageUrl(base, runPath(FALLBACK_ASK)), { waitUntil: "domcontentloaded" });
-  await page.locator(".canvas-wrap .react-flow__node-governor").nth(9).waitFor();
+  await page.locator(".canvas-wrap .react-flow__node-hallmark").nth(9).waitFor();
   await waitRunState(page, "finished");
   await waitEdgesDrawn(page, "guard path");
   await page.waitForFunction(() => {
@@ -658,7 +658,7 @@ async function guardShot(page, base) {
 
 async function askRunShot(page, base, runId) {
   await page.goto(pageUrl(base, runPath(runId)), { waitUntil: "domcontentloaded" });
-  await page.locator(".canvas-wrap .react-flow__node-governor").first().waitFor();
+  await page.locator(".canvas-wrap .react-flow__node-hallmark").first().waitFor();
   await page.getByRole("tab", { name: "Guard path" }).click();
   await waitRunState(page, "finished");
   await page.getByRole("button", { name: "Fit graph" }).click();
@@ -671,7 +671,7 @@ async function askRunShot(page, base, runId) {
 
 const NODE_LAYOUT = {
   root: ".canvas-wrap",
-  cards: ".react-flow__node-governor .node",
+  cards: ".react-flow__node-hallmark .node",
   labels: ".node-label",
   minNodes: 0,
   inside: false,

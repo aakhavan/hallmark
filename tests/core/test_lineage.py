@@ -6,9 +6,9 @@ from collections import defaultdict
 
 import pytest
 
-from governor.core import paths
-from governor.core.harvest import as_graph, load_tables
-from governor.core.lineage import (
+from hallmark.core import paths
+from hallmark.core.harvest import as_graph, load_tables
+from hallmark.core.lineage import (
     descendants,
     downstream,
     failing_nodes,

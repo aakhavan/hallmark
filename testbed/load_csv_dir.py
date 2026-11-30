@@ -1,6 +1,6 @@
 """Load every *.csv in a folder into schema `raw` (all columns text plus _loaded_at), one transaction per table.
 
-Usage: python testbed/load_csv_dir.py --source <dir> [--dsn <dsn>] [--replace]   (DSN defaults to env GOVERNOR_PG_DSN)
+Usage: python testbed/load_csv_dir.py --source <dir> [--dsn <dsn>] [--replace]   (DSN defaults to env HALLMARK_PG_DSN)
 
 `--replace` first drops every table in `raw`; it is required when `raw` already holds tables, so two datasets never
 mix. Only schema `raw` is touched (no CASCADE: a drop that something else depends on fails instead).
@@ -8,10 +8,11 @@ Prints one JSON line {"<table>": rows, ...}.
 """
 from __future__ import annotations
 
+from hallmark.core import env as core_env
+
 import argparse
 import csv
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -103,11 +104,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dsn", default=None)
     ap.add_argument("--replace", action="store_true", help=f"drop every table in {SCHEMA} first")
     args = ap.parse_args(argv)
-    dsn = args.dsn or os.environ.get("GOVERNOR_PG_DSN")
+    dsn = args.dsn or core_env.get("PG_DSN")
     try:
         read_tables(args.source)
         if not dsn:
-            raise LoaderError("No DSN: pass --dsn or set GOVERNOR_PG_DSN")
+            raise LoaderError("No DSN: pass --dsn or set HALLMARK_PG_DSN")
         counts = load(args.source, dsn, args.replace)
     except LoaderError as e:
         print(str(e), file=sys.stderr)

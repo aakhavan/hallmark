@@ -1,4 +1,4 @@
-"""Test bed tests. Offline except the database test, which skips when GOVERNOR_PG_DSN is unset."""
+"""Test bed tests. Offline except the database test, which skips when HALLMARK_PG_DSN is unset."""
 import csv
 import importlib.util
 import json
@@ -56,9 +56,9 @@ def test_sample_edge_cases_present():
         assert len(_rows(name)) <= 30
 
 
-@pytest.mark.skipif(not os.environ.get("GOVERNOR_PG_DSN"), reason="GOVERNOR_PG_DSN unset")
+@pytest.mark.skipif(not os.environ.get("HALLMARK_PG_DSN"), reason="HALLMARK_PG_DSN unset")
 def test_load_sample_idempotent():
-    dsn = os.environ["GOVERNOR_PG_DSN"]
+    dsn = os.environ["HALLMARK_PG_DSN"]
     first = load_olist.load(SAMPLE, dsn)
     second = load_olist.load(SAMPLE, dsn)
     assert first == second

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from governor.eval import report
-from governor.eval.harness import summarize
+from hallmark.eval import report
+from hallmark.eval.harness import summarize
 
 
 def item(id_, category, expect, behaviour, correct, reason="", leak=False, role="analyst"):

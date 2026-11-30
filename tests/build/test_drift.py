@@ -5,8 +5,8 @@ import json
 import random
 from pathlib import Path
 
-from governor.build import drift, graph
-from governor.build.llm import FakeBuildLLM
+from hallmark.build import drift, graph
+from hallmark.build.llm import FakeBuildLLM
 
 SAMPLE = Path(__file__).resolve().parents[2] / "testbed" / "sample"
 FORBIDDEN_KEYS = {"rows", "null_rate", "distinct", "min", "max", "coverage"}

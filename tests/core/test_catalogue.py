@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from governor.core import catalogue as c
-from governor.core.catalogue import CatalogueError
+from hallmark.core import catalogue as c
+from hallmark.core.catalogue import CatalogueError
 
 ROOT = Path(__file__).resolve().parents[2]
 

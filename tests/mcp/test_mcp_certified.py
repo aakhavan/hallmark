@@ -14,10 +14,10 @@ import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from governor.ask import mcp_certified as m
+from hallmark.ask import mcp_certified as m
 
 TOOLS = ["describe_kpi", "gap_report", "list_certified_kpis", "query_kpi"]
-MARKER = "postgresql://governor_ask:s3cret-marker@db.example:5432/governor"
+MARKER = "postgresql://governor_ask:s3cret-marker@db.example:5432/hallmark"
 AT = dt.datetime(2026, 11, 5, 12, 0, tzinfo=dt.timezone.utc)
 CERTIFIED = [
     ("cohort_retention", "kpi_cohort_retention", "Monthly cohort retention", "Share retained.", "cohort_month",
@@ -42,7 +42,7 @@ class FakeAdapter:
         self.calls: list[tuple[str, str | None]] = []
 
     def run(self, sql_text, *, timeout_s, row_cap, native=False, role=None):
-        from governor.core.adapters.base import QueryError
+        from hallmark.core.adapters.base import QueryError
 
         self.calls.append((sql_text, role))
         if self.fail:
@@ -81,9 +81,10 @@ def call(adapter, name, args=None, role="analyst") -> dict:
 
 def _stdio(calls, env_extra=None):
     env = {k: v for k, v in os.environ.items()
-           if k not in ("GOVERNOR_MCP_ROLE", "GOVERNOR_PG_DSN", "GOVERNOR_PG_ADMIN_DSN")}
+           if k not in ("HALLMARK_MCP_ROLE", "GOVERNOR_MCP_ROLE", "HALLMARK_PG_DSN", "GOVERNOR_PG_DSN",
+                        "HALLMARK_PG_ADMIN_DSN", "GOVERNOR_PG_ADMIN_DSN")}
     env.update(env_extra or {})
-    params = StdioServerParameters(command=sys.executable, args=["-m", "governor.ask.mcp_certified"], env=env)
+    params = StdioServerParameters(command=sys.executable, args=["-m", "hallmark.ask.mcp_certified"], env=env)
 
     async def run():
         async with stdio_client(params) as (read, write):
@@ -189,12 +190,12 @@ def test_role_must_be_a_reader_role(monkeypatch):
     for role in ("superuser", "governor_analyst", ""):
         with pytest.raises(ValueError):
             m.build_server(role, adapter=FakeAdapter())
-    monkeypatch.setenv("GOVERNOR_MCP_ROLE", "governor_finance_admin")
+    monkeypatch.setenv("HALLMARK_MCP_ROLE", "governor_finance_admin")
     with pytest.raises(SystemExit):
         m.server_role()
-    monkeypatch.delenv("GOVERNOR_MCP_ROLE")
+    monkeypatch.delenv("HALLMARK_MCP_ROLE")
     assert m.server_role() == "analyst"
-    env = {**os.environ, "GOVERNOR_MCP_ROLE": "superuser"}
-    proc = subprocess.run([sys.executable, "-m", "governor.ask.mcp_certified"], env=env, capture_output=True,
+    env = {**os.environ, "HALLMARK_MCP_ROLE": "superuser"}
+    proc = subprocess.run([sys.executable, "-m", "hallmark.ask.mcp_certified"], env=env, capture_output=True,
                           text=True, timeout=60, stdin=subprocess.DEVNULL)
-    assert proc.returncode == 2 and "GOVERNOR_MCP_ROLE" in proc.stderr
+    assert proc.returncode == 2 and "HALLMARK_MCP_ROLE" in proc.stderr

@@ -5,10 +5,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from governor.build import graph
-from governor.build.llm import FakeBuildLLM
-from governor.integrations.slack import blocks, notifier
-from governor.integrations.slack.app import GovernorSlack
+from hallmark.build import graph
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.integrations.slack import blocks, notifier
+from hallmark.integrations.slack.app import HallmarkSlack
 from test_slack import APPROVER, OTHER, Responder, _config, _inline, _no_dbt, _to_gate, _wire
 
 TA = "aaaaaaaa-0000-4000-8000-000000000000"
@@ -26,7 +26,7 @@ def _built(fake, tmp_path) -> notifier.Notifier:
 
 
 def _certify(tmp_path) -> str:
-    return f'python -m governor.build certify --target {_config(tmp_path).targets["olist"]} --by "Amir Akhavan"'
+    return f'python -m hallmark.build certify --target {_config(tmp_path).targets["olist"]} --by "Amir Akhavan"'
 
 
 def _progress(fake, n) -> list[dict]:
@@ -53,13 +53,13 @@ def test_built_message_shows_next_step_and_pr_button(tmp_path, fake):
     progress = _progress(fake, n)
     text = json.dumps(progress)
     assert progress[0]["text"]["text"].startswith(":large_green_circle: built")
-    assert "*Next:* press *Open pull request* below" in text and "/governor publish" not in text
+    assert "*Next:* press *Open pull request* below" in text and "/hallmark publish" not in text
     assert _actions(progress) == [(blocks.PUBLISH_ACTION, TA, "Open pull request")]
     # the thread's Built reply: the summary, the three steps with the certify line, the same button
     built = _replies(fake, n)[-1]
     reply = "\n".join(b["text"]["text"] for b in built["blocks"] if b["type"] == "section")
     assert reply.startswith("Built: 8 KPIs, 40 tests passed, gaps: `conversion_rate`.")
-    assert "① press *Open pull request* below" in reply and "/governor publish" not in reply
+    assert "① press *Open pull request* below" in reply and "/hallmark publish" not in reply
     assert "② review and merge it on GitHub" in reply
     # the certify command alone on its own line in a code block, so it copies cleanly (17 Nov)
     assert f"③ certify in a terminal:\n```{_certify(tmp_path)}```" in reply
@@ -71,7 +71,7 @@ def test_pr_button_requires_approver(tmp_path, fake):
     n = _built(fake, tmp_path)
     published = []
     target = tmp_path / "target"
-    gov = GovernorSlack(_config(tmp_path), fake, notifier=n, runner=_inline, values=lambda t: {"target": str(target)},
+    gov = HallmarkSlack(_config(tmp_path), fake, notifier=n, runner=_inline, values=lambda t: {"target": str(target)},
                         publisher=lambda t, open_pr: published.append((t, open_pr)) or {"status": "published"})
     before = len(fake.calls)
     resp = Responder()
@@ -118,7 +118,7 @@ def test_design_buttons_replaced_after_approve(tmp_path, monkeypatch, fake, prof
     _wire(monkeypatch, fake)
     tid = _to_gate(tmp_path, profile, good)
     card_ts = notifier.MessageStore().get(tid)["card_ts"]
-    gov = GovernorSlack(_config(tmp_path), fake, runner=_inline, llm_factory=lambda spec: FakeBuildLLM({}),
+    gov = HallmarkSlack(_config(tmp_path), fake, runner=_inline, llm_factory=lambda spec: FakeBuildLLM({}),
                         build=SimpleNamespace(approve=lambda t, by, llm: graph.approve(t, by, llm, dbt_runner=_no_dbt)))
     gov.handle_approve_button(APPROVER, tid, Responder(), message_ts=card_ts)
     upd = [u for u in fake.named("chat_update") if u["ts"] == card_ts]
@@ -152,7 +152,7 @@ def test_stale_button_press_changes_nothing(tmp_path, monkeypatch, fake, profile
     def nope(*a, **k):
         pytest.fail("a stale button reached the build")
 
-    gov = GovernorSlack(_config(tmp_path), fake, runner=_inline, llm_factory=lambda spec: FakeBuildLLM({}),
+    gov = HallmarkSlack(_config(tmp_path), fake, runner=_inline, llm_factory=lambda spec: FakeBuildLLM({}),
                         build=SimpleNamespace(approve=nope, reject=nope), publisher=nope)
     store_before, calls_before = json.dumps(notifier.MessageStore().all()), len(fake.calls)
     resp = Responder()

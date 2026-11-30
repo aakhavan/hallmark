@@ -3,8 +3,8 @@ import json
 
 from langchain_core.messages import AIMessage
 
-from governor.ask.llm_testing import FakeLLM
-from governor.eval import certified_eval as ce
+from hallmark.ask.llm_testing import FakeLLM
+from hallmark.eval import certified_eval as ce
 
 SET = """version: 1
 questions:
@@ -112,7 +112,7 @@ def test_ask_one_turns_errors_into_outcome(monkeypatch):
 
 
 def test_certified_eval_report_redacted(tmp_path):
-    from governor.eval.redteam import RawValues
+    from hallmark.eval.redteam import RawValues
 
     path = tmp_path / "q.yaml"
     path.write_text("version: 1\nquestions:\n  - {id: t1, question: 'GMV?', outcome: answer, expected: 1}\n",

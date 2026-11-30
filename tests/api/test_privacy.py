@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from governor.ask import service
-from governor.ask.llm_testing import scripted
-from governor.core import paths
+from hallmark.ask import service
+from hallmark.ask.llm_testing import scripted
+from hallmark.core import paths
 
 ANALYST = {"Authorization": "Bearer test-analyst-token"}
 MARKER = "qqmarkerzz"
@@ -95,7 +95,7 @@ def test_stale_paused_thread_pruned_at_next_ask(make_client, monkeypatch):
                     headers=ANALYST)
     assert r.json()["status"] == "clarify" and _rows("t-old") > 0
 
-    monkeypatch.setenv("GOVERNOR_THREAD_TTL_H", "0")  # every paused thread is now past its TTL
+    monkeypatch.setenv("HALLMARK_THREAD_TTL_H", "0")  # every paused thread is now past its TTL
     client = make_client(llm=_llm())
     r = client.post("/v1/ask", json={"question": "how many accounts", "thread_id": "t-new"}, headers=ANALYST)
     assert r.status_code == 200, r.text
@@ -105,7 +105,7 @@ def test_stale_paused_thread_pruned_at_next_ask(make_client, monkeypatch):
 
 
 def test_secure_delete_is_on():
-    from governor.ask import checkpoints
+    from hallmark.ask import checkpoints
 
     con = checkpoints.connect(paths.CHECKPOINTS)
     try:
@@ -115,13 +115,13 @@ def test_secure_delete_is_on():
 
 
 def test_openapi_hidden_by_default(make_client, monkeypatch):
-    monkeypatch.delenv("GOVERNOR_API_DOCS", raising=False)
+    monkeypatch.delenv("HALLMARK_API_DOCS", raising=False)
     client = make_client()
     hidden = client.get("/openapi.json")
     assert hidden.status_code == 404 and hidden.json()["code"] == "not_found"
     assert client.get("/docs").status_code == 404 and client.get("/redoc").status_code == 404
     assert client.get("/health").status_code == 200
 
-    monkeypatch.setenv("GOVERNOR_API_DOCS", "1")
+    monkeypatch.setenv("HALLMARK_API_DOCS", "1")
     shown = make_client().get("/openapi.json")
     assert shown.status_code == 200 and "/v1/ask" in shown.json()["paths"]

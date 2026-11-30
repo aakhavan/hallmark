@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from governor.eval.checker import compare, run_gold
+from hallmark.eval.checker import compare, run_gold
 
 
 def test_row_order_ignored_by_default():

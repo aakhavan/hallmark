@@ -1,6 +1,6 @@
-# governor
+# Hallmark
 
-A modular data platform that builds and checks a company's medallion and KPI layer with agents, and answers business questions only from numbers it can stand behind. Product name to be decided; `governor` is the code name.
+A modular data platform that builds and checks a company's medallion and KPI layer with agents, and answers business questions only from numbers it can stand behind.
 
 ## Product
 
@@ -62,11 +62,11 @@ _Avoid_: semantic path, metric path
 ## Data
 
 **Test bed**:
-A platform governor is run against for development and evaluation; today the Olist dataset in Postgres.
+A platform Hallmark is run against for development and evaluation; today the Olist dataset in Postgres.
 _Avoid_: fixture (for the Postgres test bed), demo database
 
 **Warehouse adapter**:
-The plug that lets governor read, plan and run queries on one kind of warehouse.
+The plug that lets Hallmark read, plan and run queries on one kind of warehouse.
 _Avoid_: connector, driver
 
 **Serving schema**:

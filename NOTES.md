@@ -3,7 +3,7 @@
 Rules: under 150 lines. Current state, open questions, last two steps' result + additions. Older sections go to `NOTES-archive.md` (the factory rotates).
 
 ## Current state
-X3 done: screenshots.mjs measures every section-50 rule on the rendered page (status clip, lane top/bottom gaps, panel heights, no dim branch edges unless All paths, edge depth, zoom controls, icon variety, heading, generated-demo dashes) and fails the run on any violation. The run page exposes data-run-state; lineage/guard/ask shots wait for finished and drawn edges; the lineage shot selects the first built KPI. RunCanvas keeps measured sizes on controlled cards so edges stay drawn after run_finished. Five shots regenerated in docs/showcase; docs/console.md covers All paths and the generated-demo dashes. Awaiting Amir's human gate.
+Rename governor→Hallmark is done (H1-H5). Package hallmark, env HALLMARK_* with GOVERNOR_* fallback via hallmark.core.env, kept external names in hallmark.core.legacy, Slack /hallmark plus /governor, compose volume pinned to governor_governor-data. docs/rename/allowlist.txt (79 entries) leaves zero hits outside it; docs/rename/manual-steps.md lists the 5 human steps. Tests: pytest 812 passed, 33 skipped; Vitest 67 passed. Waiting on the human gate (manual steps, allowlist skim, five showcase shots).
 
 ## Open questions
 - G2b gate review (claude.ai, 22 Oct): golden set fine; but `fixture/build_green.py` stamps as_of from the wall clock (Sprint 4 behaviour), so a rebuild on another day shifts days_outstanding/overdue answers and breaks the golden as_of check. Spec change for G3 (item 0 + locked check): pin as_of in `fixture/AS_OF` = 2026-10-22T14:11:26+00:00. Needs `factory relock` before `approve G2b`.
@@ -21,76 +21,105 @@ X3 done: screenshots.mjs measures every section-50 rule on the rendered page (st
 - G3: the prompt gave AS_OF as `2026-10-22T14:11:26+00:00`, but the locked check compares against `str()` of the YAML datetime, so fixture/AS_OF and as_of.txt use `2026-10-22 14:11:26+00:00` (same instant; fromisoformat reads both).
 - G3: `--llm` defaults to `fake` so nothing spends money by accident; G10 must pass `--llm openrouter`. The report records `llm`.
 
-## X2 result
-*Tight canvas, quiet branch edges, heading, honest demo metrics, 25 Nov 2026 15:23.*
+## H4 result
+*Console, README and current docs, 30 Nov 2026 12:44.*
 
-Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/X2`.
-
-| check | ok | detail |
-|---|---|---|
-| capstone ground truth unchanged | yes | capstone ground truth unchanged |
-| canvas floor is 420 | yes | CANVAS_FLOOR = 420 |
-| edgeRole in edges.ts | yes | ok |
-| console source has runHeading | yes | ok |
-| console source has data-edge-role | yes | ok |
-| console source has data-edge-visual | yes | ok |
-| console source has data-edge-target | yes | ok |
-| console source has aria-pressed | yes | ok |
-| copy: All paths | yes | ok |
-| copy: not measured in generated demos | yes | ok |
-| required console tests present | yes | 7 found |
-| generated demos present | yes | 4 generated |
-| generated demos carry no token or cost metrics | yes | ok |
-| committed generated demos match a fresh generation | yes | 6 files |
-| pytest tests/integrations | yes | 63 passed in 26.80s |
-| required tests present | yes | 2 found |
-| pytest tests | yes | 804 passed, 33 skipped in 243.73s (0:04:03) |
-| pytest tests/build | yes | 208 passed, 12 skipped in 96.57s (0:01:36) |
-| node 20+ on PATH | yes | v24.22.0 |
-| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
-| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
-| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
-| npm test | yes | [2m      Tests [22m [1m[32m65 passed[39m[22m[90m (65)[39m | [2m   Start at [22m 15:22:01 | [2m   Duration [2 |
-| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-
-Review: X2 matches section 49. Panel height = ceil(graph x fitted zoom) + 24 + 24 + toolbar, floor 420; top-aligned, horizontally centred fit; panel align-self:start and the side panel is pinned to the same height with internal scroll. edgeRole shares sidePartners with laneLayout; drawEdge hides untaken branches on run pages; the All paths aria-pressed toggle and Graph pages draw everything; data-edge-* attributes are rendered. runHeading falls back to a local timestamp. The generator drops tokens/cost and keeps llm_calls; only generated logs changed and regeneration is deterministic.
-
-For Amir: Small items, none blocking: test_demo_generation_is_deterministic nearly duplicates the existing test_demo_runs_deterministic. runHeading shows a dash if the first event's ts cannot be parsed (an edge case beyond the spec). The zoom-button overlap rule (item 5.4) can only be confirmed by the X3 real-DOM check.
-
-## Additions for X3
-X3: check in screenshots.mjs that (a) .canvas-frame and aside.panel have equal inline heights and the frame height is at least 420 and follows the graph; (b) on run pages no [data-edge-role=branch] edge has data-edge-visual=dim unless All paths is pressed; (c) every edge path stays at most 24 px below the lowest card (EDGE_BELOW_CARD); (d) the zoom controls (horizontal, 22px buttons, bottom:1px in the 24px CANVAS_PAD) do not overlap any card at zoom 0.85 and width 1440; (e) the ask heading reads 'Ask · d Mon, HH:MM'. jsdom measures frame width 0, so the zoom falls back to 1 there; only the real-DOM screenshot pass exercises the 0.85 path.
-
-## X3 result
-*Screenshots with the batch-6 checks, docs (gate), 25 Nov 2026 18:20.*
-
-Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 2 fix loop(s); branch `factory/X3`.
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/H4`.
 
 | check | ok | detail |
 |---|---|---|
-| docs/console.md: All paths | yes | ok |
-| docs/console.md: generated demo dash | yes | ok |
-| README run console section | yes | ok |
-| screenshot script has the batch-6 checks | yes | ok |
-| required console tests present | yes | 5 found |
+| browser tab title | yes | Hallmark Console |
+| package.json name | yes | 'hallmark-console' |
+| package-lock.json name | yes | 'hallmark-console' |
+| appName Hallmark | yes | copy.ts appName |
+| no Governor* identifiers | yes | ok |
+| node type and globals renamed | yes | ok |
+| component file renamed | yes | src/graph/HallmarkNode.tsx |
+| README heading | yes | # Hallmark |
+| README one-liner | yes | one-line description missing at the top |
+| README formerly line | yes | missing near the top |
+| README.md: commands use hallmark | yes | ok |
+| CONTEXT.md: commands use hallmark | yes | ok |
+| AGENTS.md: commands use hallmark | yes | ok |
+| docs/console.md: commands use hallmark | yes | ok |
+| docs/slack.md: commands use hallmark | yes | ok |
+| docs/mcp.md: commands use hallmark | yes | ok |
+| docs/deploy.md: commands use hallmark | yes | ok |
+| docs/tenants.md: commands use hallmark | yes | ok |
+| docs/airflow.md: commands use hallmark | yes | ok |
+| docs/demo-script.md: commands use hallmark | yes | ok |
+| testbed/README.md: commands use hallmark | yes | ok |
+| CONTEXT.md names the product | yes | CONTEXT.md |
+| docs/slack.md shows /hallmark | yes | missing |
 | node 20+ on PATH | yes | v24.22.0 |
 | npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
-| npm run lint | yes | > governor-console@0.0.0 lint | > eslint . |
-| npm run typecheck | yes | > governor-console@0.0.0 typecheck | > tsc --noEmit |
-| npm test | yes | [2m      Tests [22m [1m[32m67 passed[39m[22m[90m (67)[39m | [2m   Start at [22m 16:37:39 | [2m   Duration [2 |
+| npm run lint | yes | > hallmark-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > hallmark-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m67 passed[39m[22m[90m (67)[39m | [2m   Start at [22m 12:35:33 | [2m   Duration [2 |
 | npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-| API up in open mode | yes | port 63235 |
+| vitest vs baseline | yes | 67 passed (baseline 67) |
+| API up in open mode | yes | port 62998 |
 | build against the test API | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
-| vite preview up | yes | http://127.0.0.1:63236 |
+| vite preview up | yes | http://127.0.0.1:62999 |
 | playwright chromium | yes |  |
-| screenshots | yes | > governor-console@0.0.0 screenshots | > node scripts/screenshots.mjs --url http://127.0.0.1:63236 --out C:\Users\amir0\ |
-| screenshot console-runs.png | yes | 56083 bytes |
-| screenshot console-build-live.png | yes | 206809 bytes |
-| screenshot console-build-lineage.png | yes | 256533 bytes |
-| screenshot console-ask-guard.png | yes | 142833 bytes |
-| screenshot console-ask-run.png | yes | 148657 bytes |
-| pytest tests | yes | 804 passed, 33 skipped in 239.17s (0:03:59) |
-| pytest tests/build | yes | 208 passed, 12 skipped in 97.19s (0:01:37) |
+| screenshots (all batch-5/6 checks) | yes | > hallmark-console@0.0.0 screenshots | > node scripts/screenshots.mjs --url http://127.0.0.1:62999 --out C:\Users\amir0\ |
+| screenshot console-runs.png | yes | 56739 bytes |
+| screenshot console-build-live.png | yes | 207491 bytes |
+| screenshot console-build-lineage.png | yes | 257079 bytes |
+| screenshot console-ask-guard.png | yes | 143498 bytes |
+| screenshot console-ask-run.png | yes | 149236 bytes |
+| history files untouched | yes | ok |
+| evaluation/ byte-identical | yes | ok |
+| prompt files found in base | yes | none |
+| prompt files byte-identical | yes | 11 identical |
+| knowledge YAML parses identical | yes | ok |
+| baseline.json readable | yes | docs/rename/baseline.json missing or invalid |
+| pytest tests vs baseline | yes | 812 passed (baseline 804), 33 skipped |
+| pytest tests/build vs baseline | yes | 209 passed (baseline 208), 12 skipped |
+| pytest tests/integrations vs baseline | yes | 65 passed (baseline 63), 0 skipped |
 
-Review: All ten section-50 checks are in screenshots.mjs and measure the rendered page; each would fail on the batch-5 shots (icon markup does not change with card state, so the icon count is honest). Lineage, guard and ask shots wait for data-run-state=finished and for drawn edges; the lineage shot selects the first built KPI (aov), with a Vitest test. RunCanvas now keeps the card sizes when it redraws cards, which fixes arrows disappearing when a run finished. Docs short and accurate. Five PNGs regenerated; I opened the four run-page shots and they match the mockup layout.
+Review: H4 meets §56/§58. Console: title/header 'Hallmark Console', appName 'Hallmark', package hallmark-console (json+lock), GovernorNode/Card/Data/FlowNode → Hallmark* incl. file rename, React Flow type 'hallmark', .react-flow__node-hallmark selectors, __hallmark* globals, HALLMARK_ comment; localStorage key kept. Shots show Hallmark Console, otherwise unchanged. README top exact. Docs renamed; leftovers are kept names. src docstring-only (human relock); knowledge comments only; history untouched; tests ≥ baseline.
 
-For Amir: For the gate: (1) live shot, the Now card covers the first row of the steps list (Profile half hidden); (2) guard and ask-run shots are nearly the same (same fallback ask run, Guard path tab), so the guard shot doesn't show a block; (3) Tokens/Cost show a dash everywhere until a real recorded run exists.
+For Amir: The build-live shot shows the sticky 'NOW' card covering the top step row in the steps list. This is not from the rename (screenshot sizes changed by about 600 bytes), but confirm it matches batch 6. accept_h4.py prints failure-sounding details on passing checks (README one-liner, formerly line, /hallmark, baseline.json); consider fixing the wording.
+
+## H5 result
+*Final check, allowlist and manual steps (gate), 30 Nov 2026 15:34.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 2 fix loop(s); branch `factory/H5`.
+
+| check | ok | detail |
+|---|---|---|
+| allowlist.txt exists | yes | missing |
+| whole-file entries only for history and docs/rename | yes | ok |
+| zero hits outside the allowlist | yes | 2465 hits allowed |
+| no stale allowlist entries | yes | 79 entries |
+| no string-built old names | yes | ok |
+| manual-steps.md exists | yes | missing |
+| numbered steps | yes | items ['1', '2', '3', '4', '5'] |
+| manual steps cover the five items | yes | ok |
+| manual steps in the agreed order | yes | [280, 469, 926, 2433] |
+| docs/rename/notes.md exists | yes | missing |
+| python -m hallmark --help | yes | rc 0 |
+| node 20+ on PATH | yes | v24.22.0 |
+| npm ci | yes | npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js) | npm warn install-scripts | npm warn install-s |
+| npm run lint | yes | > hallmark-console@0.0.0 lint | > eslint . |
+| npm run typecheck | yes | > hallmark-console@0.0.0 typecheck | > tsc --noEmit |
+| npm test | yes | [2m      Tests [22m [1m[32m67 passed[39m[22m[90m (67)[39m | [2m   Start at [22m 14:51:01 | [2m   Duration [2 |
+| npm run build | yes | - Using dynamic import() to code-split the application | - Use build.rollupOptions.output.manualChunks to improve chunki |
+| vitest vs baseline | yes | 67 passed (baseline 67) |
+| history files untouched | yes | ok |
+| evaluation/ byte-identical | yes | ok |
+| prompt files found in base | yes | none |
+| prompt files byte-identical | yes | 11 identical |
+| knowledge YAML parses identical | yes | ok |
+| baseline.json readable | yes | docs/rename/baseline.json missing or invalid |
+| pytest tests vs baseline | yes | 812 passed (baseline 804), 33 skipped |
+| pytest tests/build vs baseline | yes | 209 passed (baseline 208), 12 skipped |
+| pytest tests/integrations vs baseline | yes | 65 passed (baseline 63), 0 skipped |
+
+Review: H5 meets §57/§58. Allowlist: history and docs/rename are the only whole-file entries; every other entry matches specific text, and all remaining hits are kept DB, persisted, compat, Airflow or volume names. No §51.8 misses found in src, tests, apps/console, scripts, Docker, airflow or fixture. Tests: pytest 812 vs 804, build 209 vs 208, integrations 65 vs 63, Vitest 67 vs 67. Frozen files and prompts unchanged. manual-steps.md is plain English, in the agreed order, complete and correct.
+
+For Amir: Read docs/rename/manual-steps.md before renaming the folder (do it only when the factory is idle) and before triggering the Airflow DAG (build hallmark:local first). The allowlist entry for legacy.py covers every line in that file that mentions the old name; it is correct today but broader than it needs to be.
+
+## Additions for the next plan
+Batch 7 is done after the human gate. Possible follow-ups (not rename scope): narrow the allowlist entry 'src/hallmark/core/legacy.py :: governor' to quoted-default patterns; docs/slack.md names HALLMARK_BUILD_DSN, which no code reads; the Dockerfile sample uses -v governor-data, which differs from the compose-pinned governor_governor-data; acceptance check details print 'missing' even when ok.

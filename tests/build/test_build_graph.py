@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from governor.build import graph
-from governor.build.llm import FakeBuildLLM
-from governor.core.catalogue import load_approved
+from hallmark.build import graph
+from hallmark.build.llm import FakeBuildLLM
+from hallmark.core.catalogue import load_approved
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILT = {"gmv", "net_revenue", "aov", "on_time_delivery_rate", "avg_review_score", "repeat_purchase_rate",
@@ -114,7 +114,7 @@ def test_unknown_thread(tmp_path):
 # ---- new processes through the CLI ----
 
 def _cli(args, env):
-    r = subprocess.run([sys.executable, "-m", "governor.build", *args], capture_output=True, text=True,
+    r = subprocess.run([sys.executable, "-m", "hallmark.build", *args], capture_output=True, text=True,
                        env=env, cwd=ROOT, timeout=300)
     lines = [ln for ln in r.stdout.splitlines() if ln.strip().startswith("{")]
     assert r.returncode == 0 and lines, r.stderr[-2000:]
@@ -127,7 +127,7 @@ def _script(path, *replies):
 
 
 def _env(tmp_path):
-    return {**os.environ, "GOVERNOR_STATE_DIR": str(tmp_path / "state"), "PYTHONIOENCODING": "utf-8"}
+    return {**os.environ, "HALLMARK_STATE_DIR": str(tmp_path / "state"), "PYTHONIOENCODING": "utf-8"}
 
 
 def _gate_cycle(tmp_path, good, run_extra, env):
@@ -152,12 +152,12 @@ def test_cli_gate_across_processes(tmp_path, profile, good):
 
 
 def _raw_ready() -> bool:
-    if not os.environ.get("GOVERNOR_BUILD_PASSWORD"):
+    if not os.environ.get("HALLMARK_BUILD_PASSWORD"):
         return False
     try:
         import psycopg
 
-        from governor.build.workspace import build_dsn
+        from hallmark.build.workspace import build_dsn
 
         with psycopg.connect(build_dsn(), connect_timeout=3) as c:
             n = c.execute("select count(*) from information_schema.tables where table_schema = 'raw' "
@@ -167,7 +167,7 @@ def _raw_ready() -> bool:
         return False
 
 
-@pytest.mark.skipif(not _raw_ready(), reason="needs GOVERNOR_BUILD_PASSWORD and Olist tables in raw")
+@pytest.mark.skipif(not _raw_ready(), reason="needs HALLMARK_BUILD_PASSWORD and Olist tables in raw")
 def test_live_gate_across_processes(tmp_path, good):
     _gate_cycle(tmp_path, good, [], _env(tmp_path))
 
