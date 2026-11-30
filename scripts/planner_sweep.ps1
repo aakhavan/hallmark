@@ -1,6 +1,6 @@
 # Planner sweep on the frozen build evaluation (docs/capstone/batch2d.md section 26). Human run: real models, real Olist.
 # Needs: the dev test bed up with the real Olist data in raw, and the usual build environment (OPENROUTER_API_KEY,
-# GOVERNOR_BUILD_PASSWORD). Writes only under evaluation/reports/sweep/ and evaluation/sweep_report.md.
+# HALLMARK_BUILD_PASSWORD). Writes only under evaluation/reports/sweep/ and evaluation/sweep_report.md.
 #   .\scripts\planner_sweep.ps1            # 5 runs per planner
 #   .\scripts\planner_sweep.ps1 -Runs 3
 param(

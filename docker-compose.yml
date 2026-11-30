@@ -56,3 +56,6 @@ services:
 
 volumes:
   governor-data:
+    # Pinned: compose prefixes volumes with the project (folder) name, so renaming the folder
+    # would otherwise start an empty hallmark_governor-data. Keep the existing volume.
+    name: governor_governor-data

@@ -2,7 +2,7 @@
 
 A tenant's knowledge and run state live under its ``root``; its build connects to its own database. Code passes the
 :class:`Tenant` explicitly; nothing here changes module-level paths or ``os.environ``. Without a registry
-(``HALLMARK_TENANTS`` unset) governor runs single-tenant as before.
+(``HALLMARK_TENANTS`` unset) Hallmark runs single-tenant as before.
 
 Registry format::
 

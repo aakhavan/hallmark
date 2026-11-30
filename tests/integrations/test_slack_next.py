@@ -53,13 +53,13 @@ def test_built_message_shows_next_step_and_pr_button(tmp_path, fake):
     progress = _progress(fake, n)
     text = json.dumps(progress)
     assert progress[0]["text"]["text"].startswith(":large_green_circle: built")
-    assert "*Next:* press *Open pull request* below" in text and "/governor publish" not in text
+    assert "*Next:* press *Open pull request* below" in text and "/hallmark publish" not in text
     assert _actions(progress) == [(blocks.PUBLISH_ACTION, TA, "Open pull request")]
     # the thread's Built reply: the summary, the three steps with the certify line, the same button
     built = _replies(fake, n)[-1]
     reply = "\n".join(b["text"]["text"] for b in built["blocks"] if b["type"] == "section")
     assert reply.startswith("Built: 8 KPIs, 40 tests passed, gaps: `conversion_rate`.")
-    assert "① press *Open pull request* below" in reply and "/governor publish" not in reply
+    assert "① press *Open pull request* below" in reply and "/hallmark publish" not in reply
     assert "② review and merge it on GitHub" in reply
     # the certify command alone on its own line in a code block, so it copies cleanly (17 Nov)
     assert f"③ certify in a terminal:\n```{_certify(tmp_path)}```" in reply

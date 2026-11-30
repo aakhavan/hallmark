@@ -1,6 +1,6 @@
-"""governor-ask UI: landing page. Run with ``streamlit run apps/streamlit/app.py``.
+"""Hallmark Ask UI: landing page. Run with ``streamlit run apps/streamlit/app.py``.
 
-A thin client: every page talks to the governor API over HTTP (``client.py``).
+A thin client: every page talks to the Hallmark API over HTTP (``client.py``).
 """
 
 from __future__ import annotations
@@ -14,8 +14,8 @@ import streamlit as st  # noqa: E402
 
 from ui_common import ApiError, LOGIN_HINT, client, token_box  # noqa: E402
 
-st.set_page_config(page_title="governor-ask", page_icon=":material/policy:")
-st.title("governor-ask")
+st.set_page_config(page_title="Hallmark Ask", page_icon=":material/policy:")
+st.title("Hallmark Ask")
 st.markdown(
     "Ask questions about the billing warehouse in plain language. The API plans a query, "
     "checks it against the access policy for your role, runs it read-only and answers with "

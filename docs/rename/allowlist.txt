@@ -1,0 +1,122 @@
+# History files (§51.3). A whole-file glob is allowed only for these and for docs/rename.
+docs/capstone/*
+docs/adr/*
+docs/design/*
+evaluation/*
+NOTES.md
+NOTES-archive.md
+PLAN.md
+PROVENANCE.md
+plan/*
+plan*.yaml
+_launch_batch*.ps1
+
+# Rename inventory, baseline, notes, this list and the manual steps.
+docs/rename/*
+
+# README: the one old-name line, and the GitHub repo until it is renamed by hand.
+README.md :: Formerly called governor.
+README.md :: github.com/aakhavan/governor
+
+# This batch's heading in AGENTS.md.
+AGENTS.md :: rename governor
+
+# Persisted browser localStorage key.
+apps/console/* :: governor-console-theme
+
+# Docker volume governor-data, including the Airflow mount governor_governor-data.
+* :: governor-data
+
+# Airflow DAG id. airflow-platform loads this file; the id stays.
+* :: governor_profile_raw
+
+# Slack still accepts the /governor command.
+src/hallmark/integrations/slack/app.py :: /governor
+docs/slack.md :: /governor
+docs/tenants.md :: /governor
+tests/integrations/test_slack.py :: /governor
+
+# Default Slack channel #governor.
+docs/slack.md :: #governor
+tests/integrations/test_slack_workspace.py :: #governor
+src/hallmark/integrations/slack/config.py :: `governor`
+
+# Kept defaults in one module: roles, schema, passwords, target folder, branch, tables, Slack ids, channel.
+src/hallmark/core/legacy.py :: governor
+
+# Old GOVERNOR_* names. Code reads HALLMARK_* first and falls back to these, with one warning.
+src/hallmark/core/env.py :: GOVERNOR_
+docker-compose.yml :: GOVERNOR_
+testbed/docker-compose.yml :: GOVERNOR_
+scripts/make_console_demo.py :: GOVERNOR_
+tests/core/test_env.py :: GOVERNOR_
+tests/core/test_tenancy.py :: GOVERNOR_
+tests/core/test_as_of_pin.py :: GOVERNOR_
+tests/build/test_workspace.py :: GOVERNOR_
+tests/eval/test_redteam.py :: GOVERNOR_
+tests/mcp/test_mcp_server.py :: GOVERNOR_
+tests/mcp/test_mcp_certified.py :: GOVERNOR_
+
+# Compat sentence: the old GOVERNOR_* names still work, with one warning.
+README.md :: GOVERNOR_*
+AGENTS.md :: GOVERNOR_*
+docs/*.md :: GOVERNOR_*
+testbed/README.md :: GOVERNOR_*
+
+# Postgres schema dev_governor.
+* :: dev_governor
+
+# Target-repo state folder <target>/governor/ (kept; legacy.TARGET_DIR) and its files.
+* :: governor/approved.yaml
+* :: governor/build.json
+* :: governor/design.json
+* :: governor/design.md
+* :: governor/gaps.md
+* :: governor/pr.md
+* :: governor/profile_fingerprint.json
+* :: "governor/*"
+src/hallmark/build/publish.py :: ``governor/`` files
+src/hallmark/build/publish.py :: # governor/ already covers it
+
+# Publish branch prefix governor/build- on target repos (kept; legacy.BRANCH_PREFIX).
+* :: governor/build-
+
+# The target state folder and dbt profile key "governor" in tests that build a target on disk.
+tests/* :: / "governor"
+tests/build/test_workspace.py :: "tests", "governor")
+tests/build/test_workspace.py :: ["profile"] == "governor"
+tests/core/test_pgconn.py :: ["governor"]["outputs"]
+
+# Default Slack channel "governor" (kept; legacy.SLACK_CHANNEL).
+docs/slack.md :: SLACK_CHANNEL = "governor"
+tests/integrations/test_slack*.py :: , "governor"
+tests/integrations/test_slack*.py :: == "governor"
+tests/integrations/test_slack*.py :: channel="governor"
+
+# Postgres roles and their test-bed passwords (kept; legacy.ROLE_*, PASSWORD_*).
+* :: governor_admin
+* :: governor_analyst
+* :: governor_finance_admin
+* :: governor_ask
+* :: governor_build
+* :: governor_deploy
+* :: governor_local
+testbed/sql/roles.sql :: SET ROLE governor_<role>
+
+# Persisted tables and files (kept; legacy.CERTIFIED_TABLE, GAPS_TABLE, FINISHED_THREADS, PUBLISHED_FILE).
+* :: governor_certified
+* :: governor_gaps
+* :: governor_finished_threads
+* :: governor_published
+tests/* :: "governor_" not in
+
+# Test-bed Postgres volume and its compose project (kept).
+* :: governor_pgdata
+* :: governor_accept
+
+# Airflow Variables read by the DAG (kept; set in airflow-platform).
+* :: governor_data_volume
+* :: governor_pg_
+
+# Compat test for the old slash command.
+tests/integrations/test_slack.py :: test_slash_command_governor_still_works

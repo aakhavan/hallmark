@@ -1,4 +1,4 @@
-"""The governor-ask HTTP API on the green warehouse with a FakeLLM (offline)."""
+"""The Hallmark Ask HTTP API on the green warehouse with a FakeLLM (offline)."""
 
 from __future__ import annotations
 

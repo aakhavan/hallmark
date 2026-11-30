@@ -2,8 +2,8 @@
 -- Applied by the admin; idempotent, so it can run any number of times.
 --
 -- Login passwords come from psql variables:
---   psql "$ADMIN_DSN" -v ask_password="$GOVERNOR_ASK_PASSWORD" \
---        -v build_password="$GOVERNOR_BUILD_PASSWORD" -f testbed/sql/roles.sql
+--   psql "$ADMIN_DSN" -v ask_password="$HALLMARK_ASK_PASSWORD" \
+--        -v build_password="$HALLMARK_BUILD_PASSWORD" -f testbed/sql/roles.sql
 -- or `python testbed/apply_roles.py --dsn <admin dsn>`, which reads the same env
 -- variables with the test-bed defaults governor_ask_local / governor_build_local
 -- (laptop only, never used in deployment).

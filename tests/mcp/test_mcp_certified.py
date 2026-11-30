@@ -17,7 +17,7 @@ from mcp.client.stdio import stdio_client
 from hallmark.ask import mcp_certified as m
 
 TOOLS = ["describe_kpi", "gap_report", "list_certified_kpis", "query_kpi"]
-MARKER = "postgresql://governor_ask:s3cret-marker@db.example:5432/governor"
+MARKER = "postgresql://governor_ask:s3cret-marker@db.example:5432/hallmark"
 AT = dt.datetime(2026, 11, 5, 12, 0, tzinfo=dt.timezone.utc)
 CERTIFIED = [
     ("cohort_retention", "kpi_cohort_retention", "Monthly cohort retention", "Share retained.", "cohort_month",

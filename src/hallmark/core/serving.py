@@ -16,7 +16,7 @@ rights, so the value never appears in a view definition and the reader roles
 never get access to ``private``.
 
 Each reader role gets USAGE on its own serving schema and SELECT on its views,
-nothing else; ``PUBLIC`` and the other governor roles get nothing. The whole
+nothing else; ``PUBLIC`` and the other database roles get nothing. The whole
 apply is one transaction and drops and recreates every view, so it is
 idempotent. Admin DSN from env ``HALLMARK_PG_ADMIN_DSN``.
 """

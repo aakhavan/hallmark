@@ -1,4 +1,4 @@
-"""/governor ask (batch2d section 22): a fake Slack client, an inline runner and a fake asker. No database, no network."""
+"""/hallmark ask (batch2d section 22): a fake Slack client, an inline runner and a fake asker. No database, no network."""
 import logging
 
 import pytest

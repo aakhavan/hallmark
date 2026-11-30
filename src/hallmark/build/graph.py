@@ -140,8 +140,8 @@ def load_approved_context(target: str | Path, default: Path | None = DEFAULT_APP
 
 
 _APPROVED_HEADER = (
-    "# Approved decisions for this company (governor batch2.md section 4; design.md section 8 format).\n"
-    "# Written by governor when a design is approved; change it through a reviewed pull request.\n"
+    "# Approved decisions for this company (batch2.md section 4; design.md section 8 format).\n"
+    "# Written by Hallmark when a design is approved; change it through a reviewed pull request.\n"
 )
 
 

@@ -1,4 +1,4 @@
-"""HTTP client for the governor API: the only way the Streamlit UI reaches governor.
+"""HTTP client for the Hallmark API: the only way the Streamlit UI reaches Hallmark.
 
 ``HALLMARK_API_URL`` is the API base URL (``http://api:8000`` in compose). The
 special value ``asgi`` serves the API in-process through
@@ -74,7 +74,7 @@ class ApiClient:
         from hallmark.api import app as api_app  # in-process mode only
 
         transport = httpx.ASGITransport(app=api_app.app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://governor", timeout=self.timeout) as http:
+        async with httpx.AsyncClient(transport=transport, base_url="http://hallmark", timeout=self.timeout) as http:
             return await http.request(method, path, **kwargs)
 
     # -- routes -------------------------------------------------------------

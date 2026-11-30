@@ -9,7 +9,7 @@ model needs to fix its SQL, and drops every value:
 - a double-quoted span is kept only when its content is a known identifier (case-insensitive); any other becomes ``"…"``;
 - runs of 7 or more digits become ``#``.
 
-Pure function: no imports from other governor modules.
+Pure function: no imports from other hallmark modules.
 """
 
 from __future__ import annotations
