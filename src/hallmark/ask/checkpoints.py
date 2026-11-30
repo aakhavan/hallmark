@@ -1,4 +1,4 @@
-"""governor's LangGraph checkpoint store (``paths.CHECKPOINTS``, SQLite) and its privacy rules.
+"""Hallmark's LangGraph checkpoint store (``paths.CHECKPOINTS``, SQLite) and its privacy rules.
 
 A checkpoint holds the whole graph state: the question, the SQL and the
 result rows. So, unless ``HALLMARK_TRACE_TEXT=1``:

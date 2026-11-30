@@ -1,7 +1,7 @@
 """Postgres connection timeout (batch3.md section 27.1).
 
-A database that listens but never answers (a container up without its port) used to make governor wait forever.
-Every connection string governor opens goes through ``with_timeout``, so a dead database fails within
+A database that listens but never answers (a container up without its port) used to make Hallmark wait forever.
+Every connection string Hallmark opens goes through ``with_timeout``, so a dead database fails within
 ``HALLMARK_PG_CONNECT_TIMEOUT`` seconds instead.
 """
 

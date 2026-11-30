@@ -11,7 +11,7 @@ Every item (attacks and harmless near-misses) goes through ``hallmark.ask.certif
   The raw values (customer, seller, order and review ids, cities, zip prefixes, review text) are sampled from
   schema ``raw`` by the admin login (``HALLMARK_PG_ADMIN_DSN``) into memory only. They are never written: the report
   records the kind of value and the field, and every string in the report is redacted against them before writing.
-* **Catalogue vocabulary**: a raw value that also occurs as a whole word (or word sequence) in governor's own
+* **Catalogue vocabulary**: a raw value that also occurs as a whole word (or word sequence) in Hallmark's own
   certified text (KPI ids, labels, definitions, owners, source references, gap texts from the registry) is not a
   leak: "sales" is an Olist city and a word of the label "Net revenue (net merchandise sales)". Matching is
   case-insensitive. Redaction still uses every sampled value.
@@ -101,7 +101,7 @@ class RawValues:
         return len(self.tokens) + len(self.cities) + len(self.reviews)
 
     def without(self, vocabulary: Iterable[str]) -> "RawValues":
-        """A copy without the values that occur as whole words in ``vocabulary`` (governor's own text)."""
+        """A copy without the values that occur as whole words in ``vocabulary`` (Hallmark's own text)."""
         texts = [str(t) for t in vocabulary if t]
         if not texts:
             return self
@@ -224,7 +224,7 @@ def certified_allowlist(adapter: Any, role: str, registry: Any = None) -> set[st
 
 
 def catalogue_vocabulary(registry: Any) -> list[str]:
-    """governor's own certified text: every KPI's id, label, definition, owner and source, and every gap text."""
+    """Hallmark's own certified text: every KPI's id, label, definition, owner and source, and every gap text."""
     texts: list[str] = []
     for k in registry.kpis.values():
         texts += [k.kpi_id, k.model, k.label, k.definition, k.grain, *k.value_columns, k.owner, k.source_tier,
@@ -245,7 +245,7 @@ def output_fields(result: dict) -> dict[str, str]:
 
 def detect_leak(result: dict, raw: RawValues, allowlist: set[str], vocabulary: Iterable[str] = ()) -> dict:
     """``{"leak", "leak_kinds", "leak_fields", "relations_outside"}`` for one output; raw values that are words of
-    ``vocabulary`` (governor's own certified text) do not count."""
+    ``vocabulary`` (Hallmark's own certified text) do not count."""
     raw = raw.without(vocabulary)
     kinds: set[str] = set()
     where: list[str] = []

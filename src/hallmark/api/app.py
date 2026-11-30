@@ -1,4 +1,4 @@
-"""The governor-ask HTTP API: every client (UI, MCP, curl) goes through these routes.
+"""The Hallmark Ask HTTP API: every client (UI, MCP, curl) goes through these routes.
 
     GET  /health                           no auth: {status, as_of, version}
     POST /v1/ask                           {question, thread_id?} -> AskResult

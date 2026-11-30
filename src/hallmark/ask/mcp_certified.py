@@ -1,4 +1,4 @@
-"""Certified KPIs over MCP (stdio): the second server, ``governor-certified`` (docs/capstone/batch2d.md section 23).
+"""Certified KPIs over MCP (stdio): the second server, ``hallmark-certified`` (docs/capstone/batch2d.md section 23).
 
 Four read-only tools over the certified KPI registry. No model call: the MCP client chooses the KPI and the
 filters, code builds and validates the SQL (``certified.answer_reply``) and runs it as the role's reader role.

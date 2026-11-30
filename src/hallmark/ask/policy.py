@@ -1,4 +1,4 @@
-"""Role policy for governor-ask, read from human-owned files.
+"""Role policy for Hallmark Ask, read from human-owned files.
 
 ``knowledge/access.yaml`` holds the allowlist, row limits, mask value and the
 roles. PII tags come from the metadata store (``meta.duckdb`` ``columns.pii_tag``),

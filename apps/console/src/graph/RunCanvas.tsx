@@ -16,12 +16,12 @@ import type { RunEvent, RunView } from "../run/types";
 import { useTheme } from "../theme";
 import { compareEdgePaint, drawEdge, edgePaintRank, edgeRole, pairKey, edgeVisuals, type EdgeVisual, type LaneEdgeData } from "./edges";
 import { MAX_ZOOM, MIN_ZOOM, canvasPanelHeight, canvasStageHeight, fittedViewport, fittedZoom, followViewport, type Rect } from "./followViewport";
-import { GovernorCard, GovernorNode, type GovernorFlowNode } from "./GovernorNode";
+import { HallmarkCard, HallmarkNode, type HallmarkFlowNode } from "./HallmarkNode";
 import { LaneEdge } from "./LaneEdge";
 import { CARD_H, CARD_W, laneLayout, shownOnCanvas } from "./laneLayout";
-import { nodeLabel, type GovernorData } from "./nodeState";
+import { nodeLabel, type HallmarkData } from "./nodeState";
 
-const nodeTypes = { governor: GovernorNode, band: LaneBandNode };
+const nodeTypes = { hallmark: HallmarkNode, band: LaneBandNode };
 const edgeTypes = { lane: LaneEdge };
 
 type BandNode = Node<{ label: string }, "band">;
@@ -227,7 +227,7 @@ export function RunCanvas(props: RunCanvasProps) {
   const currentRunning = props.mode === "run" && currentId != null && props.view.nodes[currentId]?.state === "running";
   const elapsed = useLiveElapsed(props.events, currentId, currentRunning, props.replay ?? false, props.speed ?? 1);
 
-  const dataFor = (spec: TopologyNode): GovernorData => {
+  const dataFor = (spec: TopologyNode): HallmarkData => {
     const node = props.view.nodes[spec.id];
     const state = spec.planned ? "planned" : (node?.state ?? "pending");
     return {
@@ -248,7 +248,7 @@ export function RunCanvas(props: RunCanvasProps) {
     };
   };
 
-  const flowNodes = useMemo<(GovernorFlowNode | BandNode)[]>(() => {
+  const flowNodes = useMemo<(HallmarkFlowNode | BandNode)[]>(() => {
     const bands: BandNode[] = layout.lanes.map((lane) => ({
       id: `lane:${lane.group}`,
       type: "band",
@@ -263,13 +263,13 @@ export function RunCanvas(props: RunCanvasProps) {
       focusable: false,
       zIndex: 0,
     }));
-    const cards: GovernorFlowNode[] = ordered.filter((spec) => shownOnCanvas(spec.id)).map((spec) => {
+    const cards: HallmarkFlowNode[] = ordered.filter((spec) => shownOnCanvas(spec.id)).map((spec) => {
       const at = placed.get(spec.id);
       const node = props.view.nodes[spec.id];
       const state = spec.planned ? "planned" : (node?.state ?? "pending");
       return {
         id: spec.id,
-        type: "governor",
+        type: "hallmark",
         position: { x: at?.x ?? 0, y: at?.y ?? 0 },
         width: CARD_W,
         height: CARD_H,
@@ -348,7 +348,7 @@ export function RunCanvas(props: RunCanvasProps) {
   }, [allPaths, layout.edges, props.mode, props.topology, props.view.nodes, visuals]);
 
   const onNodeClick: NodeMouseHandler = (_event, node) => {
-    if (node.type === "governor") props.onSelect(node.id);
+    if (node.type === "hallmark") props.onSelect(node.id);
   };
 
   return (
@@ -373,7 +373,7 @@ export function RunCanvas(props: RunCanvasProps) {
               return (
                 <li key={spec.id}>
                   <button type="button" className="node-list-btn" aria-label={nodeLabel(data)} onClick={() => props.onSelect(spec.id)}>
-                    <GovernorCard data={data} selected={spec.id === props.selectedId} labelled={false} />
+                    <HallmarkCard data={data} selected={spec.id === props.selectedId} labelled={false} />
                   </button>
                 </li>
               );

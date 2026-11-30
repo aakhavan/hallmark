@@ -1,11 +1,11 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { attemptBadge } from "../copy";
 import { NodeIcon } from "./icons";
-import { nodeClass, nodeLabel, statusLine, type GovernorData } from "./nodeState";
+import { nodeClass, nodeLabel, statusLine, type HallmarkData } from "./nodeState";
 
-export type GovernorFlowNode = Node<GovernorData, "governor">;
+export type HallmarkFlowNode = Node<HallmarkData, "hallmark">;
 
-export function GovernorCard({ data, selected, labelled = true }: { data: GovernorData; selected: boolean; labelled?: boolean }) {
+export function HallmarkCard({ data, selected, labelled = true }: { data: HallmarkData; selected: boolean; labelled?: boolean }) {
   const status = statusLine(data);
   const tip = status || data.description;
   return (
@@ -27,11 +27,11 @@ export function GovernorCard({ data, selected, labelled = true }: { data: Govern
   );
 }
 
-export function GovernorNode({ data, selected }: NodeProps<GovernorFlowNode>) {
+export function HallmarkNode({ data, selected }: NodeProps<HallmarkFlowNode>) {
   return (
     <>
       <Handle type="target" position={Position.Left} isConnectable={false} />
-      <GovernorCard data={data} selected={Boolean(selected)} />
+      <HallmarkCard data={data} selected={Boolean(selected)} />
       <Handle type="source" position={Position.Right} isConnectable={false} />
     </>
   );

@@ -4,7 +4,7 @@ import { formatDuration, formatElapsed } from "../run/format";
 
 export type ViewState = "pending" | "running" | "done" | "failed" | "paused" | "skipped" | "planned";
 
-export interface GovernorData extends Record<string, unknown> {
+export interface HallmarkData extends Record<string, unknown> {
   label: string;
   kind: Kind;
   description: string;
@@ -23,7 +23,7 @@ export interface GovernorData extends Record<string, unknown> {
   graph?: string;
 }
 
-export function nodeStatusText(data: GovernorData): string {
+export function nodeStatusText(data: HallmarkData): string {
   if (data.mode === "topology" && data.state !== "planned") return groupText(data.group);
   switch (data.state) {
     case "pending":
@@ -66,7 +66,7 @@ export function stateLabel(state: ViewState): string {
   }
 }
 
-export function statusLine(data: GovernorData): string {
+export function statusLine(data: HallmarkData): string {
   if (data.mode === "topology" && data.state !== "planned") return groupText(data.group);
   if (data.state === "running") {
     const elapsed = data.liveElapsedMs ?? 0;
@@ -83,13 +83,13 @@ export function statusLine(data: GovernorData): string {
   return nodeStatusText(data);
 }
 
-export function nodeClass(data: GovernorData, selected: boolean): string {
+export function nodeClass(data: HallmarkData, selected: boolean): string {
   const names = ["node", `node-${data.state}`, `node-kind-${data.kind}`];
   if (data.mode === "topology") names.push("node-topology");
   if (selected) names.push("is-selected");
   return names.join(" ");
 }
 
-export function nodeLabel(data: GovernorData): string {
+export function nodeLabel(data: HallmarkData): string {
   return nodeAria(data.label, statusLine(data));
 }

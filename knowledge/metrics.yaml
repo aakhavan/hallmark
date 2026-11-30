@@ -1,4 +1,4 @@
-# Metric definitions for governor-ask. Each sql is a SELECT over allowlisted marts
+# Metric definitions for Hallmark Ask. Each sql is a SELECT over allowlisted marts
 # (knowledge/access.yaml) with explicit columns. Snapshot metrics resolve "now" to the
 # green build's as_of date (artifacts/green/as_of.txt), written here as a literal:
 # DATE '2026-10-22'. Update the literal when as_of is re-pinned.

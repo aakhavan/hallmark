@@ -2122,3 +2122,40 @@ Review: H1 inventory follows section 53: history rows only on history paths (* r
 
 For Amir: The acceptance regex makes code-internal governor_* names (contextvar, cursor name, temp prefix, governor_dir) carry a 'partial:' note even though nothing on the line is kept. This is documented in docs/rename/notes.md. Consider loosening the regex in a later batch.
 
+## Relocks
+- 30 Nov 2026 12:34: H4 may touch src/ for docstring-only product-name renames (via supervise, by human) (changed: plan-batch7.yaml)
+
+## H2 result
+*Package and imports, 27 Nov 2026 20:43.*
+
+Implementer `cursor-grok`; reviewers `claude-me-opus`: pass; 0 fix loop(s); branch `factory/H2`.
+
+| check | ok | detail |
+|---|---|---|
+| src/governor is gone | yes | src/governor still exists |
+| src/hallmark/__init__.py | yes | missing |
+| src/hallmark/__main__.py | yes | missing |
+| distribution name hallmark | yes | name = 'hallmark' |
+| pyproject description is the one-liner | yes | 'Hallmark — an agentic data platform: agents build a governed medallion warehouse from raw tables, people approve each s |
+| wheel packages src/hallmark | yes | ['src/hallmark'] |
+| script hallmark | yes | {'hallmark': 'hallmark.__main__:main'} |
+| uv.lock names hallmark | yes | run `uv lock` |
+| python -m hallmark --help | yes | rc 0: Hallmark � an agentic data platform: agents build a governed medallion warehouse from raw tables, people approve e |
+| hallmark --help (script) | yes | rc 0 |
+| unknown module exits 2 | yes | rc 2 |
+| no old package references in code | yes | ok |
+| test_cli_help_lists_entry_points present | yes | missing |
+| history files untouched | yes | ok |
+| evaluation/ byte-identical | yes | ok |
+| prompt files found in base | yes | none |
+| prompt files byte-identical | yes | 11 identical |
+| knowledge YAML parses identical | yes | ok |
+| baseline.json readable | yes | docs/rename/baseline.json missing or invalid |
+| pytest tests vs baseline | yes | 805 passed (baseline 804), 33 skipped |
+| pytest tests/build vs baseline | yes | 208 passed (baseline 208), 12 skipped |
+| pytest tests/integrations vs baseline | yes | 63 passed (baseline 63), 0 skipped |
+
+Review: H2 moves src/governor to src/hallmark in one git mv (renames in status) and has no import shim. Imports, module strings, -m commands, langgraph.json, Dockerfile RUN/CMD, airflow command and scripts all use hallmark. pyproject name/description/packages/script are exact; uv.lock only renames and reorders, no dependency drift. __main__.py scans for real entry points and uses runpy; an unknown module exits 2. Prompts and evaluation/ are byte-identical. 805 vs 804 baseline passed, renamed ids follow the substitution. Env, Slack, Docker image and DB names are untouched.
+
+For Amir: The acceptance JSON prints each check's failure text even when it passes (e.g. 'src/governor still exists' with ok:true); the real state was confirmed. Worth fixing the script's detail strings before H5 so the gate output isn't misleading.
+

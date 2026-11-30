@@ -1,4 +1,4 @@
-"""Model outputs and graph state for the governor-ask graph.
+"""Model outputs and graph state for the Hallmark Ask graph.
 
 Every model reply is parsed into one of the pydantic models below. The graph
 state is a plain ``TypedDict`` of JSON-friendly values (pydantic objects are

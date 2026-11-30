@@ -1,1 +1,1 @@
-"""HTTP API for governor-ask (FastAPI). Run with ``uvicorn hallmark.api.app:app``."""
+"""HTTP API for Hallmark Ask (FastAPI). Run with ``uvicorn hallmark.api.app:app``."""

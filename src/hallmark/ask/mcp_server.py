@@ -1,4 +1,4 @@
-"""governor-ask's read-only tools over MCP (stdio), for Claude Desktop or Cursor.
+"""Hallmark Ask's read-only tools over MCP (stdio), for Claude Desktop or Cursor.
 
 A thin wrapper over ``hallmark.ask.service``: five tools, no writes, no
 natural-language-to-SQL. The role is fixed for the whole process from

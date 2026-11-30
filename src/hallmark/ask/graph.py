@@ -1,4 +1,4 @@
-"""The governor-ask graph: question in, governed answer (or a refusal) out.
+"""The Hallmark Ask graph: question in, governed answer (or a refusal) out.
 
 One LangGraph ``StateGraph``. Models only fill in plans, SQL and wording;
 code owns every edge:

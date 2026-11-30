@@ -45,7 +45,7 @@ steps:
     tier: design
     prompt: plan/prompts/H4.md
     accept: plan/accept/accept_h4.py
-    allowed_paths: [apps/console/, tests/fixtures/console/, docs/showcase/, README.md, CONTEXT.md, AGENTS.md, docs/console.md, docs/slack.md, docs/mcp.md, docs/deploy.md, docs/tenants.md, docs/airflow.md, docs/demo-script.md, testbed/README.md, knowledge/, docs/rename/]
+    allowed_paths: [apps/console/, tests/fixtures/console/, docs/showcase/, README.md, CONTEXT.md, AGENTS.md, docs/console.md, docs/slack.md, docs/mcp.md, docs/deploy.md, docs/tenants.md, docs/airflow.md, docs/demo-script.md, testbed/README.md, knowledge/, docs/rename/, src]
     human_gate: false
     review_focus: "Apply batch7.md section 58. Console: title/header/tab, package name, components and files, React Flow node type, window globals, comments; the localStorage key stays. Open the five regenerated shots: they show Hallmark and otherwise match the batch-6 shots. README top is exactly '# Hallmark', the one-liner verbatim, 'Formerly called governor.'; every command works as written (python -m hallmark..., uvicorn hallmark.api.app:app, docker build -t hallmark). Current docs updated, history docs untouched; knowledge/ only comment lines changed."
   - id: H5

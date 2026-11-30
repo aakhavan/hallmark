@@ -1,4 +1,4 @@
-"""governor-ask as a service: the one entry point the API (and later the UI and MCP) calls.
+"""Hallmark Ask as a service: the one entry point the API (and later the UI and MCP) calls.
 
 The graph is compiled once per process on a SqliteSaver over
 ``paths.CHECKPOINTS``, so a paused question can be resumed by a later

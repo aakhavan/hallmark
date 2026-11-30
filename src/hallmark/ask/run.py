@@ -1,4 +1,4 @@
-"""CLI: ask one question through the governor-ask graph, or resume a paused one.
+"""CLI: ask one question through the Hallmark Ask graph, or resume a paused one.
 
     uv run python -m hallmark.ask.run "QUESTION" --role analyst [--thread ID] [--llm fake:SCRIPT.json|openrouter]
     uv run python -m hallmark.ask.run --resume THREAD_ID --answer "TEXT" [--llm ...]

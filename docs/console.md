@@ -1,4 +1,4 @@
-# Run console
+# Hallmark Console
 
 The run console shows a build or a question moving through its graph. Each node lights up while it runs and keeps a one-line result, a duration and a retry count. Under the canvas, a build shows its summary, lineage, funnel and KPI evidence. An ask shows the guard path.
 
@@ -11,8 +11,8 @@ The console follows the approved mockups in [docs/design/batch5/](design/batch5/
 From the repo root, start the API in open mode (no token; the ask routes stay protected):
 
 ```powershell
-$env:GOVERNOR_CONSOLE_OPEN = "1"
-uv run uvicorn governor.api.app:app
+$env:HALLMARK_CONSOLE_OPEN = "1"
+uv run uvicorn hallmark.api.app:app
 ```
 
 In `apps/console`:
@@ -21,9 +21,9 @@ In `apps/console`:
 npm run dev
 ```
 
-Vite serves the UI at `http://localhost:5173` and proxies `/v1/` to `http://localhost:8000`. Set `GOVERNOR_CONSOLE_ORIGINS` if the UI is on another origin. `VITE_API_BASE` overrides the API URL (default `/`).
+Vite serves the UI at `http://localhost:5173` and proxies `/v1/` to `http://localhost:8000`. Set `HALLMARK_CONSOLE_ORIGINS` if the UI is on another origin. `VITE_API_BASE` overrides the API URL (default `/`). The old `GOVERNOR_*` names still work, with one FutureWarning per name.
 
-`docker compose up` builds this UI into nginx on host port 8080 and proxies `/v1/` to the `api` service. Open mode stays off unless `GOVERNOR_CONSOLE_OPEN` is set in the environment.
+`docker compose up` builds this UI into nginx on host port 8080 and proxies `/v1/` to the `api` service. Open mode stays off unless `HALLMARK_CONSOLE_OPEN` is set in the environment.
 
 ## Replay and demo mode
 
@@ -41,9 +41,9 @@ A recorded demo is a real run copied into the demo folder after a second privacy
 
 1. Run a build or an ask on Olist, from Slack or the CLI.
 2. Find the run id on the runs page.
-3. From the repo root, with the same `GOVERNOR_STATE_DIR` and `GOVERNOR_TARGETS_DIR` the server uses, run `uv run python scripts/record_console_demo.py <run_id> --graph build|ask --name <name>`. Add `--deny <file>` (one forbidden value per line) to refuse the copy when any field contains one of those values. A problem writes nothing.
+3. From the repo root, with the same `HALLMARK_STATE_DIR` and `HALLMARK_TARGETS_DIR` the server uses, run `uv run python scripts/record_console_demo.py <run_id> --graph build|ask --name <name>`. Add `--deny <file>` (one forbidden value per line) to refuse the copy when any field contains one of those values. A problem writes nothing.
 4. Open the new row and check the replay. The steps, durations and cost are the ones from the live run, with the run id replaced by the name.
-5. Commit `demo/build/<name>.jsonl` or `demo/ask/<name>.jsonl`, the `.artifacts.json` beside a build log, and `demo/index.json`, under `src/governor/integrations/console/demo/`.
+5. Commit `demo/build/<name>.jsonl` or `demo/ask/<name>.jsonl`, the `.artifacts.json` beside a build log, and `demo/index.json`, under `src/hallmark/integrations/console/demo/`.
 
 ## Event contract
 

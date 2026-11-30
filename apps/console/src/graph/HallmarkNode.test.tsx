@@ -6,8 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { NodeProps } from "@xyflow/react";
 import "../styles.css";
 import type { Kind, Topology } from "../api/types";
-import { GovernorCard, GovernorNode, type GovernorFlowNode } from "./GovernorNode";
-import type { GovernorData } from "./nodeState";
+import { HallmarkCard, HallmarkNode, type HallmarkFlowNode } from "./HallmarkNode";
+import type { HallmarkData } from "./nodeState";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const buildTopology = JSON.parse(readFileSync(resolve(repoRoot, "tests/fixtures/console/topology_build.json"), "utf8")) as Topology;
@@ -18,7 +18,7 @@ vi.mock("@xyflow/react", () => ({
   Position: { Left: "left", Right: "right", Top: "top", Bottom: "bottom" },
 }));
 
-function data(overrides: Partial<GovernorData>): GovernorData {
+function data(overrides: Partial<HallmarkData>): HallmarkData {
   return {
     label: "Profile",
     kind: "io",
@@ -39,19 +39,19 @@ function data(overrides: Partial<GovernorData>): GovernorData {
 
 function svgMarkup(graph: string, nodeId: string, kind: Kind | string) {
   const { container, unmount } = render(
-    <GovernorCard data={data({ graph, nodeId, kind: kind as Kind, label: nodeId })} selected={false} />,
+    <HallmarkCard data={data({ graph, nodeId, kind: kind as Kind, label: nodeId })} selected={false} />,
   );
   const html = container.querySelector("svg")?.innerHTML ?? "";
   unmount();
   return html;
 }
 
-function renderNode(overrides: Partial<GovernorData>) {
-  const props = { data: data(overrides) } as NodeProps<GovernorFlowNode>;
-  return render(<GovernorNode {...props} />);
+function renderNode(overrides: Partial<HallmarkData>) {
+  const props = { data: data(overrides) } as NodeProps<HallmarkFlowNode>;
+  return render(<HallmarkNode {...props} />);
 }
 
-describe("GovernorNode states", () => {
+describe("HallmarkNode states", () => {
   it("renders pending", () => {
     const { container } = renderNode({ state: "pending", attempts: 0 });
     expect(container.querySelector(".node-pending")).toBeTruthy();

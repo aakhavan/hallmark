@@ -1,20 +1,20 @@
-# governor-ask over MCP
+# Hallmark Ask over MCP
 
-`governor.ask.mcp_server` exposes governor-ask's read-only tools over MCP (stdio), so Claude Desktop, Cursor or any MCP client can search the catalog and run governed queries. It is a thin wrapper over `governor.ask.service`: no LLM calls, no writes, no natural-language-to-SQL.
+`hallmark.ask.mcp_server` exposes Hallmark Ask's read-only tools over MCP (stdio), so Claude Desktop, Cursor or any MCP client can search the catalog and run governed queries. It is a thin wrapper over `hallmark.ask.service`: no LLM calls, no writes, no natural-language-to-SQL.
 
 Built on the official Python SDK, `mcp` 1.x (`FastMCP`). The repo pins `mcp<2` because 2.x renamed `FastMCP` and the tool fields.
 
 ## Run it
 
 ```bash
-uv run python -m governor.ask.mcp_server
+uv run python -m hallmark.ask.mcp_server
 ```
 
 The process speaks MCP on stdin/stdout; errors go to stderr. It needs the built warehouse and metadata store (`artifacts/green/warehouse.duckdb`, `artifacts/meta.duckdb`), both opened read-only.
 
 ## Role
 
-The role is fixed for the whole server process by the environment variable `GOVERNOR_MCP_ROLE` (default `analyst`). It must be a role defined in `knowledge/access.yaml`, or the server exits at start-up. No tool takes a role argument, so a client cannot raise its own permissions. To serve another role, start another server process with a different `GOVERNOR_MCP_ROLE`.
+The role is fixed for the whole server process by the environment variable `HALLMARK_MCP_ROLE` (default `analyst`). It must be a role defined in `knowledge/access.yaml`, or the server exits at start-up. No tool takes a role argument, so a client cannot raise its own permissions. To serve another role, start another server process with a different `HALLMARK_MCP_ROLE`. The old `GOVERNOR_*` names still work, with one FutureWarning per name.
 
 ## Claude Desktop
 
@@ -23,10 +23,10 @@ Add this to `claude_desktop_config.json` (Settings, Developer, Edit config), rep
 ```json
 {
   "mcpServers": {
-    "governor-ask": {
+    "hallmark-ask": {
       "command": "uv",
-      "args": ["run", "--directory", "<repo>", "python", "-m", "governor.ask.mcp_server"],
-      "env": { "GOVERNOR_MCP_ROLE": "analyst" }
+      "args": ["run", "--directory", "<repo>", "python", "-m", "hallmark.ask.mcp_server"],
+      "env": { "HALLMARK_MCP_ROLE": "analyst" }
     }
   }
 }
@@ -56,31 +56,31 @@ uv run pytest -q tests/mcp
 
 The tests start the server over stdio with the SDK client, list the tools and call each one.
 
-# Certified KPIs over MCP (`governor-certified`)
+# Certified KPIs over MCP (`hallmark-certified`)
 
-`governor.ask.mcp_certified` is a second stdio server, beside `governor.ask.mcp_server` (which it does not change). It serves the certified KPI registry of the Postgres test bed: the MCP client chooses the KPI and the filters; the server builds the SQL in code, runs it through the validator (the allowlist is the certified models) and executes it read-only as the role's reader role. It makes no model call and takes no SQL.
+`hallmark.ask.mcp_certified` is a second stdio server, beside `hallmark.ask.mcp_server` (which it does not change). It serves the certified KPI registry of the Postgres test bed: the MCP client chooses the KPI and the filters; the server builds the SQL in code, runs it through the validator (the allowlist is the certified models) and executes it read-only as the role's reader role. It makes no model call and takes no SQL.
 
 ## Run it
 
 ```bash
-uv run python -m governor.ask.mcp_certified
+uv run python -m hallmark.ask.mcp_certified
 ```
 
-It connects with the ask login, `GOVERNOR_PG_DSN`, on each tool call, so it starts and lists its tools without a database. Without one (or when the registry cannot be read) every tool returns `{"outcome": "error", "text": "<one line>"}`; the text never contains a connection string.
+It connects with the ask login, `HALLMARK_PG_DSN`, on each tool call, so it starts and lists its tools without a database. Without one (or when the registry cannot be read) every tool returns `{"outcome": "error", "text": "<one line>"}`; the text never contains a connection string.
 
 ## Role
 
-`GOVERNOR_MCP_ROLE` (default `analyst`) fixes the role for the process. It must be one of the certified reader roles (`analyst`, `finance_admin`), or the server exits at start-up with code 2. No tool takes a role argument; to serve the other role, start a second process.
+`HALLMARK_MCP_ROLE` (default `analyst`) fixes the role for the process. It must be one of the certified reader roles (`analyst`, `finance_admin`), or the server exits at start-up with code 2. No tool takes a role argument; to serve the other role, start a second process.
 
 ## Claude Desktop / Cursor
 
 ```json
 {
   "mcpServers": {
-    "governor-certified": {
+    "hallmark-certified": {
       "command": "uv",
-      "args": ["run", "--directory", "<repo>", "python", "-m", "governor.ask.mcp_certified"],
-      "env": { "GOVERNOR_MCP_ROLE": "analyst", "GOVERNOR_PG_DSN": "<the ask login DSN>" }
+      "args": ["run", "--directory", "<repo>", "python", "-m", "hallmark.ask.mcp_certified"],
+      "env": { "HALLMARK_MCP_ROLE": "analyst", "HALLMARK_PG_DSN": "<the ask login DSN>" }
     }
   }
 }

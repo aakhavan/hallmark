@@ -1,4 +1,4 @@
-"""Every filesystem location governor uses, relative to one repo root.
+"""Every filesystem location Hallmark uses, relative to one repo root.
 
 ROOT is the repo root. Set HALLMARK_ROOT to point the package at another
 checkout (tests, deployments). Nothing else in the package builds a path

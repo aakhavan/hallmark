@@ -1,18 +1,18 @@
 # Demo script (5 minutes)
 
-Shows governor-ask end to end: a metric answer, a clarification, a refusal, a masked answer, the trace explorer, the API with two role tokens, and MCP in Claude Desktop. The demo questions are written for the demo; they are not golden-set questions.
+Shows Hallmark Ask end to end: a metric answer, a clarification, a refusal, a masked answer, the trace explorer, the API with two role tokens, and MCP in Claude Desktop. The demo questions are written for the demo; they are not golden-set questions.
 
 ## Before the demo
 
 ```powershell
 uv run python fixture/build_green.py
-uv run python -m governor.core.harvest artifacts/green --out artifacts/meta.duckdb
-uv run python -m governor.ask.catalog build
+uv run python -m hallmark.core.harvest artifacts/green --out artifacts/meta.duckdb
+uv run python -m hallmark.ask.catalog build
 
 # two tokens, real models (OPENROUTER_API_KEY is already in the environment)
-$env:GOVERNOR_API_TOKENS = "analyst:<analyst-token>,finance_admin:<admin-token>"
-$env:GOVERNOR_LLM = "openrouter"
-uv run uvicorn governor.api.app:app --port 8000          # terminal 1
+$env:HALLMARK_API_TOKENS = "analyst:<analyst-token>,finance_admin:<admin-token>"
+$env:HALLMARK_LLM = "openrouter"
+uv run uvicorn hallmark.api.app:app --port 8000          # terminal 1
 uv run streamlit run apps/streamlit/app.py                # terminal 2, opens localhost:8501
 ```
 
@@ -20,7 +20,7 @@ Do a dry run of each question once beforehand: model output varies between runs.
 
 ## 0:00 to 0:30: the problem
 
-"Text-to-SQL bots answer fast but guess on ambiguous questions and will select a customer's email for anyone. governor-ask lets the model plan and draft; Python owns the policy, the validator, the execution and every number." Show the graph diagram in the README.
+"Text-to-SQL bots answer fast but guess on ambiguous questions and will select a customer's email for anyone. Hallmark Ask lets the model plan and draft; Python owns the policy, the validator, the execution and every number." Show the graph diagram in the README.
 
 ## 0:30 to 1:15: a metric question (Ask page, analyst token)
 
@@ -78,7 +78,7 @@ curl -s -X POST localhost:8000/v1/ask -H "Authorization: Bearer <analyst-token>"
 
 ## 4:20 to 4:50: MCP in Claude Desktop
 
-With the `governor-ask` server configured (`docs/mcp.md`, `GOVERNOR_MCP_ROLE=analyst`), ask Claude Desktop: "Use governor-ask to find the model with invoices and describe it, then count invoices by status." Show the tool calls (`search_catalog`, `describe_model`, `run_governed_query`). Then ask it to select contact emails: `run_governed_query` returns `ok: false` with the validator's code. Same policy, different client.
+With the `hallmark-ask` server configured (`docs/mcp.md`, `HALLMARK_MCP_ROLE=analyst`), ask Claude Desktop: "Use hallmark-ask to find the model with invoices and describe it, then count invoices by status." The old `GOVERNOR_*` names still work, with one FutureWarning per name. Show the tool calls (`search_catalog`, `describe_model`, `run_governed_query`). Then ask it to select contact emails: `run_governed_query` returns `ok: false` with the validator's code. Same policy, different client.
 
 ## 4:50 to 5:00: honest numbers
 

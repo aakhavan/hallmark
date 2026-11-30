@@ -2,7 +2,7 @@
 
 ``get_adapter()`` picks the adapter by name, from the argument or env
 ``HALLMARK_WAREHOUSE`` (default ``duckdb``). Connection settings come from the
-environment only. governor's own stores (meta, traces, checkpoints) are not
+environment only. Hallmark's own stores (meta, traces, checkpoints) are not
 warehouses and do not come through here.
 """
 

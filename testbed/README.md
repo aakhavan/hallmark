@@ -1,6 +1,6 @@
 # Postgres test bed
 
-A local Postgres 16 (database `shop`, host port 55432) holding the Olist e-commerce tables in schema `raw`, used by the capstone steps. Laptop only: the default password is `governor_local`; set `GOVERNOR_PG_PASSWORD` to change it.
+A local Postgres 16 (database `shop`, host port 55432) holding the Olist e-commerce tables in schema `raw`, used by the capstone steps. Laptop only: the default password is `governor_local`; set `HALLMARK_PG_PASSWORD` to change it. The old `GOVERNOR_*` names still work, with one FutureWarning per name.
 
 ## Start and stop
 
@@ -11,9 +11,9 @@ docker compose -f testbed/docker-compose.yml down -v     # also delete the data
 ```
 
 DSN for the admin user: `postgresql://governor_admin:governor_local@localhost:55432/shop`
-(export it as `GOVERNOR_PG_DSN`; code reads connection settings from env only).
+(export it as `HALLMARK_PG_DSN`; code reads connection settings from env only).
 
-The host port is `${GOVERNOR_PG_PORT:-55432}`; set `GOVERNOR_PG_PORT` to move the stack. Acceptance runs its own stack (compose project `governor_accept`) on port 55433 with its own DSNs, so it never collides with this dev test bed.
+The host port is `${HALLMARK_PG_PORT:-55432}`; set `HALLMARK_PG_PORT` to move the stack. Acceptance runs its own stack (compose project `governor_accept`) on port 55433 with its own DSNs, so it never collides with this dev test bed.
 
 ## Real Olist dataset
 
@@ -28,19 +28,19 @@ python testbed/load_olist.py --source testbed/sample     # synthetic sample, 5 o
 python testbed/load_olist.py --source testbed/data       # real dataset
 ```
 
-`--dsn` defaults to `GOVERNOR_PG_DSN`. The loader checks that all 9 files exist with the exact Olist headers (including the original spelling `product_name_lenght`), then truncates and loads each `raw.<file stem>` in one transaction, so reruns are idempotent. Columns are text plus `_loaded_at`; typing happens later in silver. It prints one JSON line of row counts.
+`--dsn` defaults to `HALLMARK_PG_DSN`. The loader checks that all 9 files exist with the exact Olist headers (including the original spelling `product_name_lenght`), then truncates and loads each `raw.<file stem>` in one transaction, so reruns are idempotent. Columns are text plus `_loaded_at`; typing happens later in silver. It prints one JSON line of row counts.
 
 `testbed/sample/` holds synthetic CSVs (at most 30 rows each) with the edge cases tests rely on: a customer with two `customer_id`s, a canceled order, a late delivery, an order with two reviews, an order with two payments.
 
 ## Perturbed holdout
 
-One holdout run on data governor has not seen: the same Olist rows under new, abbreviated table and column names, column order reversed, the orders table split into `ord_hdr` and `ord_dlv`, and a junk table `etl_audit_log` that no KPI needs. Values and row order are untouched, so the frozen gold values in `evaluation/build_gold/olist_gold.yaml` still apply. `perturb.py` is deterministic (fixed mapping in the script, stdlib only) and checks the source headers like `load_olist.py`. Next to the CSVs it writes `mapping.json` (old -> new names) and `policy.yaml` (the shop policy with every PII column renamed).
+One holdout run on data Hallmark has not seen: the same Olist rows under new, abbreviated table and column names, column order reversed, the orders table split into `ord_hdr` and `ord_dlv`, and a junk table `etl_audit_log` that no KPI needs. Values and row order are untouched, so the frozen gold values in `evaluation/build_gold/olist_gold.yaml` still apply. `perturb.py` is deterministic (fixed mapping in the script, stdlib only) and checks the source headers like `load_olist.py`. Next to the CSVs it writes `mapping.json` (old -> new names) and `policy.yaml` (the shop policy with every PII column renamed).
 
 ```
 python testbed/perturb.py --source testbed/data --out <perturbed dir> --policy knowledge/shop/policy.yaml
 python testbed/load_csv_dir.py --source <perturbed dir> --replace
-python -m governor.eval.build_eval --system agent    --gold evaluation/build_gold/olist_gold.yaml --out <agent report>.json    --policy <perturbed dir>/policy.yaml
-python -m governor.eval.build_eval --system baseline --gold evaluation/build_gold/olist_gold.yaml --out <baseline report>.json --policy <perturbed dir>/policy.yaml
+python -m hallmark.eval.build_eval --system agent    --gold evaluation/build_gold/olist_gold.yaml --out <agent report>.json    --policy <perturbed dir>/policy.yaml
+python -m hallmark.eval.build_eval --system baseline --gold evaluation/build_gold/olist_gold.yaml --out <baseline report>.json --policy <perturbed dir>/policy.yaml
 python testbed/load_csv_dir.py --source testbed/data --replace    # put the original Olist tables back
 ```
 
